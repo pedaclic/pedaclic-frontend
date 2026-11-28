@@ -88,3 +88,6 @@
 [data-theme="dark"] .mig61-ligne { border-bottom-color: rgba(255, 255, 255, 0.12); }
 [data-theme="dark"] .mig61-erreur { color: #fca5a5; }
 [data-theme="dark"] .mig61-liste-erreurs { color: #fcd34d; }
+
+/* Second titre dans une même colonne (ex. « Codes parent ») : espacement */
+.mig61-ligne + .mig61-titre-liste { margin-top: 0.9rem; }

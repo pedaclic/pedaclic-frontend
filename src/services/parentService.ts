@@ -140,6 +140,42 @@ function diffJours(d1: Date, d2: Date): number {
 // ==================== GESTION DES CODES D'INVITATION ====================
 
 /**
+ * ★ Correctif liaison parent (Phase 61) — table de correspondance
+ *     codes_parent/{CODE} → { eleveId, dateCreation }
+ *
+ * Pourquoi ? Pour retrouver l'élève, le parent cherchait dans TOUTE la
+ * collection `users` (where codeParent == …). La règle Firestore n'autorise
+ * cette recherche qu'à l'admin et au prof (ouvrir la liste des profils aux
+ * parents exposerait ceux de tous les élèves) : la liaison échouait donc
+ * toujours avec « Missing or insufficient permissions ».
+ * Le parent lit désormais UN document dont l'identifiant est le code
+ * lui-même : connaître le code suffit, rien d'autre n'est exposé.
+ *
+ * Le champ `users/{eleveId}.codeParent` reste la référence (inchangé).
+ */
+const COL_CODES_PARENT = 'codes_parent';
+
+/** Format attendu d'un code (évite un identifiant de document invalide). */
+const FORMAT_CODE_PARENT = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
+
+/**
+ * Enregistre (ou rafraîchit) la correspondance code → élève.
+ * Écrite par l'élève lui-même (la règle vérifie que le code est bien celui
+ * de son profil). Non bloquant : un échec n'empêche pas l'affichage du code.
+ */
+async function enregistrerCodeParent(eleveId: string, code: string): Promise<void> {
+  if (!code || !FORMAT_CODE_PARENT.test(code)) return;
+  try {
+    await setDoc(doc(db, COL_CODES_PARENT, code), {
+      eleveId,
+      dateCreation: new Date(),
+    });
+  } catch (e) {
+    console.warn('[parentService] Correspondance du code parent non enregistrée :', e);
+  }
+}
+
+/**
  * Génère un code d'invitation unique au format PEDA-XXXX-XXXX
  * Le code est stocké dans le document utilisateur de l'élève
  * 
@@ -166,6 +202,9 @@ export async function genererCodeInvitation(eleveId: string): Promise<string> {
       codeParent: code,
       codeParentGenere: new Date()
     });
+
+    // ★ Correctif liaison parent — correspondance code → élève (non bloquant)
+    await enregistrerCodeParent(eleveId, code);
 
     return code;
   } catch (error) {
@@ -194,6 +233,10 @@ export async function getCodeInvitation(eleveId: string): Promise<string> {
 
     // Si un code existe déjà, le retourner
     if (data.codeParent) {
+      // ★ Correctif liaison parent — auto-réparation : un code créé avant le
+      // correctif n'a pas encore de correspondance ; on l'ajoute (idempotent,
+      // non bloquant) chaque fois que l'élève affiche son code.
+      await enregistrerCodeParent(eleveId, data.codeParent);
       return data.codeParent;
     }
 
@@ -229,23 +272,60 @@ export async function lierEnfant(
     // ===== 1. Normaliser le code (majuscules, sans espaces) =====
     const codeNormalise = codeInvitation.trim().toUpperCase();
 
-    // ===== 2. Rechercher l'élève par code =====
-    const usersRef = collection(db, 'users');
-    const q = query(
-      usersRef,
-      where('codeParent', '==', codeNormalise),
-      where('role', '==', 'eleve'),
-      limit(1)
-    );
-    const snapshot = await getDocs(q);
-
-    if (snapshot.empty) {
+    if (!FORMAT_CODE_PARENT.test(codeNormalise)) {
       throw new Error('Code d\'invitation invalide. Vérifiez le code et réessayez.');
     }
 
-    const eleveDoc = snapshot.docs[0];
-    const eleveData = eleveDoc.data();
-    const enfantId = eleveDoc.id;
+    // ===== 2. Rechercher l'élève par code =====
+    // ★ Correctif liaison parent :
+    //   2a. lecture directe codes_parent/{code} (autorisée au parent) puis du
+    //       profil de l'élève (lecture unitaire déjà autorisée au parent) ;
+    //       le code doit toujours correspondre au profil (code régénéré →
+    //       l'ancien code ne fonctionne plus) ;
+    //   2b. repli sur l'ancienne recherche (admin / prof uniquement).
+    let enfantId: string | null = null;
+    let eleveData: Record<string, any> | null = null;
+
+    try {
+      const codeSnap = await getDoc(doc(db, COL_CODES_PARENT, codeNormalise));
+      const idTrouve = codeSnap.exists() ? (codeSnap.data().eleveId as string) : null;
+      if (idTrouve) {
+        const eleveSnap = await getDoc(doc(db, 'users', idTrouve));
+        const d = eleveSnap.exists() ? eleveSnap.data() : null;
+        if (d && d.role === 'eleve' && d.codeParent === codeNormalise) {
+          enfantId = idTrouve;
+          eleveData = d;
+        }
+      }
+    } catch (e) {
+      console.warn('[parentService] Lecture du code parent impossible :', e);
+    }
+
+    if (!enfantId) {
+      try {
+        const snapshot = await getDocs(
+          query(
+            collection(db, 'users'),
+            where('codeParent', '==', codeNormalise),
+            where('role', '==', 'eleve'),
+            limit(1)
+          )
+        );
+        if (!snapshot.empty) {
+          enfantId = snapshot.docs[0].id;
+          eleveData = snapshot.docs[0].data();
+        }
+      } catch {
+        // Recherche réservée à l'admin / au prof : refus attendu pour un parent.
+      }
+    }
+
+    if (!enfantId || !eleveData) {
+      throw new Error(
+        'Code d\'invitation introuvable. Vérifiez le code ; s\'il est correct, demandez à votre enfant ' +
+        'de se connecter et d\'afficher son code parent sur son tableau de bord, puis réessayez.'
+      );
+    }
 
     // ===== 3. Vérifier que le lien n'existe pas déjà =====
     const liensRef = collection(db, 'liens_parent_enfant');
@@ -268,7 +348,8 @@ export async function lierEnfant(
       enfantId,
       enfantNom: eleveData.displayName || eleveData.email,
       enfantEmail: eleveData.email,
-      enfantClasse: eleveData.classe || undefined,
+      // ★ Correctif : Firestore refuse `undefined` → champ omis s'il est vide
+      ...(eleveData.classe ? { enfantClasse: eleveData.classe } : {}),
       codeInvitation: codeNormalise,
       statut: 'actif',
       dateCreation: new Date(),

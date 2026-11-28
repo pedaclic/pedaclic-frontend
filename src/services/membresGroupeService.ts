@@ -182,6 +182,8 @@ export interface CompteRenduMigration61 {
   quizAvancesLus: number;
   quizAvancesNormalises: number;    // groupeId → null
   quizAvancesSansStatut: number;    // laissés tels quels (déjà invisibles aux élèves)
+  codesParentCrees: number;         // ★ correctif liaison parent : codes_parent ajoutés
+  codesParentDejaPresents: number;
   erreurs: string[];
   dureeMs: number;
 }
@@ -237,6 +239,8 @@ export async function migrerMembresEtQuiz(): Promise<CompteRenduMigration61> {
     quizAvancesLus: 0,
     quizAvancesNormalises: 0,
     quizAvancesSansStatut: 0,
+    codesParentCrees: 0,
+    codesParentDejaPresents: 0,
     erreurs: [],
     dureeMs: 0,
   };
@@ -324,6 +328,32 @@ export async function migrerMembresEtQuiz(): Promise<CompteRenduMigration61> {
     cr.quizAvancesNormalises = await executerParLots(ops, cr.erreurs, 'Normalisation des quiz avancés');
   } catch (e: any) {
     cr.erreurs.push(`Lecture des quiz avancés : ${e?.message || e}`);
+  }
+
+  // ── 4. ★ Correctif liaison parent : codes_parent/{code} → eleveId ──
+  //   Pour chaque élève ayant déjà un code parent dans son profil, crée la
+  //   correspondance manquante (les nouveaux codes la créent eux-mêmes).
+  try {
+    const [elevesSnap, codesSnap] = await Promise.all([
+      getDocs(query(collection(db, 'users'), where('role', '==', 'eleve'))),
+      getDocs(collection(db, 'codes_parent')),
+    ]);
+    const existants = new Set(codesSnap.docs.map((d) => d.id));
+    const ops: Array<(lot: ReturnType<typeof writeBatch>) => void> = [];
+    elevesSnap.docs.forEach((d) => {
+      const code = d.data().codeParent;
+      if (typeof code !== 'string' || !/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) return;
+      if (existants.has(code)) {
+        cr.codesParentDejaPresents++;
+        return;
+      }
+      ops.push((lot) =>
+        lot.set(doc(db, 'codes_parent', code), { eleveId: d.id, dateCreation: new Date() })
+      );
+    });
+    cr.codesParentCrees = await executerParLots(ops, cr.erreurs, 'Codes parent');
+  } catch (e: any) {
+    cr.erreurs.push(`Codes parent : ${e?.message || e}`);
   }
 
   cr.dureeMs = Date.now() - debut;

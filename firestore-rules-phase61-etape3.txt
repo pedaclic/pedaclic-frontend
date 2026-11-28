@@ -121,6 +121,41 @@ service cloud.firestore {
     }
 
     // ──────────────────────────────────────────────────────────
+    // ★ Correctif liaison parent ↔ enfant (Phase 61)
+    //   codes_parent/{CODE} → { eleveId, dateCreation }
+    //   Le parent retrouvait l'élève par une RECHERCHE dans `users`
+    //   (where codeParent == …), réservée à l'admin et au prof (règle
+    //   ci-dessus, volontairement inchangée) : la liaison était refusée.
+    //   Ici, l'identifiant du document EST le code : un parent qui connaît
+    //   le code lit un seul document, aucune liste n'est possible.
+    //   • lecture unitaire : parent, l'élève concerné, admin ; un code
+    //     inexistant peut être testé (réponse « n'existe pas »).
+    //   • écriture : l'élève pour LUI-MÊME, uniquement avec le code inscrit
+    //     dans son propre profil (users/{uid}.codeParent) ; ou l'admin
+    //     (migration). Champs limités à eleveId et dateCreation.
+    // ──────────────────────────────────────────────────────────
+    match /codes_parent/{code} {
+      allow get: if isSignedIn() && (
+                    resource == null ||
+                    isParent() ||
+                    resource.data.eleveId == request.auth.uid ||
+                    isAdmin()
+                  );
+      allow list: if isAdmin();
+      allow create, update: if isSignedIn() &&
+                    request.resource.data.keys().hasOnly(['eleveId', 'dateCreation']) &&
+                    request.resource.data.eleveId is string && (
+                      (request.resource.data.eleveId == request.auth.uid &&
+                       (resource == null || resource.data.eleveId == request.auth.uid) &&
+                       getUserData().get('codeParent', '') == code) ||
+                      isAdmin()
+                    );
+      allow delete: if isSignedIn() && (
+                    resource.data.eleveId == request.auth.uid || isAdmin()
+                  );
+    }
+
+    // ──────────────────────────────────────────────────────────
     // Phase 57 — COMPTES SUPPRIMÉS PAR L'ADMIN (« pierres tombales »)
     // Lu à la connexion par l'utilisateur lui-même (uid == docId) pour
     // empêcher la recréation automatique de son profil. Écriture : admin.

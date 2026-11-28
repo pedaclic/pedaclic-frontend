@@ -313,3 +313,49 @@ Après validation, les documents de `test_phase61` peuvent être supprimés depu
 - **Inscriptions** : `inscriptions_groupe` accepte toujours qu'un élève s'inscrive lui-même sans code (il apparaît alors dans la liste du prof, **sans** accès aux quiz). À durcir en Phase 62 avec le même contrôle de code.
 - **Résultats** : `quiz_results` / `quiz_results_v2` restent lisibles par tout prof et tout parent (hors périmètre).
 - **Cahiers partagés à plus de 3 classes** : voir § 2.4.
+
+## 9. Correctif — Liaison parent ↔ enfant (« Missing or insufficient permissions »)
+
+### Cause
+`lierEnfant` (parentService) retrouvait l'élève par une **recherche** dans `users` (`where('codeParent', '==', code)`). La règle `users` n'autorise les recherches qu'à l'admin et au prof (`allow list: if isAdmin() || isProf()`, inchangée depuis avant la Phase 59) : pour un parent, la liaison était **toujours** refusée.
+Second défaut, masqué par le premier : `enfantClasse: … || undefined` faisait échouer la création du lien pour un élève sans classe (Firestore refuse `undefined`).
+
+### Correction (sans ouvrir la liste des profils aux parents)
+- Nouvelle table de correspondance **`codes_parent/{CODE} → { eleveId, dateCreation }`** : l'identifiant du document est le code lui-même ; le parent lit un seul document, puis le profil de l'enfant (lecture unitaire déjà autorisée aux parents). Le code doit toujours correspondre à `users/{eleveId}.codeParent`.
+- Écrite automatiquement quand l'élève **génère** son code, et **réparée** chaque fois qu'il **affiche** son code (codes créés avant le correctif).
+- Bouton de migration (carte « 🛠️ Maintenance ») : crée les correspondances de **tous** les codes existants (nouvelles lignes « Codes parent » du compte rendu).
+- Règle `users` : **non modifiée**.
+
+| Fichier | Modification |
+|---|---|
+| `src/services/parentService.ts` | `enregistrerCodeParent` ; `genererCodeInvitation`, `getCodeInvitation` (auto-réparation) ; `lierEnfant` (lecture directe + repli ancien mode pour admin/prof ; `enfantClasse` omis s'il est vide ; message d'erreur explicite) |
+| `src/services/membresGroupeService.ts` | Migration : étape 4 « Codes parent » (idempotente) |
+| `src/components/admin/MigrationPhase61Card.tsx` / `src/styles/MigrationPhase61.css` | Lignes « Codes parent » du compte rendu |
+| `firestore.rules` **et** `firestore-rules-phase61-etape3.txt` | Bloc `codes_parent` (identique dans les deux) |
+
+Règle `codes_parent` : lecture unitaire par un parent, l'élève concerné ou l'admin (tester un code inexistant renvoie « n'existe pas ») ; **aucune liste** sauf admin ; écriture par l'élève **pour lui-même** et seulement avec le code de **son** profil, ou par l'admin ; champs limités à `eleveId`, `dateCreation`.
+
+### Mise en production
+```bash
+cd /Users/Papa/Developer/PedaClic-deploy
+npm run build
+git add -A
+git commit -m "fix(parent): liaison parent-enfant via codes_parent (permissions) + enfantClasse undefined"
+npm run deploy:rules
+npm run deploy:prod
+```
+Puis **admin → 🛠️ Maintenance → Lancer la migration** (ligne « Codes parent — Correspondances créées » ; 2ᵉ passage : 0).
+
+### Tests
+- [ ] Parent : saisir le code d'un élève existant (ex. `PEDA-2DVG-9YZ5`) → « … a été ajouté avec succès ! », l'enfant apparaît, son tableau de bord s'affiche.
+- [ ] Même code une 2ᵉ fois → « Cet enfant est déjà lié à votre compte. »
+- [ ] Faux code → « Code d'invitation introuvable… » (plus de message technique).
+- [ ] Élève **sans classe** → liaison OK.
+- [ ] Élève : tableau de bord → afficher le code parent → document `codes_parent/<code>` présent (`eleveId` = son uid).
+- [ ] Nouvel élève : générer un code → correspondance créée immédiatement ; un parent peut lier sans attendre la migration.
+- [ ] Sécurité (simulateur de règles) : `list` sur `codes_parent` en tant que parent → **Denied** ; `create` de `codes_parent/AUTRE-CODE` par un élève avec un code qui n'est pas le sien → **Denied**.
+- [ ] Non-régression : connexion, inscription, révocation d'un lien, alertes parent, quiz (Phase 61) inchangés.
+
+### Retour arrière
+Annuler le commit et redéployer ; les documents `codes_parent` sont inertes.
+⚠️ `firestore-rules-backup-phase60.txt` ne contient **pas** ce bloc : en cas de retour arrière de l'étape 1, la liaison parent redeviendrait impossible (comme avant).
