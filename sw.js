@@ -85,7 +85,7 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "revision": "9e820a797a6c7f5cd34a106890bd0752"
   }, {
     "url": "index.html",
-    "revision": "27943364f21b1efe4efea0175970dbcb"
+    "revision": "ffdc1f12ff7d3210dfddb7ffc62f9a39"
   }, {
     "url": "404.html",
     "revision": "6a70d336d00aecab451233c19c009113"
@@ -204,16 +204,16 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "assets/jspdf.plugin.autotable-CBbcTuFj.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-dZjIEpgI.js",
+    "url": "assets/jspdf.es.min-5xbXzMk1.js",
     "revision": null
   }, {
-    "url": "assets/index.es-LrtOVhrx.js",
+    "url": "assets/index.es-pD4_t-_u.js",
     "revision": null
   }, {
     "url": "assets/index-jPGHWorX.css",
     "revision": null
   }, {
-    "url": "assets/index-B_dRGq0q.js",
+    "url": "assets/index-bVyePC22.js",
     "revision": null
   }, {
     "url": "assets/html2canvas.esm-DXEQVQnt.js",
