@@ -42,7 +42,7 @@ Décisions validées : profs = option stricte (publiés + leurs propres brouillo
 | `firestore.indexes.json` | modifié | 1 | + 2 index `isPremium, groupeId, status, createdAt desc` (`quizzes`, `quizzes_v2`) |
 | `firestore.rules` | modifié | 1 | + fonctions `membreDe`, `membreDuCahier` ; + `membres_groupe` ; + `test_phase61` (témoin). **Lecture des quiz inchangée.** |
 | `firestore-rules-phase61-etape3.txt` | **nouveau** | 3 | Règles complètes de l'étape 3 (lecture durcie de `quizzes` et `quizzes_v2`) |
-| `firestore-rules-backup-phase60.txt` | **nouveau** | — | Sauvegarde des règles Phase 60 (retour arrière) |
+| `firestore-rules-backup-phase61-etape1.txt` | **nouveau** | — | Sauvegarde des règles en production (étape 1 + `codes_parent`) — point de retour arrière. L'ancienne sauvegarde Phase 60 est archivée dans `_archives/regles-obsoletes/` (voir § 10) |
 
 Aucune fonction supprimée, aucune signature existante modifiée (seuls ajouts : props / paramètres optionnels et fonctions nouvelles). Vérification TypeScript des 18 fichiers concernés : 0 erreur.
 
@@ -168,10 +168,7 @@ Admin → tableau de bord → carte **🛠️ Maintenance** → **▶ Lancer la 
 **Non-régression** : listes élèves, tableau de bord, quiz gratuits, appel, notes, statistiques de groupe : **identiques à avant** (requêtes historiques).
 
 ### 3.5 Retour arrière de l'étape 1
-Annuler le commit, puis :
-```bash
-cp firestore-rules-backup-phase60.txt firestore.rules && npm run deploy:rules
-```
+Annuler le commit **du code** seulement. Les règles de l'étape 1 sont des **ajouts** (`membres_groupe`, `codes_parent`, `test_phase61`) sans effet sur l'ancien code : on les **conserve**. Ne plus redéployer la sauvegarde Phase 60 : elle supprimerait le contrôle du code d'invitation et `codes_parent` (le garde-fou du § 10 la refuse).
 Les documents `membres_groupe` et les champs `null` / `published` ajoutés sont neutres pour l'ancien code (rien à nettoyer).
 
 ## 4. ÉTAPE 2 — Requêtes scindées
@@ -299,7 +296,7 @@ npm run build && npm run preview
 
 | # | Action | Retour arrière |
 |---|---|---|
-| 1 | `deploy:rules` + `deploy:prod` (interrupteur à `false`) | annuler le commit + règles `backup-phase60` |
+| 1 | `deploy:rules` + `deploy:prod` (interrupteur à `false`) | annuler le commit du code (règles conservées, § 3.5) |
 | 1 bis | Bouton **Migration** (puis 2ᵉ passage = 0) | aucun (idempotent, neutre) |
 | 2 | Interrupteur à `true` + `deploy:prod` | interrupteur à `false` |
 | 3a | `__testPhase61(...)` sur `test_phase61` | — |
@@ -358,4 +355,27 @@ Puis **admin → 🛠️ Maintenance → Lancer la migration** (ligne « Codes p
 
 ### Retour arrière
 Annuler le commit et redéployer ; les documents `codes_parent` sont inertes.
-⚠️ `firestore-rules-backup-phase60.txt` ne contient **pas** ce bloc : en cas de retour arrière de l'étape 1, la liaison parent redeviendrait impossible (comme avant).
+Le point de retour arrière des règles est `firestore-rules-backup-phase61-etape1.txt`, qui contient ce bloc.
+
+## 10. Garde-fou des règles Firestore (29/11/2026)
+
+**Constat** : `npm run deploy:prod` redéploie toujours `firestore.rules`. Un fichier de règles désynchronisé (ancienne sauvegarde recopiée, étape 3 appliquée à la main sans mise à jour du dépôt, fusion incomplète) pouvait donc **rouvrir sans avertissement** des failles corrigées.
+**État vérifié** : `firestore.rules` = règles en production (étape 1 + `codes_parent`, commit `807a187`, déployé le 28/11 à 23 h 25) ; il ne retire **aucune** ligne de la sauvegarde Phase 60 (uniquement des ajouts). Aucune règle n'a été modifiée par ce correctif (seul un commentaire d'en-tête a été ajouté).
+
+| Fichier | Modification |
+|---|---|
+| `scripts/verifier-regles-firestore.cjs` | **nouveau** — vérifications sans dépendance ni réseau (ci-dessous) |
+| `firebase.json` | `firestore.predeploy` : le garde-fou s'exécute à **tout** `firebase deploy` touchant Firestore, même lancé à la main |
+| `package.json` | `deploy:prod`, `deploy:rules`, `deploy:full` lancent le garde-fou **en premier** (évite un déploiement partiel : site publié, règles refusées) |
+| `firestore.rules` | en-tête « État de ce fichier » (commentaire uniquement) |
+| `firestore-rules-backup-phase61-etape1.txt` | **nouveau** — copie de l'état en production, seul point de retour arrière valable |
+| `_archives/regles-obsoletes/` | sauvegardes `avril 2026`, `phase56`, `phase60` déplacées et renommées `*.NE-PAS-DEPLOYER.txt` (+ `LISEZMOI.md`) |
+
+Le déploiement est **annulé** si :
+1. un correctif acquis manque : règle `users` Phase 60 (rôle, Premium, champs de privilège, recherche réservée admin/prof), `membres_groupe` (code d'invitation valide, champs, identifiant), `codes_parent` (pas de liste, code de son propre profil), création des quiz (prof Premium, groupe du prof), refus par défaut final ;
+2. une **écriture** est publique (`if true`), ou une **lecture** publique apparaît hors liste blanche (`niveaux`, `classes`, `matieres`, `disciplines`, `chapitres`, `settings`, `cours_sections`) ;
+3. les règles de l'**étape 3** sont présentes alors que `PHASE61_REQUETES_SCINDEES = false` ;
+4. `firestore-rules-phase61-etape3.txt` diffère de `firestore.rules` **hors** blocs `quizzes` / `quizzes_v2` (sa copie à l'étape 3b effacerait des correctifs) ; il est lui aussi soumis aux contrôles 1 et 2.
+
+Vérification manuelle : `node scripts/verifier-regles-firestore.cjs` (ou `… <fichier>` pour tester un autre fichier).
+**Règle de travail** : toute modification de `firestore.rules` doit être reportée à l'identique dans `firestore-rules-phase61-etape3.txt` tant que l'étape 3 n'est pas déployée ; après l'étape 3b, ce fichier peut être archivé.

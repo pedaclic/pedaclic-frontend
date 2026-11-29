@@ -1,4 +1,19 @@
 // ============================================================
+// ÉTAT DE CE FICHIER (source de vérité des règles déployées)
+//   Phase 61 ÉTAPE 1 + correctif codes_parent — déployé le 28/11/2026
+//   (commit 807a187). Lecture des quiz : règle historique (étape 1).
+//   • Étape 3 : ne JAMAIS modifier ce fichier à la main pour durcir les
+//     quiz ; suivre INTEGRATION-PHASE61.md § 5 (copie du fichier étape 3).
+//   • Garde-fou automatique : scripts/verifier-regles-firestore.cjs
+//     (lancé par firebase.json → predeploy et par les scripts npm deploy:*)
+//     refuse tout déploiement qui retirerait un correctif de sécurité,
+//     ouvrirait une écriture publique, appliquerait l'étape 3 avant
+//     l'étape 2, ou si firestore-rules-phase61-etape3.txt est désynchronisé.
+//   • Toute modification de ce fichier doit être reportée À L'IDENTIQUE
+//     dans firestore-rules-phase61-etape3.txt (hors blocs quizzes / quizzes_v2).
+// ============================================================
+
+// ============================================================
 // CORRECTIF FIRESTORE RULES — PedaClic
 // Problème : erreurs 400 + WebChannelConnection dans la console
 // Cause    : trop d'appels getUserData() chaînés dans les règles

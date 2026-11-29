@@ -1,7 +1,8 @@
 {
   "firestore": {
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "predeploy": ["node \"$PROJECT_DIR/scripts/verifier-regles-firestore.cjs\""]
   },
   "hosting": {
     "public": "dist",

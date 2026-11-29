@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// ============================================================
+// PedaClic — Garde-fou des règles Firestore (avant tout déploiement)
+// ------------------------------------------------------------
+// Lancé AUTOMATIQUEMENT par Firebase (firebase.json → firestore.predeploy)
+// à chaque `firebase deploy` touchant Firestore : npm run deploy:prod,
+// deploy:rules, deploy:full ou commande firebase directe.
+// Si une vérification échoue, le déploiement est ANNULÉ (code de sortie 1).
+//
+// Il empêche :
+//   1. de RÉINTRODUIRE une faille déjà corrigée (Phases 60, 61, codes_parent)
+//      en déployant une ancienne sauvegarde ou un fichier mal fusionné ;
+//   2. d'ouvrir une nouvelle écriture publique (`if true`) ;
+//   3. de déployer les règles de l'étape 3 (Phase 61) avant l'étape 2
+//      (interrupteur PHASE61_REQUETES_SCINDEES) — l'application casserait ;
+//   4. que `firestore-rules-phase61-etape3.txt` se désynchronise de
+//      `firestore.rules` : il ne doit différer QUE par la lecture des
+//      blocs `quizzes` et `quizzes_v2`. Sinon, le jour où on le copie
+//      (étape 3b), il effacerait des correctifs ajoutés entre-temps.
+//
+// Usage manuel : node scripts/verifier-regles-firestore.cjs [fichier.rules]
+// Aucune dépendance, aucun accès réseau.
+// ============================================================
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+// Racine du projet : fournie par Firebase ($PROJECT_DIR), sinon dossier parent du script
+const RACINE = process.env.PROJECT_DIR || path.resolve(__dirname, '..');
+const FICHIER_REGLES = path.resolve(RACINE, process.argv[2] || 'firestore.rules');
+const FICHIER_ETAPE3 = path.join(RACINE, 'firestore-rules-phase61-etape3.txt');
+const FICHIER_PHASE61 = path.join(RACINE, 'src', 'config', 'phase61.ts');
+
+// Collections dont la LECTURE publique (`allow read: if true`) est voulue
+// (catalogues et paramètres affichés avant connexion). Toute autre est refusée.
+const LECTURE_PUBLIQUE_AUTORISEE = new Set([
+  'niveaux', 'classes', 'matieres', 'disciplines', 'chapitres',
+  'settings', 'cours_sections',
+]);
+
+// ── Outils ──────────────────────────────────────────────────
+
+/** Retire les commentaires `//` (un correctif commenté ne compte pas). */
+function sansCommentaires(texte) {
+  return texte.split('\n').map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+}
+
+/** Espaces normalisés : la mise en forme n'influe pas sur la comparaison. */
+function normaliser(texte) {
+  return sansCommentaires(texte).replace(/\s+/g, ' ').trim();
+}
+
+/** Contenu du bloc `match /<chemin> { … }` (accolades équilibrées), ou null. */
+function extraireBloc(texte, entete) {
+  const debut = texte.indexOf(entete);
+  if (debut < 0) return null;
+  const ouverture = texte.indexOf('{', debut + entete.length - 1);
+  let profondeur = 0;
+  for (let i = ouverture; i < texte.length; i++) {
+    if (texte[i] === '{') profondeur++;
+    else if (texte[i] === '}' && --profondeur === 0) {
+      return { debut, fin: i + 1, contenu: texte.slice(debut, i + 1) };
+    }
+  }
+  return null;
+}
+
+/** Remplace les blocs quizzes / quizzes_v2 par un repère (comparaison étape 3). */
+function sansBlocsQuiz(texteNormalise) {
+  let t = texteNormalise;
+  for (const entete of ['match /quizzes/{quizId} {', 'match /quizzes_v2/{quizId} {']) {
+    const b = extraireBloc(t, entete);
+    if (b) t = t.slice(0, b.debut) + `[[${entete}]]` + t.slice(b.fin);
+  }
+  return t;
+}
+
+// ── Correctifs de sécurité qui doivent TOUJOURS être présents ──
+// Chaque entrée : collection (bloc), texte exigé (espaces normalisés), raison.
+const INVARIANTS = [
+  // Phase 60 — auto-promotion admin / Premium gratuit
+  ['match /users/{userId} {', "request.resource.data.role in ['eleve', 'prof', 'parent']",
+   'Phase 60 : rôle limité à élève / prof / parent à l\'inscription'],
+  ['match /users/{userId} {', 'request.resource.data.isPremium == false',
+   'Phase 60 : Premium interdit à l\'inscription autonome'],
+  ['match /users/{userId} {', "affectedKeys() .hasAny(['role', 'isPremium', 'subscriptionEnd', 'subscriptionPlan', 'isActive', 'emailVerificationRequired', 'createdAt'])",
+   'Phase 60 : champs de privilège non modifiables par l\'utilisateur'],
+  ['match /users/{userId} {', 'allow list: if isAdmin() || isProf();',
+   'Phase 60 : recherche dans les profils réservée admin / prof'],
+  // Phase 61 — appartenance aux groupes avec code d'invitation valide
+  ['match /membres_groupe/{membreId} {', 'codeInvitationValide(request.resource.data)',
+   'Phase 61 : un élève ne rejoint un groupe qu\'avec le code en cours'],
+  ['match /membres_groupe/{membreId} {', "d.keys().hasOnly(['groupeId', 'eleveId', 'source', 'codeInvitation', 'dateAjout'])",
+   'Phase 61 : champs d\'appartenance limités'],
+  ['match /membres_groupe/{membreId} {', "membreId == d.groupeId + '_' + d.eleveId",
+   'Phase 61 : identifiant d\'appartenance déterministe'],
+  // Correctif liaison parent (codes_parent)
+  ['match /codes_parent/{code} {', 'allow list: if isAdmin();',
+   'codes_parent : aucune liste des codes hors admin'],
+  ['match /codes_parent/{code} {', "getUserData().get('codeParent', '') == code",
+   'codes_parent : un élève n\'enregistre que SON code'],
+  // Création de quiz réservée aux profs Premium, dans leurs propres groupes
+  ['match /quizzes/{quizId} {', 'isProfPremiumActif() &&',
+   'Quiz classiques : création réservée aux profs Premium actifs'],
+  ['match /quizzes/{quizId} {', "groupeQuizAutorise(request.resource.data.get('groupeId', null))",
+   'Quiz classiques : groupe cible appartenant au prof'],
+  ['match /quizzes_v2/{quizId} {', 'isProfPremiumActif() &&',
+   'Quiz avancés : création réservée aux profs Premium actifs'],
+  ['match /quizzes_v2/{quizId} {', "groupeQuizAutorise(request.resource.data.get('groupeId', null))",
+   'Quiz avancés : groupe cible appartenant au prof'],
+  // Refus par défaut
+  ['match /{document=**} {', 'allow read, write: if false;',
+   'Règle finale : tout ce qui n\'est pas prévu est refusé'],
+];
+
+// ── Vérification d'un fichier de règles ─────────────────────
+
+function verifierFichier(fichier) {
+  const erreurs = [];
+  if (!fs.existsSync(fichier)) return [`Fichier introuvable : ${fichier}`];
+  const brut = fs.readFileSync(fichier, 'utf8');
+  const norm = normaliser(brut);
+
+  if (!norm.includes("rules_version = '2';")) erreurs.push("rules_version = '2' absent.");
+
+  // 1. Correctifs déjà acquis
+  for (const [entete, exige, raison] of INVARIANTS) {
+    const bloc = extraireBloc(norm, entete);
+    if (!bloc) erreurs.push(`Bloc « ${entete.slice(0, -2)} » absent — ${raison}.`);
+    else if (!bloc.contenu.includes(exige)) erreurs.push(`Correctif manquant — ${raison}.`);
+  }
+
+  // 2. Aucune écriture publique ; lecture publique seulement sur la liste blanche
+  const lignes = sansCommentaires(brut).split('\n');
+  let collection = '?';
+  lignes.forEach((ligne, i) => {
+    const m = ligne.match(/match\s+\/([A-Za-z0-9_]+)\//);
+    if (m) collection = m[1];
+    if (/allow\s+[^:;]*:\s*if\s+true\s*;/.test(ligne)) {
+      const droits = ligne.match(/allow\s+([^:]+):/)[1].replace(/\s+/g, '');
+      const lectureSeule = droits.split(',').every((d) => ['read', 'get', 'list'].includes(d));
+      if (!lectureSeule) {
+        erreurs.push(`Ligne ${i + 1} : écriture publique « if true » (${collection}).`);
+      } else if (!LECTURE_PUBLIQUE_AUTORISEE.has(collection)) {
+        erreurs.push(`Ligne ${i + 1} : lecture publique non prévue (${collection}). ` +
+          'Si elle est voulue, ajoutez la collection à LECTURE_PUBLIQUE_AUTORISEE.');
+      }
+    }
+  });
+
+  return erreurs;
+}
+
+// ── Exécution ───────────────────────────────────────────────
+
+const erreurs = verifierFichier(FICHIER_REGLES).map((e) => `[${path.basename(FICHIER_REGLES)}] ${e}`);
+
+// 3. Étape 3 de la Phase 61 dans le fichier déployé → l'étape 2 doit être active
+const reglesNorm = fs.existsSync(FICHIER_REGLES) ? normaliser(fs.readFileSync(FICHIER_REGLES, 'utf8')) : '';
+const blocQuiz = extraireBloc(reglesNorm, 'match /quizzes/{quizId} {');
+const etape3Deployee = Boolean(blocQuiz && blocQuiz.contenu.includes('membreDe(resource.data.groupeId)'));
+if (etape3Deployee) {
+  const config = fs.existsSync(FICHIER_PHASE61) ? sansCommentaires(fs.readFileSync(FICHIER_PHASE61, 'utf8')) : '';
+  if (!/PHASE61_REQUETES_SCINDEES\s*=\s*true/.test(config)) {
+    erreurs.push('Règles de l\'ÉTAPE 3 (Phase 61) avec PHASE61_REQUETES_SCINDEES = false : ' +
+      'activez et déployez d\'abord l\'étape 2 (INTEGRATION-PHASE61.md § 4).');
+  }
+}
+
+// 4. Le fichier de l'étape 3 doit rester synchronisé avec firestore.rules
+if (fs.existsSync(FICHIER_ETAPE3) && path.basename(FICHIER_REGLES) === 'firestore.rules') {
+  const etape3Norm = normaliser(fs.readFileSync(FICHIER_ETAPE3, 'utf8'));
+  for (const e of verifierFichier(FICHIER_ETAPE3)) erreurs.push(`[${path.basename(FICHIER_ETAPE3)}] ${e}`);
+  if (sansBlocsQuiz(etape3Norm) !== sansBlocsQuiz(reglesNorm)) {
+    erreurs.push(`[${path.basename(FICHIER_ETAPE3)}] désynchronisé : il doit être identique à ` +
+      'firestore.rules en dehors des blocs quizzes / quizzes_v2. Reportez-y les dernières modifications ' +
+      '(sinon la copie de l\'étape 3b effacerait des correctifs).');
+  }
+}
+
+if (erreurs.length > 0) {
+  console.error('\n⛔ Garde-fou des règles Firestore — DÉPLOIEMENT ANNULÉ\n');
+  for (const e of erreurs) console.error('  • ' + e);
+  console.error('\nAucune règle n\'a été envoyée. Corrigez puis relancez.\n');
+  process.exit(1);
+}
+
+console.log(`✅ Garde-fou des règles Firestore : ${INVARIANTS.length} correctifs présents, ` +
+  `aucune écriture publique, étape Phase 61 = ${etape3Deployee ? '3 (lecture durcie)' : '1 (lecture historique)'}.`);
