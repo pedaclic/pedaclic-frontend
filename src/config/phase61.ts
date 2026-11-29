@@ -14,4 +14,5 @@
 // Retour arrière de l'étape 2 = remettre false et redéployer le site.
 // ============================================================
 
-export const PHASE61_REQUETES_SCINDEES = false;
+// ★ ÉTAPE 2 activée le 29/11/2026 (migration Phase 61 lancée au préalable).
+export const PHASE61_REQUETES_SCINDEES = true;

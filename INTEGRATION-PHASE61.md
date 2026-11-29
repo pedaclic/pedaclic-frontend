@@ -379,3 +379,34 @@ Le déploiement est **annulé** si :
 
 Vérification manuelle : `node scripts/verifier-regles-firestore.cjs` (ou `… <fichier>` pour tester un autre fichier).
 **Règle de travail** : toute modification de `firestore.rules` doit être reportée à l'identique dans `firestore-rules-phase61-etape3.txt` tant que l'étape 3 n'est pas déployée ; après l'étape 3b, ce fichier peut être archivé.
+
+## 11. Étape 2 activée + optimisations (29/11/2026)
+
+| Fichier | Modification |
+|---|---|
+| `src/config/phase61.ts` | `PHASE61_REQUETES_SCINDEES = true` |
+| `src/services/quizAccesService.ts` | Optimisations ci-dessous ; **aucune signature modifiée**, aucune requête nouvelle, aucun index nouveau. Nouvelle fonction exportée `viderCacheQuizAcces()` |
+
+Vérifications locales : `tsc --noEmit` → 0 erreur ; `vite build` → OK ; garde-fou des règles → ✅ (règles inchangées, étape 1).
+
+**Optimisations (réseau à forte latence, long polling)**
+1. **Mémoire des refus (10 min)** : quand une forme de requête est refusée par les règles (ex. quiz de classe Premium pour un élève non Premium avec les règles actuelles ; liste complète d'un prof après l'étape 3), les appels suivants vont **directement** à la variante de repli → **un aller-retour réseau en moins par groupe et par page**.
+2. **Dédoublonnage** des appels identiques simultanés (tableau de bord, progression, listes) : une seule lecture Firestore.
+3. **Cache court (60 s) des listes élève** (quiz classiques, avancés, globaux publiés) : changer de page ne relance pas N requêtes par groupe. Les listes **prof** ne sont **pas** mises en cache (création / édition immédiatement visibles).
+4. Clés préfixées par l'uid (aucun partage entre deux comptes du même navigateur), copies défensives des tableaux, erreurs jamais mises en cache ; tout est remis à zéro au rechargement de la page.
+
+Effet attendu : un quiz publié par le prof apparaît chez l'élève **au plus 60 s** après (ou immédiatement après rechargement).
+
+### Mise en production de l'étape 2
+1. **Prérequis** — admin → tableau de bord → 🛠️ Maintenance → **Lancer la migration** (idempotente). Un 2ᵉ passage doit afficher 0 création, 0 suppression, 0 quiz normalisé. *Sans cette migration, les anciens quiz sans `groupeId` / `status` disparaîtraient des listes.*
+2. Déploiement :
+   ```bash
+   git add -A
+   git commit -m "feat(quiz): Phase 61 étape 2 — requêtes scindées + mémoire des refus et cache court"
+   npm run deploy:prod
+   ```
+3. Tests du § 4.2 (élève non Premium / Premium, élève sans classe, visiteur, prof, parent, admin).
+4. Retour arrière : `PHASE61_REQUETES_SCINDEES = false` + `npm run deploy:prod`.
+
+### Ensuite : étape 3 (après au moins quelques jours d'étape 2 sans anomalie)
+3a (§ 5.1, collection témoin, sans risque) puis 3b (§ 5.2) : `cp firestore-rules-phase61-etape3.txt firestore.rules && npm run deploy:rules`. Le garde-fou (§ 10) l'autorise désormais puisque l'interrupteur est à `true`, et vérifie que le fichier étape 3 est synchronisé. Après l'étape 3b, les profs bénéficieront automatiquement de la mémoire des refus (liste complète refusée une fois, puis repli direct).

@@ -23,6 +23,19 @@
 //       → repli avec isPremium == false (comportement historique) ;
 //     • prof : liste complète refusée par les règles Phase 61 (brouillons
 //       des autres) → repli « publiés » + « les miens ».
+//
+// ★ Optimisations (étape 2, réseau à forte latence + long polling) :
+//   • MÉMOIRE DES REFUS : une forme de requête refusée par les règles l'est
+//     pour toute la session (refus structurel, ex. liste complète d'un prof
+//     après l'étape 3). Pendant 10 min on interroge directement la variante
+//     de repli : un aller-retour réseau en moins par appel.
+//   • DÉDOUBLONNAGE des appels simultanés identiques (tableau de bord,
+//     progression et listes lancés en même temps) : une seule lecture.
+//   • CACHE COURT (60 s) des listes ÉLÈVE (lecture seule pour lui) :
+//     naviguer entre les pages ne relance pas N requêtes par groupe.
+//     Les listes PROF ne sont pas mises en cache (création / édition).
+//   Clés préfixées par l'uid : aucun partage entre deux comptes du même
+//   navigateur. Rechargement de la page = tout est réinitialisé.
 // ============================================================
 
 import {
@@ -35,7 +48,7 @@ import {
   type QueryConstraint,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 
 export type CollectionQuiz = 'quizzes' | 'quizzes_v2';
 
@@ -51,6 +64,66 @@ function estRefus(e: unknown): boolean {
   return (e as { code?: string })?.code === 'permission-denied';
 }
 
+/** Uid courant (préfixe de toutes les clés de mémoire / cache). */
+function uidCourant(): string {
+  return auth.currentUser?.uid ?? 'anonyme';
+}
+
+// ── Mémoire des refus ──────────────────────────────────────
+const DUREE_MEMOIRE_REFUS_MS = 10 * 60 * 1000;
+const refusMemorises = new Map<string, number>(); // clé → échéance
+
+function refusConnu(forme: string): boolean {
+  const cle = `${uidCourant()}|${forme}`;
+  const echeance = refusMemorises.get(cle);
+  if (echeance === undefined) return false;
+  if (echeance > Date.now()) return true;
+  refusMemorises.delete(cle);
+  return false;
+}
+
+function memoriserRefus(forme: string): void {
+  refusMemorises.set(`${uidCourant()}|${forme}`, Date.now() + DUREE_MEMOIRE_REFUS_MS);
+}
+
+// ── Dédoublonnage + cache court ───────────────────────────
+const DUREE_CACHE_ELEVE_MS = 60 * 1000;
+const enCours = new Map<string, Promise<QuizBrut[]>>();
+const cacheListes = new Map<string, { expire: number; data: QuizBrut[] }>();
+
+/**
+ * Partage une même lecture entre appels identiques simultanés et, si
+ * `dureeMs` > 0, garde le résultat en cache. Retourne toujours une COPIE
+ * du tableau (l'appelant peut trier / filtrer sans effet de bord).
+ * Une lecture en erreur n'est jamais mise en cache.
+ */
+async function partager(
+  cle: string,
+  dureeMs: number,
+  lire: () => Promise<QuizBrut[]>
+): Promise<QuizBrut[]> {
+  const k = `${uidCourant()}|${cle}`;
+  const hit = cacheListes.get(k);
+  if (hit && hit.expire > Date.now()) return hit.data.slice();
+  let p = enCours.get(k);
+  if (!p) {
+    p = lire()
+      .then((data) => {
+        if (dureeMs > 0) cacheListes.set(k, { expire: Date.now() + dureeMs, data });
+        return data;
+      })
+      .finally(() => enCours.delete(k));
+    enCours.set(k, p);
+  }
+  return (await p).slice();
+}
+
+/** Vide la mémoire des refus et le cache (ex. après un changement de règles). */
+export function viderCacheQuizAcces(): void {
+  refusMemorises.clear();
+  cacheListes.clear();
+}
+
 /** Construit une requête sur une collection de quiz. */
 function q(col: CollectionQuiz, ...contraintes: QueryConstraint[]): Query<DocumentData> {
   return query(collection(db, col), ...contraintes);
@@ -62,12 +135,18 @@ function q(col: CollectionQuiz, ...contraintes: QueryConstraint[]): Query<Docume
  */
 async function avecRepli(
   principale: Query<DocumentData>,
-  repli?: Query<DocumentData> | null
+  repli?: Query<DocumentData> | null,
+  forme?: string
 ): Promise<QueryDocumentSnapshot<DocumentData>[]> {
+  // Refus déjà constaté pour cette forme : on va droit au repli.
+  if (repli && forme && refusConnu(forme)) return (await getDocs(repli)).docs;
   try {
     return (await getDocs(principale)).docs;
   } catch (e) {
-    if (repli && estRefus(e)) return (await getDocs(repli)).docs;
+    if (repli && estRefus(e)) {
+      if (forme) memoriserRefus(forme);
+      return (await getDocs(repli)).docs;
+    }
     throw e;
   }
 }
@@ -138,8 +217,20 @@ export async function lireQuizClassiquesEleve(params: {
   cahierIds?: string[];
 }): Promise<QuizBrut[]> {
   const { isPremium } = params;
-  const groupeIds = nettoyerIds(params.groupeIds);
-  const cahierIds = nettoyerIds(params.cahierIds ?? []);
+  const groupeIds = nettoyerIds(params.groupeIds).sort();
+  const cahierIds = nettoyerIds(params.cahierIds ?? []).sort();
+  return partager(
+    `classiques-eleve|${isPremium}|${groupeIds.join(',')}|${cahierIds.join(',')}`,
+    DUREE_CACHE_ELEVE_MS,
+    () => lireQuizClassiquesEleveSansCache(groupeIds, cahierIds, isPremium)
+  );
+}
+
+async function lireQuizClassiquesEleveSansCache(
+  groupeIds: string[],
+  cahierIds: string[],
+  isPremium: boolean
+): Promise<QuizBrut[]> {
   const publie = where('status', '==', 'published');
   const gratuit = where('isPremium', '==', false);
 
@@ -159,7 +250,8 @@ export async function lireQuizClassiquesEleve(params: {
     lectures.push(
       avecRepli(
         q('quizzes', publie, where('groupeId', '==', gid)),
-        isPremium ? null : q('quizzes', publie, where('groupeId', '==', gid), gratuit)
+        isPremium ? null : q('quizzes', publie, where('groupeId', '==', gid), gratuit),
+        'quizzes|classe|non-premium'
       )
     );
   });
@@ -169,7 +261,8 @@ export async function lireQuizClassiquesEleve(params: {
     lectures.push(
       avecRepli(
         q('quizzes', publie, where('cahierId', '==', cid)),
-        isPremium ? null : q('quizzes', publie, where('cahierId', '==', cid), gratuit)
+        isPremium ? null : q('quizzes', publie, where('cahierId', '==', cid), gratuit),
+        'quizzes|cahier|non-premium'
       )
     );
   });
@@ -189,8 +282,19 @@ export async function lireQuizAvancesEleve(params: {
   groupeIds: string[];
   cahierIds?: string[];
 }): Promise<QuizBrut[]> {
-  const groupeIds = nettoyerIds(params.groupeIds);
-  const cahierIds = nettoyerIds(params.cahierIds ?? []);
+  const groupeIds = nettoyerIds(params.groupeIds).sort();
+  const cahierIds = nettoyerIds(params.cahierIds ?? []).sort();
+  return partager(
+    `avances-eleve|${groupeIds.join(',')}|${cahierIds.join(',')}`,
+    DUREE_CACHE_ELEVE_MS,
+    () => lireQuizAvancesEleveSansCache(groupeIds, cahierIds)
+  );
+}
+
+async function lireQuizAvancesEleveSansCache(
+  groupeIds: string[],
+  cahierIds: string[]
+): Promise<QuizBrut[]> {
   const publie = where('status', '==', 'published');
 
   const lectures: Array<Promise<QueryDocumentSnapshot<DocumentData>[]>> = [
@@ -222,7 +326,8 @@ export async function lireQuizDeSeanceEleve(params: {
       [
         avecRepli(
           q('quizzes', ...filtres),
-          isPremium ? null : q('quizzes', ...filtres, where('isPremium', '==', false))
+          isPremium ? null : q('quizzes', ...filtres, where('isPremium', '==', false)),
+          'quizzes|seance|non-premium'
         ),
       ],
       'quiz de séance (classiques)'
@@ -238,12 +343,12 @@ export async function lireQuizDeSeanceEleve(params: {
 
 /** Quiz avancés globaux publiés (parents, comptes sans classe). */
 export async function lireQuizAvancesGlobauxPublies(): Promise<QuizBrut[]> {
-  return trierParDateDesc(
+  return partager('avances-globaux', DUREE_CACHE_ELEVE_MS, async () => trierParDateDesc(
     await fusionner(
       [avecRepli(q('quizzes_v2', where('status', '==', 'published'), where('groupeId', '==', null)))],
       'quiz avancés globaux'
     )
-  );
+  ));
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -265,21 +370,27 @@ export async function lireQuizParChampProf(
   valeur: string | null,
   uid: string | null
 ): Promise<QuizBrut[]> {
-  const filtre = where(champ, '==', valeur);
-  try {
-    const snap = await getDocs(q(col, filtre));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (e) {
-    if (!estRefus(e)) throw e;
-  }
-  const champsAuteur = col === 'quizzes' ? ['profId', 'auteurId'] : ['auteurId'];
-  return fusionner(
-    [
-      avecRepli(q(col, filtre, where('status', '==', 'published'))),
-      ...(uid ? champsAuteur.map((c) => avecRepli(q(col, filtre, where(c, '==', uid)))) : []),
-    ],
-    `quiz ${col} par ${champ} (prof)`
-  );
+  return partager(`prof-champ|${col}|${champ}|${valeur}|${uid}`, 0, async () => {
+    const filtre = where(champ, '==', valeur);
+    const forme = `${col}|prof|champ`;
+    if (!refusConnu(forme)) {
+      try {
+        const snap = await getDocs(q(col, filtre));
+        return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch (e) {
+        if (!estRefus(e)) throw e;
+        memoriserRefus(forme);
+      }
+    }
+    const champsAuteur = col === 'quizzes' ? ['profId', 'auteurId'] : ['auteurId'];
+    return fusionner(
+      [
+        avecRepli(q(col, filtre, where('status', '==', 'published'))),
+        ...(uid ? champsAuteur.map((c) => avecRepli(q(col, filtre, where(c, '==', uid)))) : []),
+      ],
+      `quiz ${col} par ${champ} (prof)`
+    );
+  });
 }
 
 /**
@@ -290,20 +401,26 @@ export async function lireTousQuizVisiblesProf(
   col: CollectionQuiz,
   uid: string
 ): Promise<QuizBrut[]> {
-  try {
-    const snap = await getDocs(collection(db, col));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (e) {
-    if (!estRefus(e)) throw e;
-  }
-  const champsAuteur = col === 'quizzes' ? ['profId', 'auteurId'] : ['auteurId'];
-  return fusionner(
-    [
-      avecRepli(q(col, where('status', '==', 'published'))),
-      ...champsAuteur.map((c) => avecRepli(q(col, where(c, '==', uid)))),
-    ],
-    `quiz ${col} (prof)`
-  );
+  return partager(`prof-tous|${col}|${uid}`, 0, async () => {
+    const forme = `${col}|prof|tous`;
+    if (!refusConnu(forme)) {
+      try {
+        const snap = await getDocs(collection(db, col));
+        return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch (e) {
+        if (!estRefus(e)) throw e;
+        memoriserRefus(forme);
+      }
+    }
+    const champsAuteur = col === 'quizzes' ? ['profId', 'auteurId'] : ['auteurId'];
+    return fusionner(
+      [
+        avecRepli(q(col, where('status', '==', 'published'))),
+        ...champsAuteur.map((c) => avecRepli(q(col, where(c, '==', uid)))),
+      ],
+      `quiz ${col} (prof)`
+    );
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
