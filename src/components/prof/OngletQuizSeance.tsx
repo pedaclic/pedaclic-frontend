@@ -33,6 +33,9 @@ import {
   detacherQuizDeSeance,
 } from '../../services/cahierTextesService';
 import { useToast } from '../../contexts/ToastContext';
+// ★ Phase 63 — import de quiz externes
+import { IMPORT_QUIZ_EXTERNE_ACTIF } from '../../config/phase63';
+import ImportQuizExterneModal from './ImportQuizExterneModal';
 
 export interface OngletQuizSeanceProps {
   /** Id de la séance en cours d'édition. null si création non sauvegardée. */
@@ -72,6 +75,8 @@ const OngletQuizSeance: React.FC<OngletQuizSeanceProps> = ({
   const [chargement, setChargement] = useState(false);
   const [quizSelectionne, setQuizSelectionne] = useState<string>('');
   const [filtreNature, setFiltreNature] = useState<'tous' | 'classic' | 'avance'>('tous');
+  // ★ Phase 63 — fenêtre d'import ouverte ?
+  const [importOuvert, setImportOuvert] = useState(false);
 
   // Recharge les deux listes
   const recharger = async () => {
@@ -311,8 +316,27 @@ const OngletQuizSeance: React.FC<OngletQuizSeanceProps> = ({
           >
             🚀 Créer un Quiz Avancé
           </button>
+          {/* ★ Phase 63 — quiz conçu hors PedaClic (fichier .html) */}
+          {IMPORT_QUIZ_EXTERNE_ACTIF && (
+            <button type="button" className="btn-secondary" onClick={() => setImportOuvert(true)}>
+              📥 Importer un quiz externe
+            </button>
+          )}
         </div>
       </section>
+
+      {importOuvert && seanceId && (
+        <ImportQuizExterneModal
+          onFermer={() => setImportOuvert(false)}
+          seance={{
+            cahierId,
+            seanceId,
+            groupeId: groupeIdParDefaut ?? null,
+            disciplineId: disciplineId ?? null,
+            titreSeance: titreSeance ?? null,
+          }}
+        />
+      )}
     </div>
   );
 };

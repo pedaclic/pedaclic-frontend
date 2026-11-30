@@ -1,6 +1,6 @@
 # PedaClic — Phase 63 (proposée) : importer un quiz conçu hors PedaClic, le lier à une classe et suivre ses résultats
 
-> **Statut : PLAN, aucun code modifié.** À valider avant développement (voir § 10, décisions).
+> **Statut : lot A développé le 29/11/2026 — voir INTEGRATION-PHASE63.md.** Lot B (statistiques agrégées) à venir.
 > Numérotation : « Phase 62 » étant réservée aux codes d'invitation (INTEGRATION-PHASE61.md § 8), ce plan prend le n° 63 (à ajuster).
 > Fichier de référence analysé : `Quiz_interactif_-_Formes_de_phrases__6_me_.html` (« Atelier des formes de phrases », 20 questions, 6 mécanismes).
 

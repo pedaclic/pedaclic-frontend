@@ -47,6 +47,12 @@ import '../../styles/quiz-advanced.css';
 interface QuizEditorProps {
   /** Quiz existant à modifier (null pour création) */
   existingQuiz?: QuizAvanceFormData & { id: string };
+  /**
+   * ★ Phase 63 — données d'un quiz IMPORTÉ (création pré-remplie).
+   * Ignoré si existingQuiz est fourni. Sans id : l'enregistrement passe
+   * par createQuizAvance (règle Firestore `create` inchangée).
+   */
+  donneesInitiales?: QuizAvanceFormData;
   /** Liste des disciplines disponibles */
   disciplines: { id: string; nom: string; classe: string }[];
   /** ID de l'auteur (admin ou prof) */
@@ -81,6 +87,7 @@ interface QuizEditorProps {
 
 export const QuizEditor: React.FC<QuizEditorProps> = ({
   existingQuiz,
+  donneesInitiales,
   disciplines,
   auteurId,
   groupes,
@@ -94,18 +101,20 @@ export const QuizEditor: React.FC<QuizEditorProps> = ({
   const confirmDlg = useConfirm();
 
   // ---- États du formulaire ----
-  const [titre, setTitre] = useState(existingQuiz?.titre || '');
-  const [description, setDescription] = useState(existingQuiz?.description || '');
-  const [disciplineId, setDisciplineId] = useState(existingQuiz?.disciplineId || '');
-  const [groupeId, setGroupeId] = useState<string>(existingQuiz?.groupeId ?? groupeIdParDefaut ?? '');
-  const [duree, setDuree] = useState(existingQuiz?.duree || 30);
-  const [isPremium, setIsPremium] = useState(existingQuiz?.isPremium ?? true);
-  const [noteMinimale, setNoteMinimale] = useState(existingQuiz?.noteMinimale || 10);
-  const [melangerQuestions, setMelangerQuestions] = useState(existingQuiz?.melangerQuestions ?? false);
-  const [melangerOptions, setMelangerOptions] = useState(existingQuiz?.melangerOptions ?? false);
-  const [afficherCorrection, setAfficherCorrection] = useState(existingQuiz?.afficherCorrection ?? true);
-  const [tentativesMax, setTentativesMax] = useState(existingQuiz?.tentativesMax || 0);
-  const [questions, setQuestions] = useState<QuestionAvancee[]>(existingQuiz?.questions || []);
+  // ★ Phase 63 — valeurs initiales : quiz existant, sinon quiz importé
+  const init = existingQuiz ?? donneesInitiales;
+  const [titre, setTitre] = useState(init?.titre || '');
+  const [description, setDescription] = useState(init?.description || '');
+  const [disciplineId, setDisciplineId] = useState(init?.disciplineId || '');
+  const [groupeId, setGroupeId] = useState<string>(init?.groupeId ?? groupeIdParDefaut ?? '');
+  const [duree, setDuree] = useState(init?.duree || 30);
+  const [isPremium, setIsPremium] = useState(init?.isPremium ?? true);
+  const [noteMinimale, setNoteMinimale] = useState(init?.noteMinimale || 10);
+  const [melangerQuestions, setMelangerQuestions] = useState(init?.melangerQuestions ?? false);
+  const [melangerOptions, setMelangerOptions] = useState(init?.melangerOptions ?? false);
+  const [afficherCorrection, setAfficherCorrection] = useState(init?.afficherCorrection ?? true);
+  const [tentativesMax, setTentativesMax] = useState(init?.tentativesMax || 0);
+  const [questions, setQuestions] = useState<QuestionAvancee[]>(init?.questions || []);
 
   // ---- États UI ----
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number | null>(null);

@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="sticker">
+  <title>Atelier des formes de phrases — Quiz 6ème</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Sticker) */
+      --background: #fef7ff;
+      --surface-container-low: #ffffff;
+      --surface-container: #f8eef8;
+      --surface-container-high: #f2e8f2;
+
+      /* Ink */
+      --on-surface: #2e1a28;
+      --on-surface-variant: #604868;
+
+      /* Rules */
+      --outline: #907898;
+      --outline-variant: #dcc8e0;
+
+      /* Accents */
+      --primary: #c2207f;
+      --on-primary: #ffffff;
+      --primary-container: #f080c0;
+      --primary-soft: #fde7f4;
+      --on-primary-container: #2e1a28;
+      --secondary: #7c52aa;
+      --secondary-soft: #f1eaf9;
+      --on-secondary: #ffffff;
+      --tertiary: #0096cc;
+      --tertiary-soft: #dff4fc;
+      --error: #c53030;
+      --error-soft: #fee8e8;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #c2207f;
+      --data-2: #7c52aa;
+      --data-3: #0096cc;
+      --data-4: #d96a00;
+      --data-context: #c8b8d0;
+
+      /* Fonts */
+      --font-headline: 'DM Sans', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-label: 'DM Sans', sans-serif;
+
+      /* Shape */
+      --rounded: 1rem;
+      --rounded-lg: 2rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-pink: 0 4px 16px rgb(224 64 160 / 0.2);
+      --shadow-pink-deep: 0 10px 28px rgb(224 64 160 / 0.32);
+      --shadow-grape: 0 4px 16px rgb(124 82 170 / 0.2);
+      --shadow-grape-deep: 0 10px 26px rgb(124 82 170 / 0.3);
+      --shadow-sky: 0 4px 16px rgb(0 150 204 / 0.2);
+      --shadow-positive: 0 4px 16px rgb(21 128 61 / 0.18);
+      --shadow-error: 0 4px 16px rgb(197 48 48 / 0.18);
+      --pop-scale: scale(1.03);
+      --lift: translateY(-4px);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* Semantic */
+      --positive: #15803d;
+      --positive-soft: #e6f7ec;
+      --warning: #92400e;
+      --warning-soft: #fef3c7;
+      --focus: #c2207f;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.55vw, 1.55rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.2rem);
+      --body-size: clamp(0.95rem, 0.92rem + 0.15vw, 1.025rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: clamp(0.85rem, 2.5vw, 1.75rem);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .app-shell * { min-width: 0; }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .brand-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .display {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: var(--display-size);
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+    .display em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-lg);
+    }
+    .card-lg {
+      border-radius: var(--rounded-lg);
+      padding: clamp(1.25rem, 3vw, 2rem);
+    }
+    .card-sky { box-shadow: var(--shadow-sky); }
+    .card-grape { box-shadow: var(--shadow-grape); }
+
+    /* Buttons & Pills */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border: none;
+      border-radius: var(--rounded-full);
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+      user-select: none;
+    }
+    .btn:hover:not(:disabled) { transform: var(--pop-scale); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-pink);
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: var(--shadow-pink-deep); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      box-shadow: var(--shadow-grape);
+    }
+    .btn-secondary:hover:not(:disabled) { box-shadow: var(--shadow-grape-deep); }
+
+    .btn-soft {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      box-shadow: none;
+    }
+    .btn-soft:hover:not(:disabled) { background: var(--surface-container-high); }
+
+    .btn-quiet {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-quiet:hover:not(:disabled) { background: var(--primary-soft); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border-radius: var(--rounded-full);
+      padding: 0.25rem 0.75rem;
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .badge-grape {
+      background: var(--secondary-soft);
+      color: var(--secondary);
+      box-shadow: inset 0 0 0 1.5px var(--secondary);
+    }
+    .badge-sky {
+      background: var(--tertiary-soft);
+      color: var(--on-surface);
+    }
+    .badge-positive {
+      background: var(--positive-soft);
+      color: var(--positive);
+    }
+    .badge-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    /* Collapsible Grammar Memo */
+    .memo-drawer {
+      display: none;
+      animation: popIn var(--dur-short) var(--ease-out);
+    }
+    .memo-drawer.is-open { display: block; }
+
+    .memo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .memo-item {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .memo-item h3 {
+      margin: 0;
+      font-size: var(--subhead-size);
+      font-weight: 800;
+      color: var(--secondary);
+    }
+    .memo-item p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+    .memo-ex {
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      margin-top: var(--space-xs);
+    }
+
+    /* Lobby / Setup Screen */
+    .lobby-layout {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .section-title {
+      margin: 0 0 var(--space-xs) 0;
+      font-size: var(--headline-size);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+    }
+
+    .muted-text {
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 62ch;
+    }
+
+    /* Segmented timer selector */
+    .control-group {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .control-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background: var(--surface-container-high);
+      padding: 0.35rem;
+      border-radius: var(--rounded-full);
+    }
+    .seg-btn {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: 0.45rem 0.9rem;
+      border: none;
+      border-radius: var(--rounded-full);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-bounce);
+    }
+    .seg-btn:hover { color: var(--on-surface); }
+    .seg-btn.is-active {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      box-shadow: var(--shadow-pink);
+    }
+
+    /* Stats Summary Card on Lobby */
+    .stats-card {
+      display: grid;
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+    .kpi-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: 0.15rem;
+    }
+    .kpi-label {
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .kpi-val {
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .kpi-val-grape { color: var(--secondary); }
+
+    /* Module Grid */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .module-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-pink);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: space-between;
+      text-align: left;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .module-card:nth-child(3n+2) { box-shadow: var(--shadow-sky); }
+    .module-card:nth-child(3n+3) { box-shadow: var(--shadow-grape); }
+    .module-card:hover { transform: var(--lift); }
+    .module-card.is-selected {
+      box-shadow: 0 0 0 3px var(--primary), var(--shadow-pink-deep);
+    }
+    .module-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .module-title {
+      margin: 0;
+      font-size: var(--subhead-size);
+      font-weight: 800;
+      color: var(--on-surface);
+    }
+    .module-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+    .module-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+
+    /* Active Quiz Screen */
+    .quiz-hud {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: var(--shadow-sky);
+    }
+
+    .progress-wrap {
+      display: grid;
+      gap: 0.35rem;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--tertiary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      min-height: 44px;
+    }
+    .hud-timer.is-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+    .hud-timer.is-urgent {
+      background: var(--error-soft);
+      color: var(--error);
+    }
+
+    /* Timer countdown bar inside question card */
+    .q-timer-bar {
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+      margin-bottom: var(--space-md);
+    }
+    .q-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--primary);
+      border-radius: var(--rounded-full);
+      transition: width 250ms linear, background-color var(--dur-short) var(--ease-out);
+    }
+    .q-timer-fill.is-urgent { background: var(--error); }
+
+    /* Question Card */
+    .question-card {
+      display: grid;
+      gap: var(--space-lg);
+      animation: popIn var(--dur-short) var(--ease-out);
+    }
+    .q-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .q-instruction {
+      margin: 0;
+      font-size: var(--headline-size);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+    .q-prompt-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .q-prompt-label {
+      display: block;
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Mechanic 1: QCM / Multi-QCM */
+    .options-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .option-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: var(--space-md) var(--space-lg);
+      border: 2px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      transition: transform var(--dur-micro) var(--ease-bounce),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: var(--surface-container);
+    }
+    .option-marker {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+    .option-btn.is-selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-pink);
+    }
+    .option-btn.is-selected .option-marker {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .option-btn.is-correct {
+      background: var(--positive-soft);
+      border-color: var(--positive);
+      box-shadow: var(--shadow-positive);
+    }
+    .option-btn.is-correct .option-marker {
+      background: var(--positive);
+      color: var(--on-primary);
+    }
+    .option-btn.is-wrong {
+      background: var(--error-soft);
+      border-color: var(--error);
+      box-shadow: var(--shadow-error);
+    }
+    .option-btn.is-wrong .option-marker {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    /* Mechanic 2: Text Input */
+    .input-block {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .input-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .text-pill-input {
+      width: 100%;
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .text-pill-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface-container-low);
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+    .char-helpers {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .char-chip {
+      min-width: 44px;
+      min-height: 44px;
+      border: 1.5px solid var(--outline-variant);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-low);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-bounce), background-color var(--dur-micro) var(--ease-out);
+    }
+    .char-chip:hover:not(:disabled) {
+      transform: var(--pop-scale);
+      background: var(--primary-soft);
+    }
+
+    /* Mechanic 3: Word Select (click words in sentence) */
+    .word-select-stage {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-lg);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+    }
+    .word-token {
+      min-height: 44px;
+      padding: 0.45rem 0.95rem;
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-bounce),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .word-token:hover:not(:disabled) { transform: var(--pop-scale); }
+    .word-token.is-selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      box-shadow: var(--shadow-pink);
+    }
+    .word-token.is-correct {
+      background: var(--positive-soft);
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+    .word-token.is-wrong {
+      background: var(--error-soft);
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    /* Mechanic 4: Word Order Builder */
+    .builder-zone {
+      min-height: 68px;
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border: 2px dashed var(--outline);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .builder-placeholder {
+      color: var(--on-surface-variant);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .chip-placed {
+      min-height: 44px;
+      padding: 0.4rem 0.95rem;
+      border-radius: var(--rounded-full);
+      border: none;
+      background: var(--secondary);
+      color: var(--on-secondary);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-grape);
+      transition: transform var(--dur-micro) var(--ease-bounce);
+    }
+    .chip-placed:hover:not(:disabled) { transform: var(--pop-scale); }
+    .chip-bank {
+      min-height: 44px;
+      padding: 0.4rem 0.95rem;
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-bounce), background-color var(--dur-micro) var(--ease-out);
+    }
+    .chip-bank:hover:not(:disabled) {
+      transform: var(--pop-scale);
+      background: var(--surface-container-high);
+    }
+
+    /* Mechanic 5: Matching Pairs */
+    .matching-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-lg);
+    }
+    .matching-col {
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .match-btn {
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      text-align: left;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: transform var(--dur-micro) var(--ease-bounce), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .match-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .match-btn.is-active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: var(--shadow-pink);
+    }
+    .match-btn.is-paired {
+      border-color: var(--secondary);
+      background: var(--secondary-soft);
+    }
+    .match-btn.is-correct {
+      border-color: var(--positive);
+      background: var(--positive-soft);
+    }
+    .match-btn.is-wrong {
+      border-color: var(--error);
+      background: var(--error-soft);
+    }
+    .pair-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 0.45rem;
+      border-radius: var(--rounded-full);
+      background: var(--secondary);
+      color: var(--on-secondary);
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Feedback Box */
+    .feedback-box {
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      animation: popIn var(--dur-short) var(--ease-out);
+    }
+    .feedback-box.is-correct {
+      background: var(--positive-soft);
+      box-shadow: var(--shadow-positive);
+    }
+    .feedback-box.is-wrong {
+      background: var(--error-soft);
+      box-shadow: var(--shadow-error);
+    }
+    .feedback-box.is-timeout {
+      background: var(--warning-soft);
+      box-shadow: var(--shadow-pink);
+    }
+    .feedback-title {
+      margin: 0;
+      font-size: var(--subhead-size);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .feedback-box.is-correct .feedback-title { color: var(--positive); }
+    .feedback-box.is-wrong .feedback-title { color: var(--error); }
+    .feedback-box.is-timeout .feedback-title { color: var(--warning); }
+
+    .expected-answer {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .q-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Results Screen */
+    .results-hero {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    .score-circle-card {
+      background: var(--surface-container);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      gap: var(--space-sm);
+    }
+    .big-score {
+      font-size: clamp(2.5rem, 2rem + 2.5vw, 3.75rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      line-height: 1;
+    }
+
+    .breakdown-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .breakdown-row {
+      display: grid;
+      gap: 0.3rem;
+    }
+    .breakdown-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .lollipop-track {
+      height: 14px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .lollipop-bar {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .lollipop-bar.cat-1 { background: var(--data-1); }
+    .lollipop-bar.cat-2 { background: var(--data-2); }
+    .lollipop-bar.cat-3 { background: var(--data-3); }
+    .lollipop-bar.cat-4 { background: var(--data-4); }
+    .lollipop-bar.cat-5 { background: var(--positive); }
+
+    .review-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .review-item {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .review-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .inline-msg {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--error);
+      min-height: 1.2em;
+    }
+
+    .hidden { display: none !important; }
+
+    .source-footer {
+      text-align: left;
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) 0 var(--space-md);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 640px) {
+      .hero-grid,
+      .results-hero,
+      .matching-grid {
+        grid-template-columns: 1fr;
+      }
+      .quiz-hud {
+        grid-template-columns: 1fr 1fr;
+        padding: var(--space-md);
+      }
+      .progress-wrap {
+        grid-column: 1 / -1;
+      }
+      .q-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .q-actions .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="kicker">Français 6ème • Grammaire interactive</span>
+        <h1 class="display">Atelier des <em>formes</em> de phrases</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-soft" id="btn-toggle-memo" onclick="toggleMemo()" aria-expanded="false" aria-controls="memo-drawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Mémo de cours
+        </button>
+        <button type="button" class="btn btn-quiet hidden" id="btn-back-lobby" onclick="confirmReturnLobby(this)">
+          Quitter la série
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Grammar Reference Memo -->
+    <section id="memo-drawer" class="card card-grape memo-drawer" aria-label="Mémo des règles de grammaire">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-md); flex-wrap:wrap;">
+        <h2 class="section-title" style="margin:0;">Les 5 repères essentiels de la fiche</h2>
+        <button type="button" class="btn btn-soft" onclick="toggleMemo()">Fermer</button>
+      </div>
+      <div class="memo-grid">
+        <article class="memo-item">
+          <h3>1. Forme négative &amp; Impératif</h3>
+          <p>Encadrez le verbe avec <em>ne… pas</em>. À l'impératif négatif, le pronom revient avant le verbe et <em>de l' / du / un</em> devient <em>d' / de</em>.</p>
+          <div class="memo-ex">« Donne-leur de l'eau » → <strong>Ne leur donne pas d'eau.</strong></div>
+        </article>
+        <article class="memo-item">
+          <h3>2. Restriction « ne… que »</h3>
+          <p>Équivaut à <em>seulement</em> ou <em>sauf / hormis / excepté</em>. Elle n'annule pas l'action : elle la limite à un seul élément.</p>
+          <div class="memo-ex">« Il a seulement dix ans » → <strong>Il n'a que dix ans.</strong></div>
+        </article>
+        <article class="memo-item">
+          <h3>3. Coordination « ni… ni »</h3>
+          <p>Remplace <em>et</em> (ou <em>ou</em>) dans une phrase négative. On supprime <em>pas</em> et les articles indéfinis (<em>un, une, des</em>).</p>
+          <div class="memo-ex">« Un stylo et un crayon » → <strong>ni stylo ni crayon.</strong></div>
+        </article>
+        <article class="memo-item">
+          <h3>4. Double négation &amp; Litote</h3>
+          <p>Deux négations (ex. <em>ne… pas</em> + préfixe <em>in- / ir- / mal-</em>) s'annulent et créent une affirmation atténuée (la litote).</p>
+          <div class="memo-ex">« Ce n'est pas impossible » ≈ <strong>C'est possible.</strong></div>
+        </article>
+        <article class="memo-item">
+          <h3>5. Phrase emphatique</h3>
+          <p>Met en relief un groupe par encadrement (<em>C'est… qui / que</em>), présentatif (<em>Voilà… qui</em>), déplacement ou détachement avec pronom de reprise.</p>
+          <div class="memo-ex"><strong>C'est dans ce village que</strong> j'ai grandi.</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SCREEN 1: LOBBY -->
+    <section id="screen-lobby" class="lobby-layout">
+      <div class="hero-grid">
+        <div class="card card-lg">
+          <span class="badge">Parcours interactif • Ex. 14 à 28</span>
+          <h2 class="section-title" style="margin-top:var(--space-sm);">Prépare ta session d'entraînement</h2>
+          <p class="muted-text">
+            Choisis ton rythme de minutage puis lance le parcours complet (15 questions variées) ou entraîne-toi sur un chapitre précis. Chaque réponse est corrigée immédiatement avec l'explication grammaticale.
+          </p>
+
+          <div class="control-group">
+            <span class="control-label" id="timer-mode-label">Mode de minutage</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="timer-mode-label">
+              <button type="button" class="seg-btn is-active" data-timer="chrono" onclick="selectTimerMode('chrono')">Chrono libre</button>
+              <button type="button" class="seg-btn" data-timer="question45" onclick="selectTimerMode('question45')">45 s / question</button>
+              <button type="button" class="seg-btn" data-timer="global5" onclick="selectTimerMode('global5')">Défi 5 min</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:var(--space-md); margin-top:var(--space-lg); align-items:center;">
+            <button type="button" class="btn btn-primary" onclick="startQuiz('all')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              Lancer le parcours complet (15 questions)
+            </button>
+            <button type="button" class="btn btn-soft hidden" id="btn-resume-quiz" onclick="resumeSavedQuiz()">
+              Reprendre ma partie en cours
+            </button>
+          </div>
+        </div>
+
+        <aside class="card card-lg card-sky stats-card" aria-label="Tableau de progression">
+          <div>
+            <span class="badge badge-sky">Ton bilan enregistré</span>
+            <h2 class="section-title" style="margin-top:var(--space-sm);">Progression</h2>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <span class="kpi-label">Parties finies</span>
+              <span class="kpi-val" id="stat-sessions">0</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Meilleur score</span>
+              <span class="kpi-val kpi-val-grape" id="stat-best">—</span>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+            <span class="muted-text" style="font-size:0.875rem;" id="stat-last-summary">Aucune partie terminée pour le moment.</span>
+            <button type="button" class="btn btn-quiet hidden" id="btn-reset-stats" onclick="resetSavedStats(this)" style="font-size:0.85rem;">
+              Réinitialiser
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <div>
+        <h2 class="section-title">Ou choisis un module ciblé (4 questions par thème)</h2>
+        <div class="module-grid" id="module-grid">
+          <button type="button" class="module-card" onclick="startQuiz('negation')">
+            <div class="module-head">
+              <span class="badge">Ex. 14, 18, 24</span>
+              <span class="badge badge-grape" id="best-negation">À faire</span>
+            </div>
+            <h3 class="module-title">Négation, Impératif &amp; Préfixes</h3>
+            <p class="module-desc">Interpréter les doubles négations de sens, conjuguer à l'impératif négatif et former les contraires.</p>
+            <div class="module-foot">
+              <span>4 questions variées</span>
+              <span>Jouer →</span>
+            </div>
+          </button>
+
+          <button type="button" class="module-card" onclick="startQuiz('restriction')">
+            <div class="module-head">
+              <span class="badge">Ex. 15, 16, 17</span>
+              <span class="badge badge-grape" id="best-restriction">À faire</span>
+            </div>
+            <h3 class="module-title">Restriction avec « ne… que »</h3>
+            <p class="module-desc">Remplacer « seulement », « sauf » ou « hormis » par la tournure restrictive et en saisir la nuance.</p>
+            <div class="module-foot">
+              <span>4 questions variées</span>
+              <span>Jouer →</span>
+            </div>
+          </button>
+
+          <button type="button" class="module-card" onclick="startQuiz('coordination')">
+            <div class="module-head">
+              <span class="badge">Ex. 19, 20</span>
+              <span class="badge badge-grape" id="best-coordination">À faire</span>
+            </div>
+            <h3 class="module-title">Coordination avec « ni… ni »</h3>
+            <p class="module-desc">Basculer entre forme affirmative et négative en maîtrisant « ni… ni », les articles et « ou / et ».</p>
+            <div class="module-foot">
+              <span>4 questions variées</span>
+              <span>Jouer →</span>
+            </div>
+          </button>
+
+          <button type="button" class="module-card" onclick="startQuiz('double')">
+            <div class="module-head">
+              <span class="badge">Ex. 21, 22, 23</span>
+              <span class="badge badge-grape" id="best-double">À faire</span>
+            </div>
+            <h3 class="module-title">Double négation &amp; Litote</h3>
+            <p class="module-desc">Associer les phrases à leur sens équivalent et repérer l'effet d'atténuation stylistique.</p>
+            <div class="module-foot">
+              <span>4 questions variées</span>
+              <span>Jouer →</span>
+            </div>
+          </button>
+
+          <button type="button" class="module-card" onclick="startQuiz('emphase')">
+            <div class="module-head">
+              <span class="badge">Ex. 25 à 28</span>
+              <span class="badge badge-grape" id="best-emphase">À faire</span>
+            </div>
+            <h3 class="module-title">Phrase emphatique &amp; Mise en relief</h3>
+            <p class="module-desc">Identifier les groupes mis en valeur, nommer les procédés et retrouver l'ordre neutre.</p>
+            <div class="module-foot">
+              <span>4 questions variées</span>
+              <span>Jouer →</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: QUIZ PLAY -->
+    <section id="screen-quiz" class="lobby-layout hidden" aria-live="polite">
+      <div class="quiz-hud">
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="hud-progress-text">Question 1 / 15</span>
+            <span id="hud-category-label" style="color:var(--secondary);">Négation</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hud-progress-track">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-pill hud-timer" id="hud-timer" title="Temps">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="hud-timer-val">00:00</span>
+        </div>
+
+        <div class="hud-pill" title="Score actuel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span id="hud-score-val">0 / 0</span>
+        </div>
+      </div>
+
+      <article class="card card-lg question-card" id="question-card">
+        <div class="q-timer-bar hidden" id="q-timer-bar">
+          <div class="q-timer-fill" id="q-timer-fill"></div>
+        </div>
+
+        <div class="q-header">
+          <span class="badge" id="q-type-badge">Choix multiple</span>
+          <span class="badge badge-grape" id="q-source-badge">Fiche Ex. 14</span>
+        </div>
+
+        <h2 class="q-instruction" id="q-instruction">Consigne</h2>
+
+        <div class="q-prompt-box hidden" id="q-prompt-box">
+          <span class="q-prompt-label" id="q-prompt-label">Phrase de départ</span>
+          <div id="q-prompt-text"></div>
+        </div>
+
+        <!-- Dynamic interactive area -->
+        <div id="q-interaction-area"></div>
+
+        <div class="inline-msg" id="q-validation-msg" role="status"></div>
+
+        <!-- Immediate feedback panel -->
+        <div id="q-feedback" class="feedback-box hidden" role="region" aria-label="Correction">
+          <h3 class="feedback-title" id="fb-title"></h3>
+          <div class="expected-answer hidden" id="fb-expected"></div>
+          <p style="margin:0;" id="fb-explanation"></p>
+        </div>
+
+        <div class="q-actions">
+          <button type="button" class="btn btn-soft hidden" id="btn-clear-q" onclick="clearCurrentInput()">
+            Effacer ma sélection
+          </button>
+          <div style="display:flex; gap:var(--space-sm); margin-left:auto; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-submit-q" onclick="submitCurrentAnswer()">
+              Valider ma réponse
+            </button>
+            <button type="button" class="btn btn-secondary hidden" id="btn-next-q" onclick="nextQuestion()">
+              Question suivante →
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- SCREEN 3: RESULTS -->
+    <section id="screen-results" class="lobby-layout hidden">
+      <div class="card card-lg">
+        <div class="results-hero">
+          <div class="score-circle-card">
+            <span class="badge" id="res-appreciation">Bravo !</span>
+            <div class="big-score" id="res-score-ratio">12 / 15</div>
+            <div style="font-size:1.25rem; font-weight:800; color:var(--secondary); font-variant-numeric:tabular-nums;" id="res-note20">Note : 16,0 / 20</div>
+            <p class="muted-text" style="font-size:0.9rem; margin-top:var(--space-xs);" id="res-time-summary">Temps total : 02:14</p>
+          </div>
+
+          <div>
+            <h2 class="section-title">Maîtrise par notion</h2>
+            <p class="muted-text" style="margin-bottom:var(--space-md);">Voici tes résultats détaillés pour chaque partie de la fiche d'exercices.</p>
+            <div class="breakdown-list" id="res-breakdown"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-md); margin-top:var(--space-xl);">
+          <button type="button" class="btn btn-primary" onclick="replaySameMode()">
+            Rejouer cette série
+          </button>
+          <button type="button" class="btn btn-secondary hidden" id="btn-retry-errors" onclick="retryMistakes()">
+            Réviser mes erreurs
+          </button>
+          <button type="button" class="btn btn-soft" onclick="returnToLobby()">
+            Choisir un autre thème
+          </button>
+        </div>
+      </div>
+
+      <div class="card card-lg card-grape">
+        <h2 class="section-title">Correction détaillée de la série</h2>
+        <div class="review-list" id="res-review-list" style="margin-top:var(--space-md);"></div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      Contenu pédagogique adapté de la fiche d'exercices <em>La phrase simple — La phrase négative et la phrase emphatique (6e/5e, exercices 14 à 28)</em>.
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================
+       BANQUE DE QUESTIONS (20 questions fidèles à la fiche)
+       ========================================================= */
+    const CATEGORY_META = {
+      negation: { label: `Négation & Impératif`, colorClass: `cat-1` },
+      restriction: { label: `Restriction « ne… que »`, colorClass: `cat-2` },
+      coordination: { label: `Coordination « ni… ni »`, colorClass: `cat-3` },
+      double: { label: `Double négation & Litote`, colorClass: `cat-4` },
+      emphase: { label: `Phrase emphatique`, colorClass: `cat-5` }
+    };
+
+    const QUESTION_BANK = [
+      /* --- MODULE 1 : NEGATION, IMPERATIF & LEXIQUE --- */
+      {
+        id: `q1`,
+        category: `negation`,
+        source: `Ex. 14`,
+        type: `multi-qcm`,
+        inFullQuiz: true,
+        instruction: `Parmi les phrases suivantes, cochez les DEUX phrases qui ont un sens voisin de la phrase de départ.`,
+        promptLabel: `Phrase de départ`,
+        prompt: `« Il n'est pas sans savoir qu'il n'a pas raison. »`,
+        options: [
+          `Il sait qu'il a raison.`,
+          `Il ignore qu'il a tort.`,
+          `Il sait qu'il a tort.`,
+          `Il n'ignore pas qu'il n'a pas raison.`,
+          `Il ne sait pas qu'il a raison.`
+        ],
+        correctIndices: [2, 3],
+        expectedDisplay: `« Il sait qu'il a tort. » et « Il n'ignore pas qu'il n'a pas raison. »`,
+        explanation: `« Il n'est pas sans savoir » est une double négation qui signifie « il sait » (ou « il n'ignore pas »). Et « il n'a pas raison » équivaut à « il a tort ».`
+      },
+      {
+        id: `q2`,
+        category: `negation`,
+        source: `Ex. 18`,
+        type: `text-input`,
+        inFullQuiz: true,
+        instruction: `Mettez cette phrase impérative à la forme négative (attention à l'article partitif).`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Donne-leur de l'eau. »`,
+        placeholder: `Écrivez la phrase négative…`,
+        accepted: [
+          `Ne leur donne pas d'eau.`,
+          `Ne leur donne pas d'eau`
+        ],
+        expectedDisplay: `Ne leur donne pas d'eau.`,
+        explanation: `À l'impératif négatif, le pronom « leur » repasse devant le verbe (« Ne leur donne pas ») et l'article partitif « de l' » devient « d' » après la négation absolue (« d'eau »).`
+      },
+      {
+        id: `q3`,
+        category: `negation`,
+        source: `Ex. 18`,
+        type: `word-order`,
+        inFullQuiz: true,
+        instruction: `Mettez la phrase impérative « Écoute-le. » à la forme négative en plaçant les bonnes étiquettes dans l'ordre (attention au distracteur !).`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Écoute-le. »`,
+        tokens: [`Ne`, `l'`, `écoute`, `pas`, `le`],
+        correctTokens: [`Ne`, `l'`, `écoute`, `pas`],
+        expectedDisplay: `Ne l'écoute pas.`,
+        explanation: `À la forme négative, le pronom « le » passe devant le verbe « écoute » et s'élide en « l' » devant la voyelle : « Ne l'écoute pas. »`
+      },
+      {
+        id: `q4`,
+        category: `negation`,
+        source: `Ex. 24`,
+        type: `qcm`,
+        inFullQuiz: false,
+        instruction: `Dans le registre courant, quelle série donne la négation (le contraire par préfixe) des adjectifs : « égal — adroit — normal » ?`,
+        promptLabel: null,
+        prompt: null,
+        options: [
+          `inégal — maladroit — anormal`,
+          `déségal — inadroit — innormal`,
+          `inégal — déadroit — subnormal`,
+          `mégal — maladroit — innormal`
+        ],
+        correctIndex: 0,
+        expectedDisplay: `inégal — maladroit — anormal`,
+        explanation: `On forme la négation lexicale de ces adjectifs avec les préfixes « in- » (inégal, incompétent), « mal- » (maladroit) et « a- » (anormal).`
+      },
+
+      /* --- MODULE 2 : RESTRICTION NE... QUE --- */
+      {
+        id: `q5`,
+        category: `restriction`,
+        source: `Ex. 15`,
+        type: `text-input`,
+        inFullQuiz: true,
+        instruction: `Remplacez l'adverbe « seulement » par la tournure restrictive « ne… que » (au passé composé).`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Il a capturé seulement une perdrix. »`,
+        placeholder: `Écrivez la phrase avec ne… que…`,
+        accepted: [
+          `Il n'a capturé qu'une perdrix.`,
+          `Il n'a capturé qu'une perdrix`
+        ],
+        expectedDisplay: `Il n'a capturé qu'une perdrix.`,
+        explanation: `« ne… que » encadre l'auxiliaire et le participe passé : « n' » devant « a » (voyelle), et « qu' » juste avant « une perdrix ».`
+      },
+      {
+        id: `q6`,
+        category: `restriction`,
+        source: `Ex. 17`,
+        type: `word-order`,
+        inFullQuiz: true,
+        instruction: `Transformez la phrase en remplaçant « rien, sauf » par « ne… que » (sans utiliser le distracteur).`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Cet élève ne s'intéresse à rien, sauf à la géographie. »`,
+        tokens: [`Cet élève`, `ne`, `s'intéresse`, `qu'`, `à la géographie`, `rien`],
+        correctTokens: [`Cet élève`, `ne`, `s'intéresse`, `qu'`, `à la géographie`],
+        expectedDisplay: `Cet élève ne s'intéresse qu'à la géographie.`,
+        explanation: `Pour exprimer la restriction avec « ne… que », on supprime « à rien, sauf » et on place « qu' » devant « à la géographie ».`
+      },
+      {
+        id: `q7`,
+        category: `restriction`,
+        source: `Ex. 17`,
+        type: `text-input`,
+        inFullQuiz: false,
+        instruction: `Modifiez cette phrase en remplaçant « de personne, hormis » par la tournure « ne… que ».`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Le secret n'est connu de personne, hormis des initiés. »`,
+        placeholder: `Écrivez la phrase avec ne… que…`,
+        accepted: [
+          `Le secret n'est connu que des initiés.`,
+          `Le secret n'est connu que des initiés`
+        ],
+        expectedDisplay: `Le secret n'est connu que des initiés.`,
+        explanation: `On conserve « n'est connu » et on remplace « de personne, hormis » par « que » : « Le secret n'est connu que des initiés. »`
+      },
+      {
+        id: `q8`,
+        category: `restriction`,
+        source: `Ex. 16`,
+        type: `qcm`,
+        inFullQuiz: true,
+        instruction: `Comparez « Ce chien obéit à son maître. » et « Ce chien n'obéit qu'à son maître. » Quelle différence de sens constatez-vous ?`,
+        promptLabel: null,
+        prompt: null,
+        options: [
+          `La tournure « ne… que » restreint l'obéissance : le chien n'obéit à personne d'autre.`,
+          `La tournure « ne… que » signifie que le chien n'obéit plus du tout.`,
+          `La tournure « ne… que » transforme la phrase en question.`,
+          `Il n'y a aucune différence de sens entre les deux phrases.`
+        ],
+        correctIndex: 0,
+        expectedDisplay: `La tournure « ne… que » restreint l'obéissance : le chien n'obéit à personne d'autre.`,
+        explanation: `« ne… que » n'est pas une négation totale : elle apporte une restriction équivalente à « seulement », en excluant tout autre maître.`
+      },
+
+      /* --- MODULE 3 : COORDINATION NI... NI --- */
+      {
+        id: `q9`,
+        category: `coordination`,
+        source: `Ex. 19`,
+        type: `text-input`,
+        inFullQuiz: true,
+        instruction: `Mettez cette phrase à la forme négative en faisant attention à la coordination « et ».`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Ce jeune paysan sait lire et écrire. »`,
+        placeholder: `Écrivez la phrase négative…`,
+        accepted: [
+          `Ce jeune paysan ne sait ni lire ni écrire.`,
+          `Ce jeune paysan ne sait ni lire ni écrire`
+        ],
+        expectedDisplay: `Ce jeune paysan ne sait ni lire ni écrire.`,
+        explanation: `Pour nier deux éléments coordonnés par « et », on utilise « ne… ni… ni » à la place de « ne… pas… et ».`
+      },
+      {
+        id: `q10`,
+        category: `coordination`,
+        source: `Ex. 19`,
+        type: `word-order`,
+        inFullQuiz: true,
+        instruction: `Mettez cette phrase à la forme négative en ordonnant les étiquettes (attention : un mot est en trop !).`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Le marabout et le sorcier ont accepté de l'aider. »`,
+        tokens: [`Ni`, `le marabout`, `ni`, `le sorcier`, `n'ont accepté`, `de l'aider`, `pas`],
+        correctTokens: [`Ni`, `le marabout`, `ni`, `le sorcier`, `n'ont accepté`, `de l'aider`],
+        expectedDisplay: `Ni le marabout ni le sorcier n'ont accepté de l'aider.`,
+        explanation: `Avec « Ni… ni… », on garde seulement « n' » devant le verbe conjugué et on ne met jamais « pas ».`
+      },
+      {
+        id: `q11`,
+        category: `coordination`,
+        source: `Ex. 19`,
+        type: `text-input`,
+        inFullQuiz: false,
+        instruction: `Mettez cette question à la forme négative avec « ni… ni » (en supprimant l'article « un »).`,
+        promptLabel: `Phrase à transformer`,
+        prompt: `« Avez-vous un stylo et un crayon ? »`,
+        placeholder: `N'avez-vous…`,
+        accepted: [
+          `N'avez-vous ni stylo ni crayon ?`,
+          `N'avez-vous ni stylo ni crayon?`,
+          `N'avez-vous ni stylo ni crayon`
+        ],
+        expectedDisplay: `N'avez-vous ni stylo ni crayon ?`,
+        explanation: `Après « ni… ni », les articles indéfinis (« un », « une », « des ») disparaissent : « N'avez-vous ni stylo ni crayon ? »`
+      },
+      {
+        id: `q12`,
+        category: `coordination`,
+        source: `Ex. 20`,
+        type: `qcm`,
+        inFullQuiz: true,
+        instruction: `Quelle phrase correspond à la mise à la forme affirmative de : « Ne répondez ni par oui ni par non. » ?`,
+        promptLabel: null,
+        prompt: null,
+        options: [
+          `Répondez par oui ou par non.`,
+          `Répondez par oui ni par non.`,
+          `Répondez par oui et par non.`,
+          `Ne répondez par oui ou par non.`
+        ],
+        correctIndex: 0,
+        expectedDisplay: `Répondez par oui ou par non.`,
+        explanation: `À la forme affirmative, comme il faut choisir entre deux réponses opposées, « ni… ni » devient la conjonction « ou » : « Répondez par oui ou par non. »`
+      },
+
+      /* --- MODULE 4 : DOUBLE NEGATION & LITOTE --- */
+      {
+        id: `q13`,
+        category: `double`,
+        source: `Ex. 21`,
+        type: `matching`,
+        inFullQuiz: true,
+        instruction: `Associez chaque phrase de la liste A (à gauche) à la phrase de la liste B (à droite) qui a le même sens.`,
+        leftItems: [
+          { id: `L1`, text: `1. Ce n'est pas inintéressant.` },
+          { id: `L2`, text: `2. Ce n'est pas que ce ne soit pas ennuyeux.` },
+          { id: `L3`, text: `3. Ce n'est pas logique.` },
+          { id: `L4`, text: `4. Ce n'est pas irréalisable.` }
+        ],
+        rightItems: [
+          { id: `R1`, text: `C'est ennuyeux.` },
+          { id: `R2`, text: `C'est réalisable.` },
+          { id: `R3`, text: `C'est intéressant.` },
+          { id: `R4`, text: `C'est illogique.` }
+        ],
+        correctPairs: { L1: `R3`, L2: `R1`, L3: `R4`, L4: `R2` },
+        expectedDisplay: `1 → C'est intéressant. | 2 → C'est ennuyeux. | 3 → C'est illogique. | 4 → C'est réalisable.`,
+        explanation: `Deux marques négatives s'annulent (« pas inintéressant » = intéressant ; « pas irréalisable » = réalisable). Une seule négation (« pas logique ») donne le contraire (« illogique »).`
+      },
+      {
+        id: `q14`,
+        category: `double`,
+        source: `Ex. 22`,
+        type: `qcm`,
+        inFullQuiz: true,
+        instruction: `À quelle phrase affirmative correspond « Ce n'est pas impossible. » et quel effet produit cette double négation ?`,
+        promptLabel: null,
+        prompt: null,
+        options: [
+          `« C'est possible. » — elle atténue et nuance l'affirmation (c'est une litote).`,
+          `« C'est impossible. » — elle renforce le refus.`,
+          `« C'est obligatoire. » — elle exprime un ordre strict.`,
+          `« C'est faux. » — elle exprime une contradiction.`
+        ],
+        correctIndex: 0,
+        expectedDisplay: `« C'est possible. » — elle atténue et nuance l'affirmation (c'est une litote).`,
+        explanation: `« Ce n'est pas impossible » équivaut à « C'est possible », mais la double négation adoucit le propos : on appelle cet effet de style une litote.`
+      },
+      {
+        id: `q15`,
+        category: `double`,
+        source: `Ex. 23`,
+        type: `text-input`,
+        inFullQuiz: true,
+        instruction: `Exprimez cette affirmation à l'aide d'une double négation (en utilisant le contraire de l'adjectif).`,
+        promptLabel: `Phrase de départ`,
+        prompt: `« Cette situation est supportable. »`,
+        placeholder: `Cette situation n'est pas…`,
+        accepted: [
+          `Cette situation n'est pas insupportable.`,
+          `Cette situation n'est pas insupportable`
+        ],
+        expectedDisplay: `Cette situation n'est pas insupportable.`,
+        explanation: `On combine la négation syntaxique « n'… pas » avec le préfixe négatif « in- » : « Cette situation n'est pas insupportable. »`
+      },
+      {
+        id: `q16`,
+        category: `double`,
+        source: `Ex. 21`,
+        type: `qcm`,
+        inFullQuiz: false,
+        instruction: `Quel est le sens exact de la phrase : « Ce n'est pas que ce soit illogique. » ?`,
+        promptLabel: null,
+        prompt: null,
+        options: [
+          `C'est logique.`,
+          `C'est illogique.`,
+          `Ce n'est pas réalisable.`,
+          `C'est très ennuyeux.`
+        ],
+        correctIndex: 0,
+        expectedDisplay: `C'est logique.`,
+        explanation: `La tournure négative « Ce n'est pas que… » nie le préfixe négatif « il- » de « illogique » : cela signifie donc « C'est logique ».`
+      },
+
+      /* --- MODULE 5 : PHRASE EMPHATIQUE --- */
+      {
+        id: `q17`,
+        category: `emphase`,
+        source: `Ex. 25`,
+        type: `word-select`,
+        inFullQuiz: true,
+        instruction: `Cliquez sur les mots qui forment le groupe mis en relief dans cette phrase emphatique.`,
+        words: [`C'est`, `dans`, `ce`, `village`, `que`, `j'ai`, `grandi.`],
+        correctIndices: [1, 2, 3],
+        expectedDisplay: `« dans ce village »`,
+        explanation: `Le présentatif « C'est… que » encadre le groupe complément de lieu « dans ce village » pour le mettre en valeur.`
+      },
+      {
+        id: `q18`,
+        category: `emphase`,
+        source: `Ex. 25`,
+        type: `word-select`,
+        inFullQuiz: false,
+        instruction: `Cliquez sur les mots formant le groupe mis en relief par détachement en fin de phrase.`,
+        words: [`Il`, `a`, `très`, `bonne`, `réputation,`, `ce`, `marabout.`],
+        correctIndices: [5, 6],
+        expectedDisplay: `« ce marabout »`,
+        explanation: `Le groupe nominal « ce marabout » est détaché en fin de phrase après une virgule et annoncé au début par le pronom de reprise « Il ».`
+      },
+      {
+        id: `q19`,
+        category: `emphase`,
+        source: `Ex. 28`,
+        type: `qcm`,
+        inFullQuiz: true,
+        instruction: `Quel procédé de mise en relief est utilisé dans : « Quant aux filles, elles viendront avec nous. » ?`,
+        promptLabel: null,
+        prompt: null,
+        options: [
+          `Un détachement en tête de phrase suivi d'une reprise par le pronom « elles ».`,
+          `Un encadrement par le présentatif « C'est… qui ».`,
+          `Une inversion du sujet après un complément.`,
+          `Une double négation à valeur de litote.`
+        ],
+        correctIndex: 0,
+        expectedDisplay: `Un détachement en tête de phrase suivi d'une reprise par le pronom « elles ».`,
+        explanation: `Introduit par « Quant à », le groupe « les filles » est placé en tête de phrase et repris par le pronom personnel « elles » devant le verbe.`
+      },
+      {
+        id: `q20`,
+        category: `emphase`,
+        source: `Ex. 26`,
+        type: `word-order`,
+        inFullQuiz: true,
+        instruction: `Supprimez l'emphase de « De la forêt surgit un monstrueux sanglier. » pour retrouver l'ordre neutre (attention au distracteur !).`,
+        promptLabel: `Phrase emphatique`,
+        prompt: `« De la forêt surgit un monstrueux sanglier. »`,
+        tokens: [`Un monstrueux sanglier`, `surgit`, `de la forêt`, `c'est`],
+        correctTokens: [`Un monstrueux sanglier`, `surgit`, `de la forêt`],
+        expectedDisplay: `Un monstrueux sanglier surgit de la forêt.`,
+        explanation: `Dans la phrase emphatique, le complément « De la forêt » est déplacé en tête avec inversion du sujet. En phrase neutre, le sujet revient avant le verbe.`
+      }
+    ];
+
+    /* =========================================================
+       APPLICATION STATE
+       ========================================================= */
+    let appStats = {
+      sessionsCompleted: 0,
+      bestPercent: null,
+      lastSummary: ``,
+      moduleBest: {},
+      activeRun: null
+    };
+
+    let selectedTimerMode = `chrono`; // 'chrono' | 'question45' | 'global5'
+    let quizState = null;
+    let timerInterval = null;
+
+    // Temporary UI state for current question
+    let qSelection = {
+      qcmIndex: null,
+      multiIndices: [],
+      wordSelectIndices: [],
+      placedTokenIndices: [],
+      matchingPairs: {}, // leftId -> rightId
+      activeLeftId: null
+    };
+
+    /* =========================================================
+       INITIALIZATION & STATE PERSISTENCE
+       ========================================================= */
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appStats = {
+              sessionsCompleted: Number(saved.sessionsCompleted) || 0,
+              bestPercent: typeof saved.bestPercent === `number` ? saved.bestPercent : null,
+              lastSummary: typeof saved.lastSummary === `string` ? saved.lastSummary : ``,
+              moduleBest: saved.moduleBest && typeof saved.moduleBest === `object` ? saved.moduleBest : {},
+              activeRun: saved.activeRun || null
+            };
+            if (saved.preferredTimerMode) {
+              selectedTimerMode = saved.preferredTimerMode;
+            }
+          }
+        }
+      } catch (e) {
+        // Fallback smoothly if shim is unavailable
+      }
+
+      syncTimerSelectorUI();
+      renderLobbyStats();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            sessionsCompleted: appStats.sessionsCompleted,
+            bestPercent: appStats.bestPercent,
+            lastSummary: appStats.lastSummary,
+            moduleBest: appStats.moduleBest,
+            activeRun: appStats.activeRun,
+            preferredTimerMode: selectedTimerMode
+          });
+        }
+      } catch (e) {
+        // Silent fail if outside host
+      }
+    }
+
+    /* =========================================================
+       NAVIGATION & LOBBY CONTROLS
+       ========================================================= */
+    function toggleMemo() {
+      const drawer = document.getElementById(`memo-drawer`);
+      const btn = document.getElementById(`btn-toggle-memo`);
+      if (!drawer || !btn) return;
+      const willOpen = !drawer.classList.contains(`is-open`);
+      drawer.classList.toggle(`is-open`, willOpen);
+      btn.setAttribute(`aria-expanded`, willOpen ? `true` : `false`);
+    }
+
+    function selectTimerMode(mode) {
+      selectedTimerMode = mode;
+      syncTimerSelectorUI();
+      persistState();
+    }
+
+    function syncTimerSelectorUI() {
+      const buttons = document.querySelectorAll(`.seg-btn[data-timer]`);
+      buttons.forEach(function(btn) {
+        btn.classList.toggle(`is-active`, btn.dataset.timer === selectedTimerMode);
+      });
+    }
+
+    function renderLobbyStats() {
+      const elSessions = document.getElementById(`stat-sessions`);
+      const elBest = document.getElementById(`stat-best`);
+      const elLast = document.getElementById(`stat-last-summary`);
+      const btnReset = document.getElementById(`btn-reset-stats`);
+      const btnResume = document.getElementById(`btn-resume-quiz`);
+
+      if (elSessions) elSessions.textContent = String(appStats.sessionsCompleted);
+      if (elBest) elBest.textContent = appStats.bestPercent !== null ? `${appStats.bestPercent}%` : `—`;
+      if (elLast) {
+        elLast.textContent = appStats.lastSummary
+          ? appStats.lastSummary
+          : `Aucune partie terminée pour le moment.`;
+      }
+      if (btnReset) {
+        btnReset.classList.toggle(`hidden`, appStats.sessionsCompleted === 0 && !appStats.activeRun);
+      }
+      if (btnResume) {
+        const run = appStats.activeRun;
+        const hasValidRun = run && Array.isArray(run.questionIds) && (run.currentIndex < run.questionIds.length - (run.isAnswered ? 1 : 0));
+        btnResume.classList.toggle(`hidden`, !hasValidRun);
+      }
+
+      [`negation`, `restriction`, `coordination`, `double`, `emphase`].forEach(function(cat) {
+        const badge = document.getElementById(`best-${cat}`);
+        if (!badge) return;
+        const best = appStats.moduleBest[cat];
+        if (typeof best === `number`) {
+          badge.textContent = `Record : ${best}%`;
+          badge.className = best >= 75 ? `badge badge-positive` : `badge badge-warning`;
+        } else {
+          badge.textContent = `À faire`;
+          badge.className = `badge badge-grape`;
+        }
+      });
+    }
+
+    function resetSavedStats(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmer ?`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Réinitialiser`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Réinitialiser`;
+      appStats = {
+        sessionsCompleted: 0,
+        bestPercent: null,
+        lastSummary: ``,
+        moduleBest: {},
+        activeRun: null
+      };
+      renderLobbyStats();
+      persistState();
+    }
+
+    function showScreen(name) {
+      const lobby = document.getElementById(`screen-lobby`);
+      const quiz = document.getElementById(`screen-quiz`);
+      const results = document.getElementById(`screen-results`);
+      const btnBack = document.getElementById(`btn-back-lobby`);
+
+      if (lobby) lobby.classList.toggle(`hidden`, name !== `lobby`);
+      if (quiz) quiz.classList.toggle(`hidden`, name !== `quiz`);
+      if (results) results.classList.toggle(`hidden`, name !== `results`);
+      if (btnBack) btnBack.classList.toggle(`hidden`, name !== `quiz`);
+    }
+
+    function confirmReturnLobby(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Cliquer encore pour quitter`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Quitter la série`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Quitter la série`;
+      stopTimer();
+      returnToLobby();
+    }
+
+    function returnToLobby() {
+      stopTimer();
+      showScreen(`lobby`);
+      renderLobbyStats();
+    }
+
+    /* =========================================================
+       QUIZ LIFECYCLE & TIMER ENGINE
+       ========================================================= */
+    function startQuiz(mode, customIds) {
+      let questions = [];
+      if (Array.isArray(customIds) && customIds.length > 0) {
+        questions = customIds.map(function(id) {
+          return QUESTION_BANK.find(function(q) { return q.id === id; });
+        }).filter(Boolean);
+      } else if (mode === `all`) {
+        questions = QUESTION_BANK.filter(function(q) { return q.inFullQuiz; });
+      } else {
+        questions = QUESTION_BANK.filter(function(q) { return q.category === mode; });
+      }
+
+      quizState = {
+        mode: mode,
+        timerMode: selectedTimerMode,
+        questionIds: questions.map(function(q) { return q.id; }),
+        currentIndex: 0,
+        answers: [], // { questionId, isCorrect, timedOut, userDisplay, timeSpentSec }
+        totalElapsedSec: 0,
+        globalRemainingSec: selectedTimerMode === `global5` ? 300 : 0,
+        questionRemainingSec: selectedTimerMode === `question45` ? 45 : 0,
+        questionElapsedSec: 0,
+        isAnswered: false
+      };
+
+      appStats.activeRun = quizState;
+      persistState();
+
+      showScreen(`quiz`);
+      renderCurrentQuestion();
+      startTimer();
+    }
+
+    function resumeSavedQuiz() {
+      if (!appStats.activeRun) return;
+      quizState = JSON.parse(JSON.stringify(appStats.activeRun));
+      if (quizState.isAnswered) {
+        quizState.currentIndex += 1;
+        quizState.isAnswered = false;
+        quizState.questionElapsedSec = 0;
+        quizState.questionRemainingSec = quizState.timerMode === `question45` ? 45 : 0;
+      }
+      if (quizState.currentIndex >= quizState.questionIds.length) {
+        finishQuiz();
+        return;
+      }
+      selectedTimerMode = quizState.timerMode || `chrono`;
+      syncTimerSelectorUI();
+      showScreen(`quiz`);
+      renderCurrentQuestion();
+      startTimer();
+    }
+
+    function replaySameMode() {
+      if (!quizState) return;
+      startQuiz(quizState.mode, quizState.mode === `retry` ? quizState.questionIds : null);
+    }
+
+    function retryMistakes() {
+      if (!quizState) return;
+      const missedIds = quizState.answers
+        .filter(function(a) { return !a.isCorrect; })
+        .map(function(a) { return a.questionId; });
+      if (missedIds.length === 0) return;
+      startQuiz(`retry`, missedIds);
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimerDisplay();
+      timerInterval = setInterval(function() {
+        if (!quizState || quizState.isAnswered) return;
+
+        quizState.totalElapsedSec += 1;
+        quizState.questionElapsedSec += 1;
+
+        if (quizState.timerMode === `question45`) {
+          quizState.questionRemainingSec = Math.max(0, quizState.questionRemainingSec - 1);
+          updateTimerDisplay();
+          if (quizState.questionRemainingSec === 0) {
+            handleQuestionTimeout();
+          }
+        } else if (quizState.timerMode === `global5`) {
+          quizState.globalRemainingSec = Math.max(0, quizState.globalRemainingSec - 1);
+          updateTimerDisplay();
+          if (quizState.globalRemainingSec === 0) {
+            handleGlobalTimeout();
+          }
+        } else {
+          updateTimerDisplay();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function formatTime(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, `0`)}:${String(secs).padStart(2, `0`)}`;
+    }
+
+    function updateTimerDisplay() {
+      if (!quizState) return;
+      const pill = document.getElementById(`hud-timer`);
+      const valEl = document.getElementById(`hud-timer-val`);
+      const qBar = document.getElementById(`q-timer-bar`);
+      const qFill = document.getElementById(`q-timer-fill`);
+
+      if (!pill || !valEl) return;
+
+      pill.classList.remove(`is-warning`, `is-urgent`);
+
+      if (quizState.timerMode === `question45`) {
+        const rem = quizState.questionRemainingSec;
+        valEl.textContent = formatTime(rem);
+        if (rem <= 10) pill.classList.add(`is-urgent`);
+        else if (rem <= 18) pill.classList.add(`is-warning`);
+
+        if (qBar && qFill) {
+          qBar.classList.remove(`hidden`);
+          const pct = Math.max(0, (rem / 45) * 100);
+          qFill.style.width = `${pct}%`;
+          qFill.classList.toggle(`is-urgent`, rem <= 10);
+        }
+      } else if (quizState.timerMode === `global5`) {
+        const rem = quizState.globalRemainingSec;
+        valEl.textContent = formatTime(rem);
+        if (rem <= 30) pill.classList.add(`is-urgent`);
+        else if (rem <= 60) pill.classList.add(`is-warning`);
+        if (qBar) qBar.classList.add(`hidden`);
+      } else {
+        valEl.textContent = formatTime(quizState.totalElapsedSec);
+        if (qBar) qBar.classList.add(`hidden`);
+      }
+    }
+
+    /* =========================================================
+       RENDER CURRENT QUESTION
+       ========================================================= */
+    function getQuestionByIndex(idx) {
+      if (!quizState) return null;
+      const id = quizState.questionIds[idx];
+      return QUESTION_BANK.find(function(q) { return q.id === id; }) || null;
+    }
+
+    function renderCurrentQuestion() {
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) {
+        finishQuiz();
+        return;
+      }
+
+      // Reset transient selection state
+      qSelection = {
+        qcmIndex: null,
+        multiIndices: [],
+        wordSelectIndices: [],
+        placedTokenIndices: [],
+        matchingPairs: {},
+        activeLeftId: null
+      };
+
+      // Update HUD
+      const total = quizState.questionIds.length;
+      const currentNum = quizState.currentIndex + 1;
+      const correctCount = quizState.answers.filter(function(a) { return a.isCorrect; }).length;
+      const answeredCount = quizState.answers.length;
+
+      const elProgText = document.getElementById(`hud-progress-text`);
+      const elCatLabel = document.getElementById(`hud-category-label`);
+      const elProgFill = document.getElementById(`hud-progress-fill`);
+      const elProgTrack = document.getElementById(`hud-progress-track`);
+      const elScore = document.getElementById(`hud-score-val`);
+
+      if (elProgText) elProgText.textContent = `Question ${currentNum} / ${total}`;
+      if (elCatLabel) elCatLabel.textContent = CATEGORY_META[q.category].label;
+      const pct = Math.round(((currentNum - 1) / total) * 100);
+      if (elProgFill) elProgFill.style.width = `${pct}%`;
+      if (elProgTrack) elProgTrack.setAttribute(`aria-valuenow`, String(pct));
+      if (elScore) elScore.textContent = `${correctCount} / ${answeredCount}`;
+
+      // Type badge
+      const typeNames = {
+        qcm: `Choix unique`,
+        'multi-qcm': `Choix multiples`,
+        'text-input': `Transformation écrite`,
+        'word-select': `Repérage dans la phrase`,
+        'word-order': `Phrase à reconstruire`,
+        matching: `Association de paires`
+      };
+      const elTypeBadge = document.getElementById(`q-type-badge`);
+      const elSourceBadge = document.getElementById(`q-source-badge`);
+      const elInstruction = document.getElementById(`q-instruction`);
+      const elPromptBox = document.getElementById(`q-prompt-box`);
+      const elPromptLabel = document.getElementById(`q-prompt-label`);
+      const elPromptText = document.getElementById(`q-prompt-text`);
+
+      if (elTypeBadge) elTypeBadge.textContent = typeNames[q.type] || `Question`;
+      if (elSourceBadge) elSourceBadge.textContent = `Fiche ${q.source}`;
+      if (elInstruction) elInstruction.textContent = q.instruction;
+
+      if (elPromptBox && elPromptLabel && elPromptText) {
+        if (q.prompt) {
+          elPromptBox.classList.remove(`hidden`);
+          elPromptLabel.textContent = q.promptLabel || `Phrase`;
+          elPromptText.textContent = q.prompt;
+        } else {
+          elPromptBox.classList.add(`hidden`);
+        }
+      }
+
+      // Clear feedback & validation message
+      const elMsg = document.getElementById(`q-validation-msg`);
+      const elFb = document.getElementById(`q-feedback`);
+      const btnSubmit = document.getElementById(`btn-submit-q`);
+      const btnNext = document.getElementById(`btn-next-q`);
+      const btnClear = document.getElementById(`btn-clear-q`);
+
+      if (elMsg) elMsg.textContent = ``;
+      if (elFb) {
+        elFb.classList.add(`hidden`);
+        elFb.classList.remove(`is-correct`, `is-wrong`, `is-timeout`);
+      }
+      if (btnSubmit) btnSubmit.classList.remove(`hidden`);
+      if (btnNext) {
+        btnNext.classList.add(`hidden`);
+        btnNext.textContent = currentNum === total ? `Voir mon bilan →` : `Question suivante →`;
+      }
+      if (btnClear) {
+        const showClear = q.type === `word-order` || q.type === `matching` || q.type === `word-select`;
+        btnClear.classList.toggle(`hidden`, !showClear);
+        btnClear.disabled = false;
+      }
+
+      // Render interactive body
+      renderQuestionBody(q);
+      updateTimerDisplay();
+    }
+
+    function renderQuestionBody(q) {
+      const container = document.getElementById(`q-interaction-area`);
+      if (!container) return;
+
+      if (q.type === `qcm` || q.type === `multi-qcm`) {
+        const letters = [`A`, `B`, `C`, `D`, `E`];
+        let html = `<div class="options-list">`;
+        q.options.forEach(function(opt, idx) {
+          html += `
+            <button type="button" class="option-btn" data-idx="${idx}" onclick="selectOption(${idx})">
+              <span class="option-marker">${letters[idx] || idx + 1}</span>
+              <span>${escapeHtml(opt)}</span>
+            </button>
+          `;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+      } else if (q.type === `text-input`) {
+        container.innerHTML = `
+          <div class="input-block">
+            <label class="input-label" for="answer-text-input">Votre réponse</label>
+            <input type="text" id="answer-text-input" class="text-pill-input" placeholder="${escapeHtml(q.placeholder || `Écrivez votre réponse…`)}" autocomplete="off" autocapitalize="sentences" spellcheck="false" onkeydown="handleTextEnter(event)">
+            <div class="char-helpers" aria-label="Raccourcis de caractères">
+              <span style="font-size:0.85rem; color:var(--on-surface-variant); margin-right:0.25rem;">Aide rapide :</span>
+              <button type="button" class="char-chip" data-char="'" onclick="insertHelperChar(this.dataset.char)">’</button>
+              <button type="button" class="char-chip" data-char="é" onclick="insertHelperChar(this.dataset.char)">é</button>
+              <button type="button" class="char-chip" data-char="è" onclick="insertHelperChar(this.dataset.char)">è</button>
+              <button type="button" class="char-chip" data-char="ê" onclick="insertHelperChar(this.dataset.char)">ê</button>
+              <button type="button" class="char-chip" data-char="à" onclick="insertHelperChar(this.dataset.char)">à</button>
+              <button type="button" class="char-chip" data-char="ç" onclick="insertHelperChar(this.dataset.char)">ç</button>
+            </div>
+          </div>
+        `;
+        const inp = document.getElementById(`answer-text-input`);
+        if (inp) setTimeout(function() { inp.focus(); }, 60);
+      } else if (q.type === `word-select`) {
+        let html = `<div class="word-select-stage" role="group" aria-label="Mots de la phrase">`;
+        q.words.forEach(function(w, idx) {
+          html += `<button type="button" class="word-token" data-widx="${idx}" onclick="toggleWordSelect(${idx})">${escapeHtml(w)}</button>`;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+      } else if (q.type === `word-order`) {
+        // Shuffle tokens deterministically enough per render
+        const indexed = q.tokens.map(function(txt, i) { return { txt: txt, i: i }; });
+        qSelection.shuffledOrder = shuffleArray(indexed);
+        container.innerHTML = `
+          <div style="display:grid; gap:var(--space-md);">
+            <div>
+              <span class="input-label" style="display:block; margin-bottom:var(--space-xs);">Votre phrase construite (cliquez sur une étiquette pour la retirer)</span>
+              <div class="builder-zone" id="builder-zone">
+                <span class="builder-placeholder">Cliquez sur les étiquettes ci-dessous dans le bon ordre…</span>
+              </div>
+            </div>
+            <div>
+              <span class="input-label" style="display:block; margin-bottom:var(--space-xs);">Étiquettes disponibles</span>
+              <div class="word-bank" id="word-bank"></div>
+            </div>
+          </div>
+        `;
+        renderWordOrderChips(q);
+      } else if (q.type === `matching`) {
+        let leftHtml = ``;
+        q.leftItems.forEach(function(item) {
+          leftHtml += `
+            <button type="button" class="match-btn" data-left="${item.id}" onclick="selectMatchLeft('${item.id}')">
+              <span>${escapeHtml(item.text)}</span>
+              <span class="pair-tag hidden" id="tag-${item.id}"></span>
+            </button>
+          `;
+        });
+        let rightHtml = ``;
+        q.rightItems.forEach(function(item) {
+          rightHtml += `
+            <button type="button" class="match-btn" data-right="${item.id}" onclick="selectMatchRight('${item.id}')">
+              <span>${escapeHtml(item.text)}</span>
+              <span class="pair-tag hidden" id="tag-${item.id}"></span>
+            </button>
+          `;
+        });
+        container.innerHTML = `
+          <p class="muted-text" style="font-size:0.9rem; margin-bottom:var(--space-md);">
+            Cliquez d'abord sur une phrase à gauche (Liste A), puis sur son sens équivalent à droite (Liste B).
+          </p>
+          <div class="matching-grid">
+            <div class="matching-col" aria-label="Liste A">${leftHtml}</div>
+            <div class="matching-col" aria-label="Liste B">${rightHtml}</div>
+          </div>
+        `;
+      }
+    }
+
+    /* =========================================================
+       INTERACTIVE MECHANICS HANDLERS
+       ========================================================= */
+    function selectOption(idx) {
+      if (!quizState || quizState.isAnswered) return;
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+      const msg = document.getElementById(`q-validation-msg`);
+      if (msg) msg.textContent = ``;
+
+      if (q.type === `qcm`) {
+        qSelection.qcmIndex = idx;
+        document.querySelectorAll(`.option-btn`).forEach(function(btn) {
+          btn.classList.toggle(`is-selected`, Number(btn.dataset.idx) === idx);
+        });
+      } else if (q.type === `multi-qcm`) {
+        const pos = qSelection.multiIndices.indexOf(idx);
+        if (pos === -1) qSelection.multiIndices.push(idx);
+        else qSelection.multiIndices.splice(pos, 1);
+
+        document.querySelectorAll(`.option-btn`).forEach(function(btn) {
+          const i = Number(btn.dataset.idx);
+          btn.classList.toggle(`is-selected`, qSelection.multiIndices.indexOf(i) !== -1);
+        });
+      }
+    }
+
+    function insertHelperChar(ch) {
+      if (!quizState || quizState.isAnswered) return;
+      const inp = document.getElementById(`answer-text-input`);
+      if (!inp) return;
+      const start = inp.selectionStart || inp.value.length;
+      const end = inp.selectionEnd || inp.value.length;
+      inp.value = inp.value.slice(0, start) + ch + inp.value.slice(end);
+      inp.focus();
+      inp.setSelectionRange(start + ch.length, start + ch.length);
+    }
+
+    function handleTextEnter(e) {
+      if (e.key === `Enter`) {
+        e.preventDefault();
+        if (quizState && !quizState.isAnswered) {
+          submitCurrentAnswer();
+        }
+      }
+    }
+
+    function toggleWordSelect(idx) {
+      if (!quizState || quizState.isAnswered) return;
+      const msg = document.getElementById(`q-validation-msg`);
+      if (msg) msg.textContent = ``;
+
+      const pos = qSelection.wordSelectIndices.indexOf(idx);
+      if (pos === -1) qSelection.wordSelectIndices.push(idx);
+      else qSelection.wordSelectIndices.splice(pos, 1);
+
+      document.querySelectorAll(`.word-token`).forEach(function(btn) {
+        const i = Number(btn.dataset.widx);
+        btn.classList.toggle(`is-selected`, qSelection.wordSelectIndices.indexOf(i) !== -1);
+      });
+    }
+
+    function renderWordOrderChips(q) {
+      const zone = document.getElementById(`builder-zone`);
+      const bank = document.getElementById(`word-bank`);
+      if (!zone || !bank) return;
+
+      if (qSelection.placedTokenIndices.length === 0) {
+        zone.innerHTML = `<span class="builder-placeholder">Cliquez sur les étiquettes ci-dessous dans le bon ordre…</span>`;
+      } else {
+        zone.innerHTML = qSelection.placedTokenIndices.map(function(origIdx, pos) {
+          return `<button type="button" class="chip-placed" onclick="removePlacedToken(${pos})">${escapeHtml(q.tokens[origIdx])}</button>`;
+        }).join(``);
+      }
+
+      const available = qSelection.shuffledOrder.filter(function(item) {
+        return qSelection.placedTokenIndices.indexOf(item.i) === -1;
+      });
+      bank.innerHTML = available.map(function(item) {
+        return `<button type="button" class="chip-bank" onclick="placeToken(${item.i})">${escapeHtml(item.txt)}</button>`;
+      }).join(``);
+    }
+
+    function placeToken(origIdx) {
+      if (!quizState || quizState.isAnswered) return;
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+      const msg = document.getElementById(`q-validation-msg`);
+      if (msg) msg.textContent = ``;
+      qSelection.placedTokenIndices.push(origIdx);
+      renderWordOrderChips(q);
+    }
+
+    function removePlacedToken(pos) {
+      if (!quizState || quizState.isAnswered) return;
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+      qSelection.placedTokenIndices.splice(pos, 1);
+      renderWordOrderChips(q);
+    }
+
+    function selectMatchLeft(leftId) {
+      if (!quizState || quizState.isAnswered) return;
+      const msg = document.getElementById(`q-validation-msg`);
+      if (msg) msg.textContent = ``;
+
+      // If already paired and clicked again while not active, unpair or activate
+      qSelection.activeLeftId = qSelection.activeLeftId === leftId ? null : leftId;
+      updateMatchingUI();
+    }
+
+    function selectMatchRight(rightId) {
+      if (!quizState || quizState.isAnswered) return;
+      const msg = document.getElementById(`q-validation-msg`);
+      if (msg) msg.textContent = ``;
+
+      if (!qSelection.activeLeftId) {
+        if (msg) msg.textContent = `Sélectionnez d'abord une phrase dans la colonne de gauche.`;
+        return;
+      }
+
+      // Remove any previous left paired to this rightId
+      Object.keys(qSelection.matchingPairs).forEach(function(lKey) {
+        if (qSelection.matchingPairs[lKey] === rightId) {
+          delete qSelection.matchingPairs[lKey];
+        }
+      });
+
+      qSelection.matchingPairs[qSelection.activeLeftId] = rightId;
+      qSelection.activeLeftId = null;
+      updateMatchingUI();
+    }
+
+    function updateMatchingUI() {
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+
+      const leftToNum = {};
+      let counter = 1;
+      q.leftItems.forEach(function(item) {
+        if (qSelection.matchingPairs[item.id]) {
+          leftToNum[item.id] = counter++;
+        }
+      });
+
+      q.leftItems.forEach(function(item) {
+        const btn = document.querySelector(`.match-btn[data-left="${item.id}"]`);
+        const tag = document.getElementById(`tag-${item.id}`);
+        if (!btn || !tag) return;
+        const isActive = qSelection.activeLeftId === item.id;
+        const isPaired = Boolean(qSelection.matchingPairs[item.id]);
+        btn.classList.toggle(`is-active`, isActive);
+        btn.classList.toggle(`is-paired`, isPaired && !isActive);
+        if (isPaired) {
+          tag.textContent = String(leftToNum[item.id]);
+          tag.classList.remove(`hidden`);
+        } else {
+          tag.classList.add(`hidden`);
+        }
+      });
+
+      q.rightItems.forEach(function(item) {
+        const btn = document.querySelector(`.match-btn[data-right="${item.id}"]`);
+        const tag = document.getElementById(`tag-${item.id}`);
+        if (!btn || !tag) return;
+        const pairedLeft = Object.keys(qSelection.matchingPairs).find(function(k) {
+          return qSelection.matchingPairs[k] === item.id;
+        });
+        btn.classList.toggle(`is-paired`, Boolean(pairedLeft));
+        if (pairedLeft) {
+          tag.textContent = String(leftToNum[pairedLeft]);
+          tag.classList.remove(`hidden`);
+        } else {
+          tag.classList.add(`hidden`);
+        }
+      });
+    }
+
+    function clearCurrentInput() {
+      if (!quizState || quizState.isAnswered) return;
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+      const msg = document.getElementById(`q-validation-msg`);
+      if (msg) msg.textContent = ``;
+
+      if (q.type === `word-order`) {
+        qSelection.placedTokenIndices = [];
+        renderWordOrderChips(q);
+      } else if (q.type === `word-select`) {
+        qSelection.wordSelectIndices = [];
+        document.querySelectorAll(`.word-token`).forEach(function(btn) {
+          btn.classList.remove(`is-selected`);
+        });
+      } else if (q.type === `matching`) {
+        qSelection.matchingPairs = {};
+        qSelection.activeLeftId = null;
+        updateMatchingUI();
+      }
+    }
+
+    /* =========================================================
+       ANSWER EVALUATION & IMMEDIATE PEDAGOGICAL FEEDBACK
+       ========================================================= */
+    function normalizeFrenchText(str) {
+      return String(str || ``)
+        .trim()
+        .replace(/[\u2018\u2019\u02BC]/g, `'`)
+        .replace(/\s+/g, ` `)
+        .replace(/\s+([?!.,;:])/g, `$1`)
+        .toLowerCase();
+    }
+
+    function submitCurrentAnswer() {
+      if (!quizState || quizState.isAnswered) return;
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+
+      const msg = document.getElementById(`q-validation-msg`);
+      let isCorrect = false;
+      let userDisplay = ``;
+
+      if (q.type === `qcm`) {
+        if (qSelection.qcmIndex === null) {
+          if (msg) msg.textContent = `Veuillez choisir une réponse avant de valider.`;
+          return;
+        }
+        isCorrect = qSelection.qcmIndex === q.correctIndex;
+        userDisplay = q.options[qSelection.qcmIndex];
+      } else if (q.type === `multi-qcm`) {
+        if (qSelection.multiIndices.length === 0) {
+          if (msg) msg.textContent = `Veuillez cocher au moins une phrase avant de valider.`;
+          return;
+        }
+        const sortedUser = qSelection.multiIndices.slice().sort(function(a, b) { return a - b; });
+        const sortedTarget = q.correctIndices.slice().sort(function(a, b) { return a - b; });
+        isCorrect = sortedUser.length === sortedTarget.length && sortedUser.every(function(v, i) { return v === sortedTarget[i]; });
+        userDisplay = sortedUser.map(function(i) { return q.options[i]; }).join(` / `);
+      } else if (q.type === `text-input`) {
+        const inp = document.getElementById(`answer-text-input`);
+        const raw = inp ? inp.value : ``;
+        if (!raw.trim()) {
+          if (msg) msg.textContent = `Écrivez votre phrase dans le champ avant de valider.`;
+          return;
+        }
+        const normUser = normalizeFrenchText(raw);
+        isCorrect = q.accepted.some(function(acc) {
+          return normalizeFrenchText(acc) === normUser;
+        });
+        userDisplay = raw.trim();
+      } else if (q.type === `word-select`) {
+        if (qSelection.wordSelectIndices.length === 0) {
+          if (msg) msg.textContent = `Cliquez sur les mots du groupe mis en relief avant de valider.`;
+          return;
+        }
+        const sortedUser = qSelection.wordSelectIndices.slice().sort(function(a, b) { return a - b; });
+        const sortedTarget = q.correctIndices.slice().sort(function(a, b) { return a - b; });
+        isCorrect = sortedUser.length === sortedTarget.length && sortedUser.every(function(v, i) { return v === sortedTarget[i]; });
+        userDisplay = sortedUser.map(function(i) { return q.words[i]; }).join(` `);
+      } else if (q.type === `word-order`) {
+        if (qSelection.placedTokenIndices.length === 0) {
+          if (msg) msg.textContent = `Assemblez les étiquettes pour construire la phrase.`;
+          return;
+        }
+        const userWords = qSelection.placedTokenIndices.map(function(i) { return q.tokens[i]; });
+        isCorrect = userWords.length === q.correctTokens.length && userWords.every(function(w, i) { return w === q.correctTokens[i]; });
+        userDisplay = userWords.join(` `).replace(/' /g, `'`) + `.`;
+      } else if (q.type === `matching`) {
+        const pairedCount = Object.keys(qSelection.matchingPairs).length;
+        if (pairedCount < q.leftItems.length) {
+          if (msg) msg.textContent = `Associez toutes les phrases de gauche à celles de droite (${pairedCount}/${q.leftItems.length}).`;
+          return;
+        }
+        isCorrect = q.leftItems.every(function(item) {
+          return qSelection.matchingPairs[item.id] === q.correctPairs[item.id];
+        });
+        userDisplay = q.leftItems.map(function(item) {
+          const rId = qSelection.matchingPairs[item.id];
+          const rObj = q.rightItems.find(function(r) { return r.id === rId; });
+          return `${item.text} → ${rObj ? rObj.text : ``}`;
+        }).join(` | `);
+      }
+
+      if (msg) msg.textContent = ``;
+      finalizeQuestionResult(q, isCorrect, false, userDisplay);
+    }
+
+    function handleQuestionTimeout() {
+      if (!quizState || quizState.isAnswered) return;
+      const q = getQuestionByIndex(quizState.currentIndex);
+      if (!q) return;
+      finalizeQuestionResult(q, false, true, `Temps écoulé (aucune réponse validée)`);
+    }
+
+    function handleGlobalTimeout() {
+      stopTimer();
+      if (!quizState) return;
+      // Record current unanswered + remaining questions as timed out
+      for (let i = quizState.currentIndex; i < quizState.questionIds.length; i++) {
+        const q = getQuestionByIndex(i);
+        if (q && !quizState.answers.some(function(a) { return a.questionId === q.id; })) {
+          quizState.answers.push({
+            questionId: q.id,
+            isCorrect: false,
+            timedOut: true,
+            userDisplay: `Temps global écoulé`,
+            timeSpentSec: i === quizState.currentIndex ? quizState.questionElapsedSec : 0
+          });
+        }
+      }
+      finishQuiz();
+    }
+
+    function finalizeQuestionResult(q, isCorrect, timedOut, userDisplay) {
+      quizState.isAnswered = true;
+      stopTimer();
+
+      quizState.answers.push({
+        questionId: q.id,
+        isCorrect: isCorrect,
+        timedOut: timedOut,
+        userDisplay: userDisplay,
+        timeSpentSec: quizState.questionElapsedSec
+      });
+
+      // Lock inputs & highlight solution visually
+      lockAndHighlightQuestion(q, isCorrect);
+
+      // Update live HUD score
+      const correctCount = quizState.answers.filter(function(a) { return a.isCorrect; }).length;
+      const elScore = document.getElementById(`hud-score-val`);
+      if (elScore) elScore.textContent = `${correctCount} / ${quizState.answers.length}`;
+
+      // Show pedagogical feedback
+      const elFb = document.getElementById(`q-feedback`);
+      const elFbTitle = document.getElementById(`fb-title`);
+      const elFbExpected = document.getElementById(`fb-expected`);
+      const elFbExp = document.getElementById(`fb-explanation`);
+
+      if (elFb && elFbTitle && elFbExpected && elFbExp) {
+        elFb.classList.remove(`hidden`, `is-correct`, `is-wrong`, `is-timeout`);
+        if (timedOut) {
+          elFb.classList.add(`is-timeout`);
+          elFbTitle.textContent = `Temps écoulé !`;
+        } else if (isCorrect) {
+          elFb.classList.add(`is-correct`);
+          elFbTitle.textContent = `Bravo, c'est exact !`;
+        } else {
+          elFb.classList.add(`is-wrong`);
+          elFbTitle.textContent = `Pas tout à fait…`;
+        }
+
+        if (!isCorrect) {
+          elFbExpected.classList.remove(`hidden`);
+          elFbExpected.textContent = `Réponse attendue : ${q.expectedDisplay}`;
+        } else {
+          elFbExpected.classList.add(`hidden`);
+        }
+
+        elFbExp.textContent = q.explanation;
+      }
+
+      const btnSubmit = document.getElementById(`btn-submit-q`);
+      const btnNext = document.getElementById(`btn-next-q`);
+      const btnClear = document.getElementById(`btn-clear-q`);
+
+      if (btnSubmit) btnSubmit.classList.add(`hidden`);
+      if (btnNext) btnNext.classList.remove(`hidden`);
+      if (btnClear) btnClear.disabled = true;
+
+      appStats.activeRun = quizState;
+      persistState();
+    }
+
+    function lockAndHighlightQuestion(q) {
+      if (q.type === `qcm` || q.type === `multi-qcm`) {
+        const correctSet = q.type === `qcm` ? [q.correctIndex] : q.correctIndices;
+        document.querySelectorAll(`.option-btn`).forEach(function(btn) {
+          btn.disabled = true;
+          const idx = Number(btn.dataset.idx);
+          const wasChosen = q.type === `qcm`
+            ? qSelection.qcmIndex === idx
+            : qSelection.multiIndices.indexOf(idx) !== -1;
+
+          if (correctSet.indexOf(idx) !== -1) {
+            btn.classList.add(`is-correct`);
+          } else if (wasChosen) {
+            btn.classList.add(`is-wrong`);
+          }
+        });
+      } else if (q.type === `text-input`) {
+        const inp = document.getElementById(`answer-text-input`);
+        if (inp) inp.disabled = true;
+        document.querySelectorAll(`.char-chip`).forEach(function(c) { c.disabled = true; });
+      } else if (q.type === `word-select`) {
+        document.querySelectorAll(`.word-token`).forEach(function(btn) {
+          btn.disabled = true;
+          const idx = Number(btn.dataset.widx);
+          const isTarget = q.correctIndices.indexOf(idx) !== -1;
+          const wasSelected = qSelection.wordSelectIndices.indexOf(idx) !== -1;
+          if (isTarget) btn.classList.add(`is-correct`);
+          else if (wasSelected) btn.classList.add(`is-wrong`);
+        });
+      } else if (q.type === `word-order`) {
+        document.querySelectorAll(`.chip-placed, .chip-bank`).forEach(function(btn) {
+          btn.disabled = true;
+        });
+      } else if (q.type === `matching`) {
+        q.leftItems.forEach(function(item) {
+          const btnL = document.querySelector(`.match-btn[data-left="${item.id}"]`);
+          const userR = qSelection.matchingPairs[item.id];
+          const ok = userR === q.correctPairs[item.id];
+          if (btnL) {
+            btnL.disabled = true;
+            btnL.classList.add(ok ? `is-correct` : `is-wrong`);
+          }
+        });
+        q.rightItems.forEach(function(item) {
+          const btnR = document.querySelector(`.match-btn[data-right="${item.id}"]`);
+          if (btnR) btnR.disabled = true;
+        });
+      }
+    }
+
+    function nextQuestion() {
+      if (!quizState) return;
+      quizState.currentIndex += 1;
+      quizState.isAnswered = false;
+      quizState.questionElapsedSec = 0;
+      quizState.questionRemainingSec = quizState.timerMode === `question45` ? 45 : 0;
+
+      if (quizState.currentIndex >= quizState.questionIds.length) {
+        finishQuiz();
+      } else {
+        appStats.activeRun = quizState;
+        persistState();
+        renderCurrentQuestion();
+        startTimer();
+      }
+    }
+
+    /* =========================================================
+       FINAL SCORE & RESULTS BREAKDOWN
+       ========================================================= */
+    function finishQuiz() {
+      stopTimer();
+      if (!quizState) return;
+
+      const total = quizState.questionIds.length;
+      const correct = quizState.answers.filter(function(a) { return a.isCorrect; }).length;
+      const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+      const note20 = total > 0 ? ((correct / total) * 20).toFixed(1).replace(`.`, `,`) : `0,0`;
+
+      // Update persistent stats
+      appStats.sessionsCompleted += 1;
+      if (appStats.bestPercent === null || percent > appStats.bestPercent) {
+        appStats.bestPercent = percent;
+      }
+      if (CATEGORY_META[quizState.mode]) {
+        const prevMod = appStats.moduleBest[quizState.mode];
+        if (typeof prevMod !== `number` || percent > prevMod) {
+          appStats.moduleBest[quizState.mode] = percent;
+        }
+      }
+      appStats.lastSummary = `Dernière série : ${correct}/${total} (${percent}%) en ${formatTime(quizState.totalElapsedSec)}.`;
+      appStats.activeRun = null;
+      persistState();
+
+      // Render Results View
+      const elAppreciation = document.getElementById(`res-appreciation`);
+      const elRatio = document.getElementById(`res-score-ratio`);
+      const elNote = document.getElementById(`res-note20`);
+      const elTime = document.getElementById(`res-time-summary`);
+      const btnRetryErrors = document.getElementById(`btn-retry-errors`);
+
+      let appreciation = `Continue tes efforts !`;
+      if (percent >= 90) appreciation = `Maîtrise excellente !`;
+      else if (percent >= 75) appreciation = `Très bon travail !`;
+      else if (percent >= 50) appreciation = `Bon début, poursuis !`;
+
+      if (elAppreciation) elAppreciation.textContent = appreciation;
+      if (elRatio) elRatio.textContent = `${correct} / ${total}`;
+      if (elNote) elNote.textContent = `Note équivalente : ${note20} / 20 (${percent}%)`;
+      if (elTime) {
+        const avg = total > 0 ? Math.round(quizState.totalElapsedSec / total) : 0;
+        elTime.textContent = `Temps total : ${formatTime(quizState.totalElapsedSec)} • Moyenne : ${avg} s / question`;
+      }
+
+      const mistakesCount = total - correct;
+      if (btnRetryErrors) {
+        btnRetryErrors.classList.toggle(`hidden`, mistakesCount === 0);
+        btnRetryErrors.textContent = `Réviser mes erreurs (${mistakesCount})`;
+      }
+
+      // Breakdown by notion
+      const breakdownEl = document.getElementById(`res-breakdown`);
+      if (breakdownEl) {
+        let bHtml = ``;
+        Object.keys(CATEGORY_META).forEach(function(catKey) {
+          const catAnswers = quizState.answers.filter(function(a) {
+            const q = QUESTION_BANK.find(function(item) { return item.id === a.questionId; });
+            return q && q.category === catKey;
+          });
+          if (catAnswers.length === 0) return;
+          const catOk = catAnswers.filter(function(a) { return a.isCorrect; }).length;
+          const catPct = Math.round((catOk / catAnswers.length) * 100);
+          const meta = CATEGORY_META[catKey];
+          bHtml += `
+            <div class="breakdown-row">
+              <div class="breakdown-head">
+                <span>${meta.label}</span>
+                <span>${catOk} / ${catAnswers.length} (${catPct}%)</span>
+              </div>
+              <div class="lollipop-track">
+                <div class="lollipop-bar ${meta.colorClass}" style="width:${catPct}%"></div>
+              </div>
+            </div>
+          `;
+        });
+        breakdownEl.innerHTML = bHtml;
+      }
+
+      // Detailed Review List
+      const reviewEl = document.getElementById(`res-review-list`);
+      if (reviewEl) {
+        reviewEl.innerHTML = quizState.answers.map(function(ans, idx) {
+          const q = QUESTION_BANK.find(function(item) { return item.id === ans.questionId; });
+          if (!q) return ``;
+          const statusBadge = ans.isCorrect
+            ? `<span class="badge badge-positive">Réussi</span>`
+            : ans.timedOut
+              ? `<span class="badge badge-warning">Temps écoulé</span>`
+              : `<span class="badge" style="background:var(--error-soft); color:var(--error);">À revoir</span>`;
+          return `
+            <article class="review-item">
+              <div class="review-top">
+                <span style="font-weight:800;">Question ${idx + 1} • ${CATEGORY_META[q.category].label} (${q.source})</span>
+                <div style="display:flex; gap:var(--space-sm); align-items:center;">
+                  <span style="font-size:0.85rem; color:var(--on-surface-variant);">${ans.timeSpentSec} s</span>
+                  ${statusBadge}
+                </div>
+              </div>
+              <p style="margin:0.25rem 0; font-weight:600;">${escapeHtml(q.instruction)} ${q.prompt ? escapeHtml(q.prompt) : ``}</p>
+              <p style="margin:0; font-size:0.9rem; color:var(--on-surface-variant);">
+                <strong>Ta réponse :</strong> ${escapeHtml(ans.userDisplay)}
+              </p>
+              ${!ans.isCorrect ? `<p style="margin:0; font-size:0.9rem; color:var(--positive); font-weight:700;"><strong>Correction :</strong> ${escapeHtml(q.expectedDisplay)}</p>` : ``}
+              <p style="margin:0.25rem 0 0; font-size:0.88rem; color:var(--on-surface-variant);">${escapeHtml(q.explanation)}</p>
+            </article>
+          `;
+        }).join(``);
+      }
+
+      showScreen(`results`);
+    }
+
+    /* =========================================================
+       UTILITIES
+       ========================================================= */
+    function escapeHtml(str) {
+      return String(str || ``)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

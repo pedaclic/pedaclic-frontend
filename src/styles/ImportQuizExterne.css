@@ -1,0 +1,177 @@
+/* ============================================================
+   PedaClic — Phase 63 : import de quiz externe
+   Préfixe .iqe- ; mobile ≤ 640 px ; mode sombre [data-theme="dark"]
+   Couleurs de la charte : bleu marine #1F3864, rouge #C00000
+   ============================================================ */
+
+/* ── Voile plein écran derrière la fenêtre ─────────────────── */
+.iqe-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;                       /* au-dessus de l'éditeur de séance */
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+/* ── Fenêtre : largeur bornée, défilement interne ──────────── */
+.iqe-fenetre {
+  width: min(640px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f2937;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+
+/* ── En-tête ───────────────────────────────────────────────── */
+.iqe-entete h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  color: #1f3864;
+}
+
+/* Texte d'aide discret (rappel de sécurité, rattachement) */
+.iqe-aide {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+/* ── Choix du fichier et sélection : libellé au-dessus du champ ── */
+.iqe-fichier,
+.iqe-selection {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.iqe-fichier input,
+.iqe-selection select {
+  min-height: 44px;                    /* cible tactile confortable */
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  font: inherit;
+  font-weight: 400;
+}
+
+/* Message « Analyse du fichier… » */
+.iqe-etat {
+  margin: 0;
+  font-style: italic;
+  color: #4b5563;
+}
+
+/* ── Rapport d'analyse ─────────────────────────────────────── */
+.iqe-rapport {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.iqe-rapport__titre {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #1f3864;
+}
+.iqe-rapport__resume { margin: 0; }
+
+/* Listes : erreurs bloquantes en rouge, adaptations en orange */
+.iqe-liste {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.iqe-liste--erreurs { list-style: none; padding-left: 0; color: #c00000; font-weight: 600; }
+.iqe-liste--avertissements { color: #92400e; }
+
+/* Adaptations repliables (souvent nombreuses) */
+.iqe-adaptations summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #92400e;
+}
+
+/* ── Actions : alignées à droite ───────────────────────────── */
+.iqe-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.iqe-btn {
+  min-height: 44px;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.iqe-btn--principal {
+  border: none;
+  background: #1f3864;
+  color: #ffffff;
+}
+.iqe-btn--principal:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.iqe-btn--secondaire {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: #1f3864;
+}
+
+/* ── Bandeau au-dessus de l'éditeur pré-rempli ─────────────── */
+.iqe-bandeau {
+  max-width: 1100px;
+  margin: 1rem auto 0;
+  padding: 0.85rem 1rem;
+  border-left: 4px solid #1f3864;
+  border-radius: 8px;
+  background: #eef2f9;
+  color: #1f2937;
+  font-size: 0.92rem;
+}
+.iqe-bandeau p { margin: 0 0 0.35rem; }
+.iqe-bandeau p:last-child { margin-bottom: 0; }
+
+/* ── Mobile : boutons empilés pleine largeur ───────────────── */
+@media (max-width: 640px) {
+  .iqe-fenetre { padding: 1rem; }
+  .iqe-actions { flex-direction: column-reverse; }
+  .iqe-btn { width: 100%; }
+}
+
+/* ── Mode sombre (même convention que les phases précédentes) ── */
+[data-theme="dark"] .iqe-fenetre { background: #111827; color: #e5e7eb; }
+[data-theme="dark"] .iqe-entete h2,
+[data-theme="dark"] .iqe-rapport__titre { color: #93b4f0; }
+[data-theme="dark"] .iqe-aide,
+[data-theme="dark"] .iqe-etat { color: #9ca3af; }
+[data-theme="dark"] .iqe-fichier input,
+[data-theme="dark"] .iqe-selection select {
+  background: #1f2937;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #e5e7eb;
+}
+[data-theme="dark"] .iqe-rapport {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+[data-theme="dark"] .iqe-liste--erreurs { color: #f87171; }
+[data-theme="dark"] .iqe-liste--avertissements,
+[data-theme="dark"] .iqe-adaptations summary { color: #fbbf24; }
+[data-theme="dark"] .iqe-btn--principal { background: #3b5ba9; }
+[data-theme="dark"] .iqe-btn--secondaire { color: #93b4f0; }
+[data-theme="dark"] .iqe-bandeau { background: rgba(59, 91, 169, 0.18); color: #e5e7eb; border-left-color: #93b4f0; }

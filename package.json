@@ -14,6 +14,7 @@
     "deploy:prod": "node scripts/verifier-regles-firestore.cjs && echo '🚀 Déploiement production PedaClic — Hosting + Firestore (rules + indexes) + Storage rules...' && git add -A && (git diff --cached --quiet && echo '✓ Aucune modification à committer — redéploiement du dernier état' || git commit) && git push && npm run build && gh-pages -d dist && firebase deploy --only hosting,firestore:rules,firestore:indexes,storage && echo '✅ Déploiement terminé — https://pedaclic.sn (GH Pages) & https://www.pedaclic.sn (Firebase). Règles Firestore + index + règles Storage à jour. NB : les index Firestore peuvent prendre 1-5 min à être construits côté Google avant d''être actifs.'"
   },
   "dependencies": {
+    "acorn": "8.16.0",
     "firebase": "^12.8.0",
     "jspdf": "^4.2.0",
     "jspdf-autotable": "^5.0.7",

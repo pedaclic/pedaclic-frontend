@@ -13,6 +13,8 @@
 //   2. d'ouvrir une nouvelle écriture publique (`if true`) ;
 //   3. de déployer les règles de l'étape 3 (Phase 61) avant l'étape 2
 //      (interrupteur PHASE61_REQUETES_SCINDEES) — l'application casserait ;
+//   3 bis. de mettre en ligne l'import de quiz externes (Phase 63) avant
+//      l'étape 3 ;
 //   4. que `firestore-rules-phase61-etape3.txt` se désynchronise de
 //      `firestore.rules` : il ne doit différer QUE par la lecture des
 //      blocs `quizzes` et `quizzes_v2`. Sinon, le jour où on le copie
@@ -31,6 +33,7 @@ const RACINE = process.env.PROJECT_DIR || path.resolve(__dirname, '..');
 const FICHIER_REGLES = path.resolve(RACINE, process.argv[2] || 'firestore.rules');
 const FICHIER_ETAPE3 = path.join(RACINE, 'firestore-rules-phase61-etape3.txt');
 const FICHIER_PHASE61 = path.join(RACINE, 'src', 'config', 'phase61.ts');
+const FICHIER_PHASE63 = path.join(RACINE, 'src', 'config', 'phase63.ts');
 
 // Collections dont la LECTURE publique (`allow read: if true`) est voulue
 // (catalogues et paramètres affichés avant connexion). Toute autre est refusée.
@@ -166,6 +169,14 @@ if (etape3Deployee) {
     erreurs.push('Règles de l\'ÉTAPE 3 (Phase 61) avec PHASE61_REQUETES_SCINDEES = false : ' +
       'activez et déployez d\'abord l\'étape 2 (INTEGRATION-PHASE61.md § 4).');
   }
+}
+
+// 3 bis. Phase 63 : l'import de quiz externes n'est mis en ligne qu'avec
+//        l'étape 3 (quiz de classe lisibles par leurs seuls membres).
+const config63 = fs.existsSync(FICHIER_PHASE63) ? sansCommentaires(fs.readFileSync(FICHIER_PHASE63, 'utf8')) : '';
+if (/IMPORT_QUIZ_EXTERNE_ACTIF\s*=\s*true/.test(config63) && !etape3Deployee) {
+  erreurs.push('IMPORT_QUIZ_EXTERNE_ACTIF = true alors que les règles sont en étape 1 (Phase 61) : ' +
+    'déployez d\'abord l\'étape 3 (INTEGRATION-PHASE61.md § 5), ou remettez l\'interrupteur à false.');
 }
 
 // 4. Le fichier de l'étape 3 doit rester synchronisé avec firestore.rules

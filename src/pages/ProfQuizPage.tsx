@@ -19,11 +19,16 @@ import { Plus, FileQuestion, Layers, Lock, Pencil, Trash2, Play } from 'lucide-r
 import { useToast } from '../contexts/ToastContext';
 /* ★ Phase 60 — affichage de la classe liée à chaque quiz */
 import { getCiblesQuiz } from '../services/quizCibleService';
+// ★ Phase 63 — import de quiz externes
+import { IMPORT_QUIZ_EXTERNE_ACTIF } from '../config/phase63';
+import ImportQuizExterneModal from '../components/prof/ImportQuizExterneModal';
 
 const ProfQuizPage: React.FC = () => {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  // ★ Phase 63 — fenêtre d'import ouverte ?
+  const [importOuvert, setImportOuvert] = useState(false);
   const [quizzesClassiques, setQuizzesClassiques] = useState<Quiz[]>([]);
   const [quizzesAvances, setQuizzesAvances] = useState<QuizAvance[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,8 +134,23 @@ const ProfQuizPage: React.FC = () => {
             <Layers size={18} />
             Quiz avancé
           </button>
+          {/* ★ Phase 63 — quiz conçu hors PedaClic (fichier .html) */}
+          {IMPORT_QUIZ_EXTERNE_ACTIF && (
+            <button
+              onClick={() => setImportOuvert(true)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                padding: '0.6rem 1rem', background: '#1f3864', color: 'white',
+                border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              📥 Importer
+            </button>
+          )}
         </div>
       </div>
+
+      {importOuvert && <ImportQuizExterneModal onFermer={() => setImportOuvert(false)} />}
 
       {loading && (
         <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>

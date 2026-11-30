@@ -14,6 +14,9 @@ import { QuizEditor } from '../components/quiz/QuizEditor';
 import { getGroupesProf, attacherQuizASeance } from '../services/cahierTextesService';
 import DisciplineService from '../services/disciplineService';
 import { useToast } from '../contexts/ToastContext';
+// ★ Phase 63 — quiz importé depuis un fichier externe (tampon mémoire, lecture unique)
+import { retirerImport } from '../services/importQuiz/tamponImport';
+import '../styles/ImportQuizExterne.css';
 
 /**
  * Phase 32 — Contexte d'auto-rattachement passé par OngletQuizSeance
@@ -41,6 +44,9 @@ const ProfQuizAvanceCreatePage: React.FC = () => {
   const attachement = (location.state as { attachement?: AttachementContext } | null)?.attachement
     ?? null;
   const hasAttachement = Boolean(attachement?.cahierId && attachement?.seanceId);
+
+  // ★ Phase 63 — données d'import éventuelles (absentes après un rechargement)
+  const [importe] = useState(() => retirerImport());
 
   /**
    * Phase 32 — Rattache le quiz nouvellement créé à la séance d'origine
@@ -105,26 +111,41 @@ const ProfQuizAvanceCreatePage: React.FC = () => {
   }
 
   return (
-    <QuizEditor
-      disciplines={disciplines}
-      groupes={groupes}
-      classeObligatoire
-      groupeIdParDefaut={attachement?.groupeId ?? null}
-      auteurId={currentUser?.uid || ''}
-      onSave={async (quizId) => {
-        // Phase 32 — auto-rattachement si contexte séance
-        const rattache = await rattacherEtRetourner(quizId);
-        if (!rattache) navigate('/prof/quiz');
-      }}
-      onSaveDraft={async (savedId, isNew) => {
-        toast.success('Brouillon enregistré. Vous pouvez continuer plus tard.');
-        if (!isNew) return;
-        // Phase 32 — auto-rattachement si contexte séance (uniquement à la création)
-        const rattache = await rattacherEtRetourner(savedId);
-        if (!rattache) navigate(`/prof/quiz/avance/${savedId}/modifier`);
-      }}
-      onCancel={() => navigate('/prof/quiz')}
-    />
+    <>
+      {/* ★ Phase 63 — rappel de relecture d'un quiz importé */}
+      {importe && (
+        <div className="iqe-bandeau" role="note">
+          <p>
+            📥 Quiz importé depuis <strong>{importe.nomFichier}</strong> : relisez chaque question,
+            choisissez la classe, puis enregistrez (brouillon) ou publiez.
+          </p>
+          {importe.avertissements.length > 0 && (
+            <p>⚠️ {importe.avertissements.length} adaptation(s) au format PedaClic : voir les questions concernées.</p>
+          )}
+        </div>
+      )}
+      <QuizEditor
+        donneesInitiales={importe?.formData}
+        disciplines={disciplines}
+        groupes={groupes}
+        classeObligatoire
+        groupeIdParDefaut={attachement?.groupeId ?? null}
+        auteurId={currentUser?.uid || ''}
+        onSave={async (quizId) => {
+          // Phase 32 — auto-rattachement si contexte séance
+          const rattache = await rattacherEtRetourner(quizId);
+          if (!rattache) navigate('/prof/quiz');
+        }}
+        onSaveDraft={async (savedId, isNew) => {
+          toast.success('Brouillon enregistré. Vous pouvez continuer plus tard.');
+          if (!isNew) return;
+          // Phase 32 — auto-rattachement si contexte séance (uniquement à la création)
+          const rattache = await rattacherEtRetourner(savedId);
+          if (!rattache) navigate(`/prof/quiz/avance/${savedId}/modifier`);
+        }}
+        onCancel={() => navigate('/prof/quiz')}
+      />
+    </>
   );
 };
 
