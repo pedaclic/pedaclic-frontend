@@ -475,7 +475,33 @@ export async function generateContent(
         );
       }
 
-      // ── Autre erreur HTTP ──
+      // ── Erreur interne du serveur (500) ──
+      // Constat (déc. 2026) : le backend renvoie un 500 générique en < 2 s
+      // lorsque l'appel au fournisseur IA échoue (clé API invalide, crédit
+      // épuisé, modèle retiré ou surcharge momentanée du fournisseur).
+      // On autorise UNE seule nouvelle tentative (cas transitoire), puis on
+      // affiche un message explicite au lieu du message générique.
+      if (status === 500) {
+        const errorData = await response.json().catch(() => ({}));
+        const serverMsg = (errorData as { error?: string }).error;
+        console.error(
+          `[aiGeneratorService] HTTP 500 sur /api/generate (tentative ${t + 1}/${MAX_TENTATIVES}) — réponse serveur :`,
+          serverMsg ?? '(vide)'
+        );
+        if (t === 0) {
+          const delai = 4_000;
+          console.warn(`[aiGeneratorService] Nouvelle tentative unique dans ${delai / 1000}s…`);
+          await new Promise((r) => setTimeout(r, delai));
+          continue;
+        }
+        throw new Error(
+          "Le service de génération IA est momentanément indisponible (erreur 500 côté serveur). " +
+            "Vos paramètres sont conservés : réessayez dans quelques minutes. " +
+            "Si le problème persiste, signalez-le à l'administrateur de PedaClic."
+        );
+      }
+
+      // ── Autre erreur HTTP (400, 401, 403, 429…) — non retriable ──
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         const message =
@@ -489,6 +515,36 @@ export async function generateContent(
 
       if (!data.success) {
         throw new Error(data.error || 'La génération a échoué.');
+      }
+
+      // ── Contrôle d'intégrité d'un quiz (quiz_auto) ──
+      // On n'écarte que les questions inexploitables (énoncé vide, moins de
+      // 2 options, index de bonne réponse hors bornes) pour éviter qu'un quiz
+      // cassé soit publié aux élèves. Les questions valides restent intactes.
+      if (data.type === 'quiz') {
+        const brutes = Array.isArray(data.data?.questions) ? data.data.questions : [];
+        const valides = brutes.filter(
+          (q) =>
+            q &&
+            typeof q.question === 'string' &&
+            q.question.trim().length > 0 &&
+            Array.isArray(q.options) &&
+            q.options.length >= 2 &&
+            Number.isInteger(q.reponseCorrecte) &&
+            q.reponseCorrecte >= 0 &&
+            q.reponseCorrecte < q.options.length
+        );
+        if (valides.length === 0) {
+          throw new Error(
+            'Le quiz reçu du serveur est vide ou mal formé. Veuillez relancer la génération.'
+          );
+        }
+        if (valides.length < brutes.length) {
+          console.warn(
+            `[aiGeneratorService] ${brutes.length - valides.length} question(s) mal formée(s) écartée(s) du quiz.`
+          );
+        }
+        data.data = { ...data.data, questions: valides };
       }
 
       return data;
