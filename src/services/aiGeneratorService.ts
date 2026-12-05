@@ -27,7 +27,7 @@ import {
   deleteDoc,
   getDoc,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 // Enrichisseur de prompt — injecte automatiquement des garde-fous
 // qualité par discipline et par type de génération dans le champ
 // consignesSpeciales envoyé au backend Railway. Voir aiPromptEnhancer.ts
@@ -582,6 +582,56 @@ export async function generateContent(
   }
 
   throw lastError;
+}
+
+/**
+ * Transcrit un PDF SCANNÉ (pages en images, sans couche texte) via le backend.
+ * Le backend confie le PDF à Claude, qui lit les pages et restitue le texte.
+ * Réservé aux professeurs / admins (jeton Firebase vérifié côté serveur),
+ * limité à 10 Mo et soumis à la limite IA (20 / heure).
+ *
+ * @returns le texte transcrit et un indicateur de troncature (document très long)
+ */
+export async function transcrirePdfScanne(
+  file: File
+): Promise<{ texte: string; tronque: boolean }> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Connectez-vous pour importer un PDF scanné.');
+  }
+  const idToken = await user.getIdToken();
+
+  // Encodage base64 du fichier (sans le préfixe « data:application/pdf;base64, »)
+  const pdfBase64 = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const res = String(r.result ?? '');
+      resolve(res.slice(res.indexOf(',') + 1));
+    };
+    r.onerror = () => reject(new Error('Lecture du fichier impossible.'));
+    r.readAsDataURL(file);
+  });
+
+  const response = await fetchAvecTimeout(`${API_BASE_URL}/api/ia/extraire-texte-pdf`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ pdfBase64, nomFichier: file.name }),
+  });
+
+  const data = (await response.json().catch(() => ({}))) as {
+    texte?: string;
+    tronque?: boolean;
+    error?: string;
+  };
+  if (!response.ok || !data.texte) {
+    throw new Error(
+      data.error || `Lecture du PDF scanné impossible (erreur ${response.status}).`
+    );
+  }
+  return { texte: data.texte, tronque: data.tronque === true };
 }
 
 /**

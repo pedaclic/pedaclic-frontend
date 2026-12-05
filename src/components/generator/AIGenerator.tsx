@@ -31,6 +31,7 @@ import {
   saveGeneratedQuiz,
   getGeneratedHistory,
   deleteGeneratedContent,
+  transcrirePdfScanne,
   GENERATION_TYPE_LABELS,
   GENERATION_TYPE_DESCRIPTIONS,
   GENERATION_TYPE_ICONS,
@@ -118,6 +119,8 @@ const AIGenerator: React.FC = () => {
   const [sourceFileLabel, setSourceFileLabel] = useState<string | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  /** Lecture d'un PDF scanné en cours côté serveur (libellé d'attente dédié) */
+  const [uploadOcr, setUploadOcr] = useState(false);
   const sourceFileInputRef = useRef<HTMLInputElement>(null);
   /** Ref pour le file input dédié à l'étape 4 (types nécessitant un document source) */
   const sourceFileInputStep4Ref = useRef<HTMLInputElement>(null);
@@ -515,7 +518,25 @@ const AIGenerator: React.FC = () => {
     setUploadError(null);
     setUploadBusy(true);
     try {
-      const text = await extractTextFromFile(file);
+      let text = await extractTextFromFile(file);
+
+      // ── PDF scanné : aucune couche texte (pages en images) ──────────
+      // pdf.js ne renvoie rien ou presque (quelques caractères parasites).
+      // On confie alors le PDF au serveur, qui le lit avec l'IA (OCR).
+      const estPdf =
+        file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      const caracteresUtiles = text.replace(/\s/g, '').length;
+      if (estPdf && caracteresUtiles < 50) {
+        setUploadOcr(true);
+        const { texte, tronque } = await transcrirePdfScanne(file);
+        text = texte;
+        if (tronque) {
+          toast.warning(
+            'Document très long : seule la première partie a pu être lue. Vérifiez le texte importé.'
+          );
+        }
+      }
+
       const t = text.trim();
       if (!t) {
         setUploadError('Aucun texte lisible dans ce fichier.');
@@ -530,6 +551,7 @@ const AIGenerator: React.FC = () => {
       setUploadError(err instanceof Error ? err.message : "Import du fichier impossible.");
     } finally {
       setUploadBusy(false);
+      setUploadOcr(false);
       const input = e.target;
       if (input) input.value = '';
     }
@@ -1148,7 +1170,7 @@ const AIGenerator: React.FC = () => {
                   disabled={uploadBusy}
                   onClick={() => sourceFileInputRef.current?.click()}
                 >
-                  {uploadBusy ? '⏳ Lecture…' : '📎 Importer un fichier'}
+                  {uploadBusy ? (uploadOcr ? '⏳ Lecture du PDF scanné…' : '⏳ Lecture…') : '📎 Importer un fichier'}
                 </button>
                 {sourceFileLabel && (
                   <span className="ai-generator__source-filename">· {sourceFileLabel}</span>
@@ -1348,7 +1370,7 @@ const AIGenerator: React.FC = () => {
                         disabled={uploadBusy}
                         onClick={() => sourceFileInputStep4Ref.current?.click()}
                       >
-                        {uploadBusy ? '⏳ Lecture…' : '📎 Remplacer le fichier'}
+                        {uploadBusy ? (uploadOcr ? '⏳ Lecture du PDF scanné…' : '⏳ Lecture…') : '📎 Remplacer le fichier'}
                       </button>
                       <button
                         type="button"
@@ -1411,7 +1433,7 @@ const AIGenerator: React.FC = () => {
                         disabled={uploadBusy}
                         onClick={() => sourceFileInputStep4Ref.current?.click()}
                       >
-                        {uploadBusy ? '⏳ Lecture…' : '📎 Importer un fichier (PDF, DOCX, TXT)'}
+                        {uploadBusy ? (uploadOcr ? '⏳ Lecture du PDF scanné…' : '⏳ Lecture…') : '📎 Importer un fichier (PDF, DOCX, TXT)'}
                       </button>
                       {sourceFileLabel && (
                         <span className="ai-generator__source-filename">· {sourceFileLabel}</span>
