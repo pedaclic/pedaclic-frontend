@@ -139,6 +139,17 @@ export interface GeneratedContent {
 
 // ==================== CONFIGURATION ====================
 
+/**
+ * Préfixes des titres de quiz générés par PedaClic (remplacent l'ancien
+ * « Quiz IA — »). Le Générateur IA enregistre ses quiz dans la collection
+ * des quiz CLASSIQUES (`quizzes`) → préfixe « classique ». Le préfixe
+ * « avancé » est réservé aux quiz générés dans `quizzes_v2`.
+ */
+export const PREFIXE_TITRE_QUIZ = {
+  classique: 'Quiz classique - PdClc',
+  avance: 'Quiz avancé PdClc',
+} as const;
+
 /** URL du backend Railway */
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'https://api.pedaclic.sn';
@@ -672,7 +683,7 @@ export async function saveGeneratedQuiz(
 
     const quizDoc = {
       disciplineId,
-      titre: `Quiz IA — ${request.chapitre}`,
+      titre: `${PREFIXE_TITRE_QUIZ.classique} — ${request.chapitre}`,
       description: `Quiz auto-généré pour ${request.discipline} (${request.classe}) — Chapitre : ${request.chapitre}`,
       questions: formattedQuestions,
       duree,

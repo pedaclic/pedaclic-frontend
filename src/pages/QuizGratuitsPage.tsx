@@ -5,6 +5,7 @@
 // - Visiteurs non connectés : aperçu 3 quiz + CTA inscription
 // - Connectés non-premium  : quiz classiques + quiz avancés de leur classe
 // - Premium / Prof / Admin : tous les quiz + lien quiz avancés
+//   (prof / admin : quiz avancés publiés de toutes les classes + les leurs)
 // Route : /quiz-gratuits
 // PedaClic — www.pedaclic.sn
 // ============================================================
@@ -17,7 +18,10 @@ import {
   getQuizGratuitsApercu,
   type QuizGratuit,
 } from '../services/quizGratuitService';
-import { getQuizzesAvanceForEleve } from '../services/quizAdvancedService';
+import {
+  getQuizzesAvanceForEleve,
+  getQuizzesAvanceSelonRole,
+} from '../services/quizAdvancedService';
 import type { QuizAvance } from '../types/quiz-advanced';
 import { useDisciplinesOptions } from '../hooks/useDisciplinesOptions';
 import '../styles/QuizGratuitsPage.css';
@@ -222,16 +226,31 @@ const QuizGratuitsPage: React.FC = () => {
     charger();
   }, [estConnecte]);
 
-  // ── Chargement des quiz avancés (élève connecté, liés à sa classe) ──
+  // ── Chargement des quiz avancés ──────────────────────────────
+  //   • Élève / parent : quiz globaux + ceux des classes où il est inscrit.
+  //   • Prof / admin   : ★ FIX 05/12/2026 — auparavant la fonction « élève »
+  //     était utilisée pour tous les rôles ; un professeur n'étant inscrit
+  //     dans aucune classe comme élève, ses quiz de classe (groupeId
+  //     renseigné) n'apparaissaient jamais (« 0 quiz avancé »).
+  //     On utilise désormais la lecture selon le rôle (compatible avec les
+  //     règles Phase 61), puis on ne garde que les quiz JOUABLES :
+  //     publiés, ou les siens non brouillons (anciens quiz sans statut).
+  //     Les brouillons restent visibles uniquement dans « Mes quiz ».
   useEffect(() => {
     if (!estConnecte || !currentUser?.uid) return;
+    const uid = currentUser.uid;
+    const role = currentUser?.role;
     const charger = async () => {
       setLoadingAvance(true);
       try {
-        const data = await getQuizzesAvanceForEleve(
-          currentUser.uid,
-          currentUser?.isPremium ?? false
-        );
+        const data =
+          role === 'prof' || role === 'admin'
+            ? (await getQuizzesAvanceSelonRole(role, uid)).filter(
+                (q) =>
+                  q.status === 'published' ||
+                  (q.status !== 'draft' && q.auteurId === uid)
+              )
+            : await getQuizzesAvanceForEleve(uid, currentUser?.isPremium ?? false);
         setQuizzesAvances(data);
       } catch (err) {
         console.error('Erreur chargement quiz avancés:', err);
@@ -240,7 +259,7 @@ const QuizGratuitsPage: React.FC = () => {
       }
     };
     charger();
-  }, [estConnecte, currentUser?.uid, currentUser?.isPremium]);
+  }, [estConnecte, currentUser?.uid, currentUser?.isPremium, currentUser?.role]);
 
   // ── Filtrage côté client (quiz classiques) ───────────────────
   const quizzesClassiques = quizzes.filter(q => q.source === 'quizzes');
@@ -471,10 +490,22 @@ const QuizGratuitsPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="qg-vide">
-                    <p>📚 Aucun quiz avancé disponible pour votre classe pour le moment.</p>
-                    <p>
-                      Votre professeur peut créer des quiz avancés et les partager avec votre classe.
-                    </p>
+                    {/* Message adapté au rôle : un prof n'a pas de « professeur » */}
+                    {estProf ? (
+                      <>
+                        <p>📚 Aucun quiz avancé publié pour le moment.</p>
+                        <p>
+                          Créez un quiz avancé depuis votre espace professeur et publiez-le pour votre classe.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p>📚 Aucun quiz avancé disponible pour votre classe pour le moment.</p>
+                        <p>
+                          Votre professeur peut créer des quiz avancés et les partager avec votre classe.
+                        </p>
+                      </>
+                    )}
                   </div>
                 )}
               </>
