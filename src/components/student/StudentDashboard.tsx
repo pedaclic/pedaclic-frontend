@@ -1127,10 +1127,10 @@ const StudentDashboard: React.FC = () => {
                     {/* Détails */}
                     <div className="sd-prog-disc-details">
                       <span>
-                        <Eye size={12} /> {prog.ressourcesVues.length}/{prog.totalRessources} ressources
+                        <Eye size={12} /> {prog.ressourcesVues.length}/{Math.max(prog.totalRessources, prog.ressourcesVues.length)} ressources
                       </span>
                       <span>
-                        <CheckCircle size={12} /> {prog.quizReussis.length}/{prog.totalQuiz} quiz réussis
+                        <CheckCircle size={12} /> {prog.quizReussis.length}/{Math.max(prog.totalQuiz, prog.quizReussis.length)} quiz réussis
                       </span>
                     </div>
                   </div>

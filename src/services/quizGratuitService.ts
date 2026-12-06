@@ -49,9 +49,16 @@ const MAX_PAR_COL    = 50;
  * Normalise un document quizzes (ancienne collection)
  */
 function normaliserQuizAncien(d: QueryDocumentSnapshot): QuizGratuit {
-  const data = d.data();
+  return normaliserDonneesQuizAncien(d.id, d.data());
+}
+
+/**
+ * Normalise les données brutes d'un quiz classique (document déjà lu).
+ * Partagé par normaliserQuizAncien et par getQuizGratuitsEleve.
+ */
+function normaliserDonneesQuizAncien(id: string, data: Record<string, any>): QuizGratuit {
   return {
-    id:              d.id,
+    id,
     titre:           data.titre       || 'Quiz sans titre',
     description:     data.description || '',
     matiere:         data.matiere     || data.disciplineId || '',
@@ -171,6 +178,49 @@ async function getQuizGratuitsPhase61(): Promise<QuizGratuit[]> {
     const dateB = b.createdAt?.toMillis() ?? 0;
     return dateB - dateA;
   });
+}
+
+/**
+ * ★ 06/12/2026 — Quiz de la page « Quiz gratuits » pour un ÉLÈVE connecté :
+ * quiz globaux (comme tout le monde) + quiz CLASSIQUES rattachés à l'élève,
+ * c.-à-d. liés à l'une de ses classes OU rattachés à une séance d'un cahier
+ * de textes partagé avec l'une de ses classes.
+ * Auparavant, seuls les quiz globaux étaient listés : un quiz de classe
+ * n'apparaissait jamais ici, même pour les élèves de cette classe.
+ * Requêtes « scindées » Phase 61 (prouvables par les règles). En cas
+ * d'échec, la liste globale reste affichée (aucune régression).
+ */
+export async function getQuizGratuitsEleve(
+  uid: string,
+  isPremium: boolean
+): Promise<QuizGratuit[]> {
+  const base = await getQuizGratuits();
+  try {
+    const [{ getContexteEleve }, { lireQuizClassiquesEleve }] = await Promise.all([
+      import('./contexteEleveService'),
+      import('./quizAccesService'),
+    ]);
+    const ctx = await getContexteEleve(uid);
+    if (ctx.groupeIds.length === 0 && ctx.cahierIds.length === 0) return base;
+
+    const bruts = await lireQuizClassiquesEleve({
+      groupeIds: ctx.groupeIds,
+      isPremium,
+      cahierIds: ctx.cahierIds,
+    });
+    const dejaListes = new Set(base.map((q) => `${q.source}:${q.id}`));
+    const rattaches = bruts
+      // les quiz globaux sont déjà dans `base`
+      .filter((b) => (b.groupeId || b.cahierId) && !dejaListes.has(`quizzes:${b.id}`))
+      .map((b) => normaliserDonneesQuizAncien(b.id, b));
+
+    return [...base, ...rattaches].sort(
+      (a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
+    );
+  } catch (e) {
+    console.warn('[quizGratuits] quiz de classe indisponibles :', e);
+    return base;
+  }
 }
 
 /**

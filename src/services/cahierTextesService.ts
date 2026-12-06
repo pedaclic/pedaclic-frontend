@@ -1515,8 +1515,18 @@ function cleQuiz(nature: NatureQuiz, quizId: string): string {
 
 /**
  * Rattache un quiz (Classic ou Avancé) à une séance de cahier.
- * - Met à jour le quiz : seanceId, cahierId, groupeId (1er groupe du cahier)
+ * - Met à jour le quiz : seanceId, cahierId
  * - Met à jour la séance : quizIds (arrayUnion, évite les doublons)
+ *
+ * ★ FIX 06/12/2026 — Le rattachement N'ÉCRASE PLUS `groupeId`.
+ *   Avant : groupeId recevait le 1er groupe du cahier. Conséquences :
+ *     • un quiz créé pour la classe X, rattaché à une séance d'un cahier de
+ *       la classe Y, était RETIRÉ aux élèves de X ;
+ *     • un quiz global devenait réservé à une seule classe ;
+ *     • pour un cahier partagé à plusieurs classes, seule la 1re était visée.
+ *   Désormais la visibilité « séance » passe par `cahierId` : TOUS les élèves
+ *   des classes du cahier voient le quiz (listes élève par cahier, règle
+ *   Firestore Phase 61 `membreDuCahier`), et la classe d'origine le garde.
  */
 export async function attacherQuizASeance(params: {
   cahierId: string;
@@ -1525,10 +1535,6 @@ export async function attacherQuizASeance(params: {
   nature: NatureQuiz;
 }): Promise<void> {
   const { cahierId, seanceId, quizId, nature } = params;
-
-  // Récupère le cahier pour dénormaliser groupeId (1er groupe lié)
-  const cahier = await getCahierById(cahierId);
-  const groupeIdParDefaut = cahier?.groupeIds?.[0] ?? null;
 
   // (a) Met à jour le quiz dans sa collection source
   const col = nature === 'classic' ? 'quizzes' : 'quizzes_v2';
@@ -1549,7 +1555,7 @@ export async function attacherQuizASeance(params: {
   const patch: Record<string, unknown> = {
     seanceId,
     cahierId,
-    ...(groupeIdParDefaut ? { groupeId: groupeIdParDefaut } : {}),
+    // groupeId volontairement inchangé (voir l'en-tête de la fonction)
     updatedAt: Timestamp.now(),
   };
 

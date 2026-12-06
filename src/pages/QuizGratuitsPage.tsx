@@ -16,6 +16,7 @@ import { useAuth } from '../hooks/useAuth';
 import {
   getQuizGratuits,
   getQuizGratuitsApercu,
+  getQuizGratuitsEleve,
   type QuizGratuit,
 } from '../services/quizGratuitService';
 import {
@@ -212,9 +213,13 @@ const QuizGratuitsPage: React.FC = () => {
       setLoading(true);
       setError('');
       try {
-        const data = estConnecte
-          ? await getQuizGratuits()
-          : await getQuizGratuitsApercu();
+        // ★ 06/12/2026 — Élève : quiz globaux + quiz classiques de ses classes
+        // et des séances de ses cahiers partagés (auparavant : globaux seuls).
+        const data = !estConnecte
+          ? await getQuizGratuitsApercu()
+          : currentUser?.role === 'eleve' && currentUser?.uid
+            ? await getQuizGratuitsEleve(currentUser.uid, currentUser?.isPremium ?? false)
+            : await getQuizGratuits();
         setQuizzes(data);
       } catch (err) {
         console.error('Erreur chargement quiz gratuits:', err);
@@ -224,7 +229,7 @@ const QuizGratuitsPage: React.FC = () => {
       }
     };
     charger();
-  }, [estConnecte]);
+  }, [estConnecte, currentUser?.uid, currentUser?.role, currentUser?.isPremium]);
 
   // ── Chargement des quiz avancés ──────────────────────────────
   //   • Élève / parent : quiz globaux + ceux des classes où il est inscrit.

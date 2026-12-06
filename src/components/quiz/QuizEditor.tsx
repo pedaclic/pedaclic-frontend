@@ -396,7 +396,7 @@ export const QuizEditor: React.FC<QuizEditorProps> = ({
               {/* ★ Phase 60 — portée du lien, explicitée */}
               <small style={{ display: 'block', marginTop: '0.3rem', color: '#64748b' }}>
                 {groupeId
-                  ? 'Seuls les élèves inscrits à cette classe verront le quiz.'
+                  ? "Seuls les élèves inscrits à cette classe verront le quiz. Pour d'autres classes : rattachez-le à une séance d'un cahier de textes partagé avec elles (onglet « Quiz » de la séance)."
                   : classeObligatoire
                     ? 'Obligatoire pour publier (facultatif pour un brouillon).'
                     : 'Sans classe, le quiz est proposé à tous les élèves de PedaClic.'}

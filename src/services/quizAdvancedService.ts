@@ -252,27 +252,31 @@ export async function getQuizzesAvanceByProf(profId: string): Promise<QuizAvance
 }
 
 /**
- * Récupérer les quiz avancés accessibles par un élève (globaux + ceux de ses groupes)
+ * Récupérer les quiz avancés accessibles par un élève :
+ *   • quiz globaux publiés ;
+ *   • quiz liés à l'une de SES classes (groupeId) ;
+ *   • ★ 06/12/2026 — quiz rattachés à une séance d'un cahier de textes
+ *     partagé avec l'une de ses classes (cahierId) : un quiz rattaché à
+ *     une séance est ainsi visible par TOUTES les classes du cahier.
  *
- * Requête ciblée status == 'published' pour respecter les règles Firestore
- * (les élèves n'ont accès qu'aux quiz publiés).
+ * Requêtes ciblées status == 'published' (conformes aux règles Firestore).
  */
 export async function getQuizzesAvanceForEleve(
   eleveId: string,
   isPremium: boolean
 ): Promise<QuizAvance[]> {
   try {
-    const { getGroupesEleve } = await import('./profGroupeService');
+    const { getContexteEleve, quizRattacheAEleve } = await import('./contexteEleveService');
 
-    // 1. Récupérer les groupes de l'élève
-    const groupes = await getGroupesEleve(eleveId);
-    const groupeIds = groupes.map((g) => g.id);
+    // 1. Classes + cahiers partagés de l'élève (cache court partagé)
+    const ctx = await getContexteEleve(eleveId);
+    const { groupeIds, cahierIds } = ctx;
 
     // 2. Requête Firestore : quiz publiés uniquement (conforme aux règles de sécurité)
     let publishedQuizzes: QuizAvance[];
     if (PHASE61_REQUETES_SCINDEES) {
-      // ★ Phase 61 — étape 2 : globaux + une requête par groupe de l'élève
-      publishedQuizzes = (await lireQuizAvancesEleve({ groupeIds })).map(convertirQuizAvance);
+      // ★ Phase 61 — étape 2 : globaux + une requête par groupe et par cahier
+      publishedQuizzes = (await lireQuizAvancesEleve({ groupeIds, cahierIds })).map(convertirQuizAvance);
     } else {
       const q = query(
         collection(db, QUIZZES_COLLECTION),
@@ -291,17 +295,14 @@ export async function getQuizzesAvanceForEleve(
       });
     }
 
-    // 3. Filtrage côté client : Premium + Groupe
+    // 3. Filtrage côté client : Premium + rattachement (classe ou cahier)
     return publishedQuizzes.filter((q) => {
-      // Premium : accessible si non-premium OU élève Premium OU élève dans la classe liée
-      const premiumOk = !q.isPremium || isPremium || (q.groupeId && groupeIds.includes(q.groupeId));
+      const rattache = quizRattacheAEleve(q as { groupeId?: string | null; cahierId?: string | null }, ctx);
+      // Premium : accessible si non-premium OU élève Premium OU quiz de sa classe / de son cahier
+      const premiumOk = !q.isPremium || isPremium || rattache;
       if (!premiumOk) return false;
-      // Groupe : quiz global ou élève dans la classe cible
-      return (
-        !q.groupeId ||
-        q.groupeId === null ||
-        (groupeIds.length > 0 && groupeIds.includes(q.groupeId))
-      );
+      // Visibilité : quiz global, ou rattaché à l'élève
+      return !q.groupeId || rattache;
     });
   } catch (error) {
     console.error('❌ Erreur récupération quiz élève :', error);
@@ -676,6 +677,19 @@ export async function soumettreQuiz(
     });
 
     console.log('✅ Résultat quiz enregistré :', docRef.id);
+
+    // ★ 06/12/2026 — Un quiz avancé réussi compte aussi dans l'onglet
+    // « Progression » (auparavant seuls les quiz classiques y étaient reportés).
+    // Non bloquant : le résultat est déjà enregistré.
+    if (result.reussi && quiz.disciplineId) {
+      try {
+        const { enregistrerQuizReussi } = await import('./progressionService');
+        await enregistrerQuizReussi(userId, quiz.disciplineId, disciplineNom || quiz.disciplineId, quiz.id);
+      } catch (e) {
+        console.warn('[progression] Mise à jour différée (sera rattrapée) :', e);
+      }
+    }
+
     return { id: docRef.id, ...result };
   } catch (error) {
     console.error('❌ Erreur soumission quiz :', error);

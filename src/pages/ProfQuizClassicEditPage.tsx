@@ -317,7 +317,7 @@ const ProfQuizClassicEditPage: React.FC = () => {
                 </select>
                 {/* ★ Phase 60 — rappel de la portée du lien */}
                 <p style={{ margin: '0.3rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-                  Seuls les élèves inscrits à cette classe verront le quiz.
+                  Seuls les élèves inscrits à cette classe verront le quiz. Pour d'autres classes : rattachez-le à une séance d'un cahier de textes partagé avec elles (onglet « Quiz » de la séance).
                 </p>
               </div>
             )}

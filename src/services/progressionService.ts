@@ -152,14 +152,22 @@ export const saveQuizResult = async (submission: QuizSubmission): Promise<string
       datePassage: Timestamp.now(),
     });
 
-    /* ── Phase 14 : Mettre à jour la progression de la discipline ── */
-    if (submission.reussi) {
-      await enregistrerQuizReussi(
-        submission.userId,
-        submission.disciplineId,
-        submission.disciplineNom,
-        submission.quizId
-      );
+    /* ── Phase 14 : Mettre à jour la progression de la discipline ──
+       ★ 06/12/2026 — non bloquant : le résultat est déjà enregistré ; un
+       échec de la progression ne doit pas faire croire à l'élève que son
+       quiz n'a pas été sauvegardé (elle sera rattrapée par
+       getProgressionGlobale → reconcilierQuizReussis). */
+    if (submission.reussi && submission.disciplineId) {
+      try {
+        await enregistrerQuizReussi(
+          submission.userId,
+          submission.disciplineId,
+          submission.disciplineNom,
+          submission.quizId
+        );
+      } catch (e) {
+        console.warn('[progression] Mise à jour différée (sera rattrapée) :', e);
+      }
     }
 
     return docRef.id;
@@ -462,23 +470,29 @@ const countDocumentsInDiscipline = async (
  * Pondération : ressources = 40%, quiz = 60% du total
  */
 const calculerPourcentage = (prog: Progression): number => {
-  const totalItems = prog.totalRessources + prog.totalQuiz;
+  /* ★ 06/12/2026 — Les totaux sont comptés sur les contenus GLOBAUX de la
+     discipline ; un quiz de classe ou de séance réussi n'y figure pas.
+     On garantit donc total ≥ réussis (sinon « 1/0 quiz » et 0 %). */
+  const totalRessources = Math.max(prog.totalRessources, prog.ressourcesVues.length);
+  const totalQuiz = Math.max(prog.totalQuiz, prog.quizReussis.length);
+
+  const totalItems = totalRessources + totalQuiz;
   if (totalItems === 0) return 0;
 
   /* Pondération : ressources 40%, quiz 60% */
-  const poidRessources = prog.totalRessources > 0
-    ? (prog.ressourcesVues.length / prog.totalRessources) * 40
+  const poidRessources = totalRessources > 0
+    ? (prog.ressourcesVues.length / totalRessources) * 40
     : 0;
-  const poidQuiz = prog.totalQuiz > 0
-    ? (prog.quizReussis.length / prog.totalQuiz) * 60
+  const poidQuiz = totalQuiz > 0
+    ? (prog.quizReussis.length / totalQuiz) * 60
     : 0;
 
   /* Si une seule catégorie existe, elle vaut 100% */
-  if (prog.totalRessources === 0) {
-    return Math.min(100, Math.round((prog.quizReussis.length / prog.totalQuiz) * 100));
+  if (totalRessources === 0) {
+    return Math.min(100, Math.round((prog.quizReussis.length / totalQuiz) * 100));
   }
-  if (prog.totalQuiz === 0) {
-    return Math.min(100, Math.round((prog.ressourcesVues.length / prog.totalRessources) * 100));
+  if (totalQuiz === 0) {
+    return Math.min(100, Math.round((prog.ressourcesVues.length / totalRessources) * 100));
   }
 
   return Math.min(100, Math.round(poidRessources + poidQuiz));
@@ -588,13 +602,102 @@ export const getProgressionEleve = async (
 };
 
 /**
+ * ★ 06/12/2026 — Rattrapage de la progression à partir des RÉSULTATS.
+ *
+ * Les quiz réussis sont la source de vérité (`quiz_results` pour les quiz
+ * classiques, `quiz_results_v2` pour les quiz avancés). Avant ce correctif,
+ * la progression n'était jamais créée (règle Firestore) et les quiz avancés
+ * n'y étaient pas reportés : on ajoute donc ici, une seule fois, chaque quiz
+ * réussi absent de la progression de sa discipline. Idempotent.
+ *
+ * @returns nombre de quiz ajoutés (0 si tout était déjà à jour)
+ */
+const reconcilierQuizReussis = async (
+  userId: string,
+  progressions: Progression[]
+): Promise<number> => {
+  // Déjà comptés : disciplineId → Set(quizId)
+  const dejaComptes = new Map<string, Set<string>>();
+  progressions.forEach((p) => dejaComptes.set(p.disciplineId, new Set(p.quizReussis)));
+  const estCompte = (disc: string, quizId: string) => dejaComptes.get(disc)?.has(quizId) ?? false;
+
+  // À ajouter : clé disc|quizId → infos (dédoublonnage)
+  const aAjouter = new Map<string, { disciplineId: string; disciplineNom: string; quizId: string }>();
+
+  // (a) Quiz classiques : le résultat porte disciplineId
+  try {
+    const snap = await getDocs(query(
+      quizResultsRef,
+      where('userId', '==', userId),
+      where('reussi', '==', true)
+    ));
+    snap.docs.forEach((d) => {
+      const r = d.data() as Partial<QuizResult>;
+      if (!r.quizId || !r.disciplineId || estCompte(r.disciplineId, r.quizId)) return;
+      aAjouter.set(`${r.disciplineId}|${r.quizId}`, {
+        disciplineId: r.disciplineId,
+        disciplineNom: r.disciplineNom || r.disciplineId,
+        quizId: r.quizId,
+      });
+    });
+  } catch (e) {
+    console.warn('[progression] Résultats classiques illisibles :', e);
+  }
+
+  // (b) Quiz avancés : disciplineId lu sur le quiz (absent du résultat)
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'quiz_results_v2'),
+      where('userId', '==', userId),
+      where('reussi', '==', true)
+    ));
+    const quizIdsV2 = [...new Set(
+      snap.docs.map((d) => (d.data() as { quizId?: string }).quizId).filter((x): x is string => !!x)
+    )];
+    for (const quizId of quizIdsV2) {
+      try {
+        const qSnap = await getDoc(doc(db, 'quizzes_v2', quizId));
+        if (!qSnap.exists()) continue;
+        const q = qSnap.data() as { disciplineId?: string; disciplineNom?: string };
+        if (!q.disciplineId || estCompte(q.disciplineId, quizId)) continue;
+        aAjouter.set(`${q.disciplineId}|${quizId}`, {
+          disciplineId: q.disciplineId,
+          disciplineNom: q.disciplineNom || q.disciplineId,
+          quizId,
+        });
+      } catch {
+        // Quiz supprimé ou illisible : ignoré
+      }
+    }
+  } catch (e) {
+    console.warn('[progression] Résultats avancés illisibles :', e);
+  }
+
+  // Écritures séquentielles (même document par discipline), plafonnées
+  let ajoutes = 0;
+  for (const item of [...aAjouter.values()].slice(0, 50)) {
+    try {
+      await enregistrerQuizReussi(userId, item.disciplineId, item.disciplineNom, item.quizId);
+      ajoutes++;
+    } catch (e) {
+      console.warn('[progression] Rattrapage impossible pour', item.quizId, e);
+    }
+  }
+  return ajoutes;
+};
+
+/**
  * ★ Résumé global de progression (agrégation multi-disciplines).
  */
 export const getProgressionGlobale = async (
   userId: string
 ): Promise<ProgressionGlobale> => {
   try {
-    const progressions = await getProgressionEleve(userId);
+    let progressions = await getProgressionEleve(userId);
+    // ★ 06/12/2026 — rattrape les quiz réussis absents de la progression
+    if (await reconcilierQuizReussis(userId, progressions).catch(() => 0)) {
+      progressions = await getProgressionEleve(userId);
+    }
     const streak = await getStreak(userId);
 
     const totalRessourcesVues = progressions.reduce(

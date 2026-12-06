@@ -39,18 +39,21 @@ const QuizListPage: React.FC = () => {
   const [error,    setError]    = useState('');
   const [recherche, setRecherche] = useState('');
   const [groupeIds, setGroupeIds] = useState<string[]>([]);
+  const [cahierIds, setCahierIds] = useState<string[]>([]);
 
   useEffect(() => {
     const fetch = async () => {
       try {
         const isEleve = currentUser?.role === 'eleve';
         if (isEleve && currentUser?.uid) {
-          const [data, groupes] = await Promise.all([
+          // ★ 06/12/2026 — contexte élève = classes + cahiers partagés
+          const [data, ctx] = await Promise.all([
             getQuizzesAvanceForEleve(currentUser.uid, currentUser?.isPremium ?? false),
-            import('../services/profGroupeService').then((m) => m.getGroupesEleve(currentUser.uid)),
+            import('../services/contexteEleveService').then((m) => m.getContexteEleve(currentUser.uid)),
           ]);
           setQuizzes(data);
-          setGroupeIds(groupes.map((g) => g.id));
+          setGroupeIds(ctx.groupeIds);
+          setCahierIds(ctx.cahierIds);
         } else {
           const data = await getQuizzesAvanceSelonRole(currentUser?.role, currentUser?.uid);
           setQuizzes(data);
@@ -134,7 +137,10 @@ const QuizListPage: React.FC = () => {
             const total    = scoreTotal(quiz.questions);
             const nbQ      = quiz.questions?.length ?? 0;
             const isPremiumQuiz = quiz.isPremium;
-            const eleveDansClasse = quiz.groupeId && groupeIds.includes(quiz.groupeId);
+            const cahierQuiz = (quiz as { cahierId?: string | null }).cahierId;
+            const eleveDansClasse =
+              (quiz.groupeId && groupeIds.includes(quiz.groupeId)) ||
+              (cahierQuiz && cahierIds.includes(cahierQuiz));
             const canAccess = !isPremiumQuiz || currentUser?.isPremium || eleveDansClasse;
 
             return (

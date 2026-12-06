@@ -11,7 +11,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { QuizPlayer } from '../components/quiz/QuizPlayer';
 import { getQuizAvance } from '../services/quizAdvancedService';
-import { getGroupesEleve } from '../services/profGroupeService';
 import type { QuizAvance } from '../types/quiz-advanced';
 
 const QuizPlayerPage: React.FC = () => {
@@ -38,12 +37,15 @@ const QuizPlayerPage: React.FC = () => {
           return;
         }
 
-        // Vérifier accès Premium : OK si Premium OU si élève dans la classe liée
+        // Vérifier accès Premium : OK si Premium OU si élève de la classe liée
+        // OU (★ 06/12/2026) d'une classe du cahier dont une séance porte le quiz
         if (data.isPremium && !currentUser?.isPremium) {
-          const eleveDansClasse =
-            data.groupeId &&
-            currentUser?.uid &&
-            (await getGroupesEleve(currentUser.uid)).some((g) => g.id === data.groupeId);
+          const qRattache = data as { groupeId?: string | null; cahierId?: string | null };
+          let eleveDansClasse = false;
+          if (currentUser?.uid && (qRattache.groupeId || qRattache.cahierId)) {
+            const { getContexteEleve, quizRattacheAEleve } = await import('../services/contexteEleveService');
+            eleveDansClasse = quizRattacheAEleve(qRattache, await getContexteEleve(currentUser.uid));
+          }
           if (!eleveDansClasse) {
             setError('Ce quiz est réservé aux abonnés Premium');
             return;

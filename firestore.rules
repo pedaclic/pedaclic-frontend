@@ -568,7 +568,14 @@ service cloud.firestore {
     }
 
     match /progressions/{progressionId} {
+      // ★ 06/12/2026 — L'identifiant est déterministe : {uid}_{disciplineId}.
+      // L'élève peut lire SON document même s'il n'existe pas encore
+      // (resource == null : sans ce test, la toute première lecture était
+      // refusée → la progression n'était jamais créée et « Avancement
+      // global » restait à 0 malgré des quiz réussis). Aucune donnée d'autrui
+      // n'est exposée : l'identifiant doit commencer par l'uid du demandeur.
       allow read: if isSignedIn() && (
+                       progressionId.matches(request.auth.uid + '_[^/]+') ||
                        resource.data.userId == request.auth.uid ||
                        isAdmin() || isProf() || isParent()
                      );

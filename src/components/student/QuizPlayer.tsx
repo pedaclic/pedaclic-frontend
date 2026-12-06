@@ -40,7 +40,6 @@ import { getQuizById, Quiz, Question } from '../../services/quizService';
 import { saveQuizResult, QuizSubmission, formatTemps, getScoreColor, getScoreLabel } from '../../services/progressionService';
 import DisciplineService from '../../services/disciplineService';
 // ★ Phase 61 — accès d'un membre de la classe à un quiz de classe Premium
-import { getGroupesEleve } from '../../services/profGroupeService';
 import { useAuth } from '../../contexts/AuthContext';
 
 /* ══════════════════════════════════════════════
@@ -104,10 +103,13 @@ const QuizPlayer: React.FC = () => {
 
         /* ★ Phase 61 — quiz de classe Premium : un élève inscrit à la classe
            y accède sans abonnement (aligné sur le lecteur des quiz avancés). */
-        if (quizData.isPremium && quizData.groupeId && currentUser?.uid && !currentUser?.isPremium) {
+        /* ★ 06/12/2026 — aussi pour un quiz rattaché à une séance d'un cahier
+           partagé avec la classe de l'élève (toutes les classes du cahier). */
+        const qRattache = quizData as { groupeId?: string | null; cahierId?: string | null };
+        if (quizData.isPremium && (qRattache.groupeId || qRattache.cahierId) && currentUser?.uid && !currentUser?.isPremium) {
           try {
-            const groupes = await getGroupesEleve(currentUser.uid);
-            setMembreClasse(groupes.some((g) => g.id === quizData.groupeId));
+            const { getContexteEleve, quizRattacheAEleve } = await import('../../services/contexteEleveService');
+            setMembreClasse(quizRattacheAEleve(qRattache, await getContexteEleve(currentUser.uid)));
           } catch {
             setMembreClasse(false);
           }
