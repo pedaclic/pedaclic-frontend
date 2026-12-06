@@ -69,6 +69,7 @@ if (!self.define) {
 }
 define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
 
+  importScripts("push-sw.js");
   self.skipWaiting();
   workbox.clientsClaim();
 
@@ -81,11 +82,14 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "registerSW.js",
     "revision": "1872c500de691dce40960bb85481de07"
   }, {
+    "url": "push-sw.js",
+    "revision": "c44c808a914669f402482a6098499703"
+  }, {
     "url": "offline.html",
     "revision": "9e820a797a6c7f5cd34a106890bd0752"
   }, {
     "url": "index.html",
-    "revision": "d728a6534d7adfa62d50c7e0720eb31e"
+    "revision": "7d133bd15ed637e60c4878f9fe48a9c0"
   }, {
     "url": "404.html",
     "revision": "6a70d336d00aecab451233c19c009113"
@@ -189,7 +193,7 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "assets/vendor-icons-CtBtd81y.js",
     "revision": null
   }, {
-    "url": "assets/vendor-firebase-CSWEpWxm.js",
+    "url": "assets/vendor-firebase-DW2hPgfB.js",
     "revision": null
   }, {
     "url": "assets/purify.es-CovBOfck.js",
@@ -204,13 +208,16 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "assets/jspdf.plugin.autotable-CBbcTuFj.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-Bu9C1u-Z.js",
+    "url": "assets/jspdf.es.min-DkTFIwjz.js",
     "revision": null
   }, {
-    "url": "assets/index.es-TZoKZfOC.js",
+    "url": "assets/index.esm-CfL4cMeS.js",
     "revision": null
   }, {
-    "url": "assets/index-GGPPzafN.js",
+    "url": "assets/index.es-DknGOJEU.js",
+    "revision": null
+  }, {
+    "url": "assets/index-rBsUiGig.js",
     "revision": null
   }, {
     "url": "assets/index-C8OH9IuX.css",
@@ -219,7 +226,7 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "assets/html2canvas.esm-DXEQVQnt.js",
     "revision": null
   }, {
-    "url": "assets/contexteEleveService-DXnq5rlr.js",
+    "url": "assets/contexteEleveService-D3DHxBb4.js",
     "revision": null
   }, {
     "url": "assets/acorn-B-ROBIMU.js",
