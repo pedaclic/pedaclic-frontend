@@ -109,6 +109,21 @@ type VueActive = 'liste' | 'calendrier' | 'signets' | 'stats' | 'travaux' | 'med
 type SortDirection = 'asc' | 'desc';
 
 // ─── Utilitaires semaine ──────────────────────────────────────
+/**
+ * ★ 06/12/2026 — Un champ riche (exercice du jour / à domicile) est-il
+ * réellement renseigné ? L'éditeur peut laisser du HTML vide
+ * (« <p><br></p> », espaces insécables) : on teste le TEXTE visible.
+ */
+function aDuContenu(html?: string | null): boolean {
+  if (!html) return false;
+  const texte = html
+    .replace(/<(img|iframe|video|audio|table)\b/gi, 'X') // médias = contenu
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|&#160;|\u00a0/gi, ' ')
+    .trim();
+  return texte.length > 0;
+}
+
 function getWeekStart(date: Date): Date {
   const d = new Date(date);
   const day = d.getDay(); // 0=dim, 1=lun…
@@ -2080,21 +2095,38 @@ const CahierDetailPage: React.FC = () => {
                               {entree.heureReport && ` à ${entree.heureReport}`}
                             </div>
                           )}
-                          {/* Phase 34 — pastilles "Exercices liés" (jour / domicile) */}
-                          {(entree.exerciceJour || entree.exerciceDomicile) && (
-                            <div className="entree-exos-inline" aria-label="Exercices liés à la leçon">
-                              {entree.exerciceJour && (
-                                <span className="entree-exos-inline__badge" title="Exercice du jour renseigné">
-                                  🎯 Exercice du jour
-                                </span>
-                              )}
-                              {entree.exerciceDomicile && (
-                                <span className="entree-exos-inline__badge entree-exos-inline__badge--domicile" title="Exercice à domicile renseigné">
-                                  🏠 Exercice à domicile
-                                </span>
-                              )}
-                            </div>
-                          )}
+                          {/* Phase 34 — pastilles « Activités de la séance »
+                              ★ 06/12/2026 : Exercice du jour, Exercice à domicile et
+                              Quiz — chacune affichée UNIQUEMENT si elle existe
+                              (contenu réellement saisi / au moins un quiz rattaché). */}
+                          {(() => {
+                            const aExoJour = aDuContenu(entree.exerciceJour);
+                            const aExoDomicile = aDuContenu(entree.exerciceDomicile);
+                            const nbQuiz = Array.isArray(entree.quizIds) ? entree.quizIds.length : 0;
+                            if (!aExoJour && !aExoDomicile && nbQuiz === 0) return null;
+                            return (
+                              <div className="entree-exos-inline" aria-label="Activités liées à la séance">
+                                {aExoJour && (
+                                  <span className="entree-exos-inline__badge entree-exos-inline__badge--jour" title="Exercice du jour renseigné">
+                                    🎯 Exercice du jour
+                                  </span>
+                                )}
+                                {aExoDomicile && (
+                                  <span className="entree-exos-inline__badge entree-exos-inline__badge--domicile" title="Exercice à domicile renseigné">
+                                    🏠 Exercice à domicile
+                                  </span>
+                                )}
+                                {nbQuiz > 0 && (
+                                  <span
+                                    className="entree-exos-inline__badge entree-exos-inline__badge--quiz"
+                                    title={`${nbQuiz} quiz rattaché${nbQuiz > 1 ? 's' : ''} à la séance`}
+                                  >
+                                    🧩 Quiz{nbQuiz > 1 ? ` (${nbQuiz})` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                         <div className="entree-actions no-print">
                           <button className="btn-icon" onClick={e => { e.stopPropagation(); navigate(`/prof/cahiers/${cahierId}/modifier/${entree.id}`); }} title="Modifier la séance">✏️</button>
