@@ -11,7 +11,7 @@
  * Design : Cards blanches sur fond gris clair
  */
 
-import React, { useState, FormEvent } from 'react';
+import React, { useState, useRef, FormEvent } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import '../styles/auth.css';
@@ -61,6 +61,11 @@ const LoginPage: React.FC = () => {
   
   // État chargement Google
   const [isGoogleLoading, setIsGoogleLoading] = useState<boolean>(false);
+  /** ★ 06/12/2026 — permet d'annuler l'attente de la fenêtre Google */
+  const googleAbortRef = useRef<AbortController | null>(null);
+  const annulerGoogle = (): void => {
+    googleAbortRef.current?.abort();
+  };
 
   // État d'erreur
   const [error, setError] = useState<string>('');
@@ -138,14 +143,18 @@ const LoginPage: React.FC = () => {
    * Connexion via Google
    */
   const handleGoogleLogin = async (): Promise<void> => {
+    const controleur = new AbortController();
+    googleAbortRef.current = controleur;
     setIsGoogleLoading(true);
     setError('');
     try {
-      await loginWithGoogle();
+      await loginWithGoogle(undefined, { signal: controleur.signal });
       navigate(from, { replace: true });
     } catch (err) {
-      if (err instanceof Error) setError(err.message);
+      // Annulation volontaire : pas de message d'erreur
+      if (!controleur.signal.aborted && err instanceof Error) setError(err.message);
     } finally {
+      googleAbortRef.current = null;
       setIsGoogleLoading(false);
     }
   };
@@ -333,6 +342,20 @@ const LoginPage: React.FC = () => {
               </>
             )}
           </button>
+          {/* ★ 06/12/2026 — attente de la fenêtre Google : aide + annulation */}
+          {isGoogleLoading && (
+            <p className="auth-google-hint" role="status">
+              Choisissez votre compte dans la fenêtre Google. Elle ne s'affiche pas ?
+              Vérifiez qu'elle n'est pas bloquée ou ouverte dans un autre onglet.{' '}
+              <button
+                type="button"
+                onClick={annulerGoogle}
+                style={{ background: 'none', border: 'none', padding: 0, color: '#2563eb', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+              >
+                Annuler
+              </button>
+            </p>
+          )}
 
           {/* <!-- Lien vers inscription --> */}
           <p className="auth-switch">

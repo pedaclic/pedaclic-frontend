@@ -489,7 +489,8 @@ export interface AuthContextType {
   currentUser: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: (role?: UserRole) => Promise<void>;
+  /** options.signal : permet d'annuler l'attente de la fenêtre Google */
+  loginWithGoogle: (role?: UserRole, options?: { signal?: AbortSignal }) => Promise<void>;
   register: (data: RegisterFormData) => Promise<{ needsVerification: true } | void>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;

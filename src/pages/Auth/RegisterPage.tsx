@@ -11,7 +11,7 @@
  * Design : Cards blanches sur fond gris clair
  */
 
-import React, { useState, FormEvent } from 'react';
+import React, { useState, useRef, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { UserRole, RegisterFormData, Sexe } from '../../types';
@@ -55,6 +55,11 @@ const RegisterPage: React.FC = () => {
 
   // État chargement Google
   const [isGoogleLoading, setIsGoogleLoading] = useState<boolean>(false);
+  /** ★ 06/12/2026 — permet d'annuler l'attente de la fenêtre Google */
+  const googleAbortRef = useRef<AbortController | null>(null);
+  const annulerGoogle = (): void => {
+    googleAbortRef.current?.abort();
+  };
 
   // ==================== HANDLERS ====================
 
@@ -189,14 +194,18 @@ const RegisterPage: React.FC = () => {
       setError('Veuillez accepter les conditions d\'utilisation.');
       return;
     }
+    const controleur = new AbortController();
+    googleAbortRef.current = controleur;
     setIsGoogleLoading(true);
     setError('');
     try {
-      await loginWithGoogle(formData.role);
+      await loginWithGoogle(formData.role, { signal: controleur.signal });
       navigate('/disciplines', { replace: true });
     } catch (err) {
-      if (err instanceof Error) setError(err.message);
+      // Annulation volontaire : pas de message d'erreur
+      if (!controleur.signal.aborted && err instanceof Error) setError(err.message);
     } finally {
+      googleAbortRef.current = null;
       setIsGoogleLoading(false);
     }
   };
@@ -616,6 +625,20 @@ const RegisterPage: React.FC = () => {
               </>
             )}
           </button>
+          {/* ★ 06/12/2026 — attente de la fenêtre Google : aide + annulation */}
+          {isGoogleLoading && (
+            <p className="auth-google-hint" role="status">
+              Choisissez votre compte dans la fenêtre Google. Elle ne s'affiche pas ?
+              Vérifiez qu'elle n'est pas bloquée ou ouverte dans un autre onglet.{' '}
+              <button
+                type="button"
+                onClick={annulerGoogle}
+                style={{ background: 'none', border: 'none', padding: 0, color: '#2563eb', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+              >
+                Annuler
+              </button>
+            </p>
+          )}
           <p className="auth-google-hint">
             Le rôle sélectionné ci-dessus sera utilisé pour votre compte Google.
           </p>

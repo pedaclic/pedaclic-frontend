@@ -40,6 +40,22 @@ const ERROR_MESSAGES: Record<string, string> = {
   'auth/wrong-password': 'Mot de passe incorrect.',
   'auth/too-many-requests': 'Trop de tentatives. Veuillez réessayer plus tard.',
   'auth/network-request-failed': 'Erreur de connexion. Vérifiez votre connexion internet.',
+  // ★ 06/12/2026 — Connexion Google (fenêtre surgissante) : messages explicites
+  'auth/popup-blocked':
+    'La fenêtre de connexion Google a été bloquée par votre navigateur. ' +
+    'Autorisez les fenêtres surgissantes pour pedaclic.sn (Safari : Réglages › Sites web › Fenêtres surgissantes), puis réessayez.',
+  'auth/popup-closed-by-user': 'Connexion Google annulée : la fenêtre a été fermée avant la fin.',
+  'auth/cancelled-popup-request': 'Connexion Google annulée.',
+  'auth/unauthorized-domain':
+    'Ce domaine n\'est pas autorisé pour la connexion Google. Contactez l\'administrateur de PedaClic.',
+  'auth/account-exists-with-different-credential':
+    'Un compte existe déjà avec cette adresse email. Connectez-vous avec votre mot de passe.',
+  'auth/web-storage-unsupported':
+    'Votre navigateur bloque le stockage nécessaire à la connexion (navigation privée ?). Essayez en navigation normale.',
+  'pedaclic/google-delai':
+    'La fenêtre de connexion Google ne répond pas. Vérifiez qu\'elle n\'est pas restée ouverte en arrière-plan ' +
+    'ou bloquée par le navigateur, fermez-la, puis réessayez.',
+  'pedaclic/google-annule': 'Connexion Google annulée.',
   // Phase 60 — email non confirmé. NB : LoginPage détecte la sous-chaîne
   // « Vérifiez votre adresse email » pour afficher le lien vers
   // /verification-email : ne pas modifier ce début de phrase.
@@ -356,15 +372,73 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
    * Connexion / inscription via Google OAuth
    * - Si l'utilisateur existe déjà : met à jour lastLogin
    * - Si c'est un nouvel utilisateur : crée le document Firestore avec le rôle fourni (défaut : 'eleve')
+   *
+   * ★ 06/12/2026 — Plus de blocage infini (« Création du compte… » qui tourne) :
+   *   signInWithPopup ne se termine JAMAIS si la fenêtre Google ne se charge
+   *   pas, est bloquée sans erreur ou reste ouverte en arrière-plan (Safari).
+   *   • délai maximal (GOOGLE_DELAI_MS) puis message explicite ;
+   *   • annulation possible depuis l'interface (options.signal) ;
+   *   • si la fenêtre aboutit APRÈS un délai/annulation, la session ouverte
+   *     tardivement est refermée (l'utilisateur a renoncé : état cohérent) ;
+   *   • l'écriture du profil Firestore ne bloque plus l'interface sur un
+   *     réseau lent : elle reste en file (cache persistant) et se synchronise.
    */
-  const loginWithGoogle = async (role?: import('../types').UserRole): Promise<void> => {
+  const GOOGLE_DELAI_MS = 120_000;      // temps laissé pour choisir le compte Google
+  const PROFIL_DELAI_MS = 20_000;       // écriture du profil (réseau lent)
+
+  const loginWithGoogle = async (
+    role?: import('../types').UserRole,
+    options?: { signal?: AbortSignal }
+  ): Promise<void> => {
+    const signal = options?.signal;
+    let abandonne = false;
+    let minuteur: ReturnType<typeof setTimeout> | undefined;
+    let surAnnulation: (() => void) | undefined;
     try {
+      if (signal?.aborted) {
+        throw Object.assign(new Error('annulé'), { code: 'pedaclic/google-annule' });
+      }
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const result = await signInWithPopup(auth, provider);
-      await createOrUpdateUserDoc(result.user, { role: role ?? 'eleve' });
+      const popup = signInWithPopup(auth, provider);
+
+      // Garde-fou : délai maximal ou annulation par l'utilisateur
+      const garde = new Promise<never>((_, reject) => {
+        minuteur = setTimeout(() => {
+          abandonne = true;
+          reject(Object.assign(new Error('délai'), { code: 'pedaclic/google-delai' }));
+        }, GOOGLE_DELAI_MS);
+        surAnnulation = () => {
+          abandonne = true;
+          reject(Object.assign(new Error('annulé'), { code: 'pedaclic/google-annule' }));
+        };
+        signal?.addEventListener('abort', surAnnulation, { once: true });
+      });
+
+      // Si la fenêtre aboutit après abandon : on referme la session tardive.
+      popup
+        .then(() => { if (abandonne) signOut(auth).catch(() => undefined); })
+        .catch(() => undefined);
+
+      const result = await Promise.race([popup, garde]);
+
+      // Profil Firestore : ne bloque plus l'interface au-delà de PROFIL_DELAI_MS.
+      // En cas de lenteur, l'écriture reste en file et se synchronise seule ;
+      // une vraie erreur (ex. compte supprimé) est toujours remontée.
+      const ecriture = createOrUpdateUserDoc(result.user, { role: role ?? 'eleve' });
+      const lente = await Promise.race([
+        ecriture.then(() => false),
+        new Promise<boolean>((r) => setTimeout(() => r(true), PROFIL_DELAI_MS)),
+      ]);
+      if (lente) {
+        console.warn('[Auth] Profil Google en cours de synchronisation (réseau lent).');
+        ecriture.catch((e) => console.error('[Auth] Écriture du profil Google échouée :', e));
+      }
     } catch (error: any) {
-      throw new Error(getErrorMessage(error.code));
+      throw new Error(getErrorMessage(error?.code));
+    } finally {
+      if (minuteur) clearTimeout(minuteur);
+      if (surAnnulation) signal?.removeEventListener('abort', surAnnulation);
     }
   };
 

@@ -151,17 +151,22 @@ const StudentDashboard: React.FC = () => {
   const [codeLoading, setCodeLoading] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
 
-  /* ── États Travaux de ma classe (onglet Travaux) ──
+  /* ── États Travaux de ma classe ──
    *
-   * Deux sous-onglets :
-   *   - `domicile` : exercices à domicile (travail rattaché à une séance,
-   *     reconnaissable par la présence d'un `seanceId` — auto-créé par le
-   *     prof depuis le cahier de textes).
-   *   - `autres`   : travaux assignés manuellement depuis l'onglet
-   *     « Travaux » d'un groupe-classe, sans séance associée.
+   * ★ 06/12/2026 — LISTE UNIFIÉE. Tous les travaux viennent d'une source
+   * unique (`travaux_a_faire`) ; le type n'est qu'un FILTRE :
+   *   - `tous`     : (défaut) tous les travaux de la classe ;
+   *   - `domicile` : exercices à domicile (rattachés à une séance → `seanceId`,
+   *                  auto-créés depuis le cahier de textes) ;
+   *   - `autres`   : travaux assignés depuis l'onglet « Travaux » de la classe.
+   * Auparavant, deux onglets séparés laissaient croire à deux sources et
+   * affichaient « Travaux 0 » à côté d'exercices pourtant présents.
+   * Même présentation que côté professeur et parent (liste unique).
    */
   const [travaux, setTravaux] = useState<Array<{ id: string; titre: string; description?: string; dateEcheance: Date; heureEcheance?: string; groupeId: string; groupeNom: string; matiere?: string; rubriqueId?: string; rubriqueNom?: string; corrige?: boolean; seanceId?: string; profNom?: string }>>([]);
-  const [travauxTab, setTravauxTab] = useState<'domicile' | 'autres'>('domicile');
+  const [travauxTab, setTravauxTab] = useState<'tous' | 'domicile' | 'autres'>('tous');
+  /** Affiche tous les travaux (sinon les 12 premiers) */
+  const [travauxTousVisibles, setTravauxTousVisibles] = useState(false);
   const [filtreTravailEcheance, setFiltreTravailEcheance] = useState<'tous' | 'aujourdhui' | 'semaine' | 'mois'>('tous');
   const [filtreTravailRubrique, setFiltreTravailRubrique] = useState<string>('tous');
   /**
@@ -519,7 +524,7 @@ const StudentDashboard: React.FC = () => {
         </p>
 
         {(() => {
-          // ── Séparation en deux listes ───────────────────────
+          // ── Une seule liste, filtrable par type ─────────────
           //   • domicile : travail rattaché à une séance (seanceId renseigné)
           //   • autres   : travail assigné manuellement (sans séance)
           const travauxDomicile = travaux.filter(t => !!t.seanceId);
@@ -528,7 +533,10 @@ const StudentDashboard: React.FC = () => {
           // Le filtre Classe est appliqué AVANT la construction des
           // listes de filtres dérivés (rubriques) pour qu'elles ne
           // mélangent pas les rubriques d'autres classes.
-          const activeBrut = travauxTab === 'domicile' ? travauxDomicile : travauxAutres;
+          const activeBrut =
+            travauxTab === 'domicile' ? travauxDomicile
+              : travauxTab === 'autres' ? travauxAutres
+              : travaux;
           const active = filtreTravailGroupe === 'tous'
             ? activeBrut
             : activeBrut.filter(t => t.groupeId === filtreTravailGroupe);
@@ -577,7 +585,9 @@ const StudentDashboard: React.FC = () => {
               {active.length === 0
                 ? (travauxTab === 'domicile'
                     ? <>Aucun exercice à domicile pour le moment. Votre professeur peut en ajouter depuis l&apos;&laquo;&nbsp;Exercice à domicile&nbsp;&raquo; d&apos;une séance du cahier de textes.</>
-                    : <>Aucun travail assigné pour le moment. Votre professeur peut en ajouter dans l&apos;onglet «&nbsp;Travaux&nbsp;» de la classe.</>)
+                    : travauxTab === 'autres'
+                      ? <>Aucun travail assigné pour le moment. Votre professeur peut en ajouter dans l&apos;onglet «&nbsp;Travaux&nbsp;» de la classe.</>
+                      : <>Aucun travail pour le moment. Les exercices à domicile et les travaux assignés par votre professeur apparaîtront ici.</>)
                 : 'Aucun travail ne correspond aux filtres.'}
             </p>
           );
@@ -587,10 +597,11 @@ const StudentDashboard: React.FC = () => {
 
           return (
             <>
-              {/* ── Onglets Exercices à domicile / Travaux ── */}
+              {/* ── ★ 06/12/2026 — Type de travail : simple FILTRE d'une liste
+                  unique (Tous par défaut), avec le nombre de travaux par type ── */}
               <div
-                role="tablist"
-                aria-label="Catégories de travaux"
+                role="radiogroup"
+                aria-label="Type de travail"
                 style={{
                   display: 'flex',
                   gap: '0.25rem',
@@ -599,64 +610,45 @@ const StudentDashboard: React.FC = () => {
                   flexWrap: 'wrap',
                 }}
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={travauxTab === 'domicile'}
-                  onClick={() => setTravauxTab('domicile')}
-                  style={{
-                    padding: '0.5rem 0.9rem',
-                    background: 'transparent',
-                    border: 'none',
-                    borderBottom: travauxTab === 'domicile' ? '2px solid #2563eb' : '2px solid transparent',
-                    color: travauxTab === 'domicile' ? '#2563eb' : '#6b7280',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
-                  🏠 Exercices à domicile
-                  <span style={{
-                    fontSize: '0.72rem',
-                    background: travauxTab === 'domicile' ? '#eff6ff' : '#f1f5f9',
-                    color: travauxTab === 'domicile' ? '#2563eb' : '#475569',
-                    padding: '1px 8px',
-                    borderRadius: 9999,
-                    fontWeight: 700,
-                  }}>{travauxDomicile.length}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={travauxTab === 'autres'}
-                  onClick={() => setTravauxTab('autres')}
-                  style={{
-                    padding: '0.5rem 0.9rem',
-                    background: 'transparent',
-                    border: 'none',
-                    borderBottom: travauxTab === 'autres' ? '2px solid #2563eb' : '2px solid transparent',
-                    color: travauxTab === 'autres' ? '#2563eb' : '#6b7280',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                  }}
-                >
-                  📋 Travaux
-                  <span style={{
-                    fontSize: '0.72rem',
-                    background: travauxTab === 'autres' ? '#eff6ff' : '#f1f5f9',
-                    color: travauxTab === 'autres' ? '#2563eb' : '#475569',
-                    padding: '1px 8px',
-                    borderRadius: 9999,
-                    fontWeight: 700,
-                  }}>{travauxAutres.length}</span>
-                </button>
+                {([
+                  { id: 'tous', libelle: '📚 Tous', nb: travaux.length },
+                  { id: 'domicile', libelle: '🏠 Exercices à domicile', nb: travauxDomicile.length },
+                  { id: 'autres', libelle: '📋 Travaux assignés', nb: travauxAutres.length },
+                ] as const).map((o) => {
+                  const actif = travauxTab === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={actif}
+                      onClick={() => { setTravauxTab(o.id); setTravauxTousVisibles(false); }}
+                      style={{
+                        padding: '0.5rem 0.9rem',
+                        background: 'transparent',
+                        border: 'none',
+                        borderBottom: actif ? '2px solid #2563eb' : '2px solid transparent',
+                        color: actif ? '#2563eb' : '#6b7280',
+                        fontWeight: 600,
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                      }}
+                    >
+                      {o.libelle}
+                      <span style={{
+                        fontSize: '0.72rem',
+                        background: actif ? '#eff6ff' : '#f1f5f9',
+                        color: actif ? '#2563eb' : '#475569',
+                        padding: '1px 8px',
+                        borderRadius: 9999,
+                        fontWeight: 700,
+                      }}>{o.nb}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Phase 31 — Filtres travaux côté élève.
@@ -716,8 +708,12 @@ const StudentDashboard: React.FC = () => {
 
               {travauxFiltres.length === 0 ? renderEmpty() : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
-                  {travauxFiltres.slice(0, 12).map((t) => {
+                  {(travauxTousVisibles ? travauxFiltres : travauxFiltres.slice(0, 12)).map((t) => {
                     const echuNonCorrige = !t.corrige && t.dateEcheance.getTime() < nowTime;
+                    // Icône selon le type RÉEL du travail (liste mixte) ; pas de
+                    // doublon si le titre commence déjà par l'icône (« 🏠 Exercice… »).
+                    const icone = t.seanceId ? '🏠' : '📋';
+                    const titreAffiche = t.titre.trim().startsWith(icone) ? t.titre : `${icone} ${t.titre}`;
                     return (
                       <div
                         key={t.id}
@@ -733,7 +729,7 @@ const StudentDashboard: React.FC = () => {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: '0.95rem', ...(t.corrige ? { textDecoration: 'line-through', color: '#6b7280' } : {}) }}>
-                            {travauxTab === 'domicile' ? '🏠' : '📋'} {t.titre}
+                            {titreAffiche}
                           </strong>
                           {t.rubriqueNom && (
                             <span style={{
@@ -771,6 +767,15 @@ const StudentDashboard: React.FC = () => {
                       </div>
                     );
                   })}
+                  {travauxFiltres.length > 12 && (
+                    <button
+                      type="button"
+                      onClick={() => setTravauxTousVisibles((v) => !v)}
+                      style={{ alignSelf: 'flex-start', fontSize: '0.8rem', padding: '4px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: '#f8fafc', cursor: 'pointer', color: '#2563eb', fontWeight: 600 }}
+                    >
+                      {travauxTousVisibles ? 'Afficher moins' : `Afficher tout (${travauxFiltres.length})`}
+                    </button>
+                  )}
                 </div>
               )}
             </>
