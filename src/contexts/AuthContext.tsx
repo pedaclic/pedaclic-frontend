@@ -447,6 +447,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
    */
   const logout = async (): Promise<void> => {
     try {
+      // ★ 06/12/2026 — Notifications push : cet appareil ne doit plus recevoir
+      // celles de ce compte (silencieux, ne bloque jamais la déconnexion).
+      await import('../services/pushService')
+        .then((m) => m.detacherAppareil())
+        .catch(() => undefined);
       await signOut(auth);
       setCurrentUser(null);
     } catch (error: any) {

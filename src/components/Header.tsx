@@ -88,6 +88,15 @@ function isNavGroup(entry: NavEntry): entry is NavGroup {
 const Header: React.FC = () => {
   // ===== HOOKS =====
   const { currentUser, logout, loading } = useAuth();
+
+  /* ★ 06/12/2026 — Notifications push : si l'utilisateur les a déjà activées
+     sur cet appareil, rafraîchit silencieusement le jeton (aucune demande). */
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    import('../services/pushService')
+      .then((m) => m.synchroniserPush(currentUser.uid))
+      .catch(() => undefined);
+  }, [currentUser?.uid]);
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();

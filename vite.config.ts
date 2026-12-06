@@ -29,6 +29,11 @@ export default defineConfig({
       workbox: {
         mode: 'development',
 
+        // ★ 06/12/2026 — Notifications push : affichage + clic (public/push-sw.js).
+        // N'ajoute que des écouteurs « push » et « notificationclick » ;
+        // le cache et le mode hors-ligne restent inchangés.
+        importScripts: ['push-sw.js'],
+
         // Limite de taille des fichiers précachés (défaut Workbox : 2 MiB)
         // Augmentée à 3 MiB pour couvrir le bundle principal de PedaClic
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

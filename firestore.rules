@@ -758,6 +758,29 @@ service cloud.firestore {
     }
 
     // ══════════════════════════════════════════════════════════
+    // ★ 06/12/2026 — NOTIFICATIONS PUSH : un document par APPAREIL
+    //   push_tokens/{SHA-256 du jeton FCM} = { userId, token, plateforme,
+    //   createdAt, updatedAt }.
+    //   • Lecture / suppression : uniquement par son propriétaire.
+    //   • Création / mise à jour : uniquement pour SOI-MÊME (userId = uid),
+    //     champs limités, identifiant = empreinte de 64 caractères.
+    //     Un appareil partagé passe au dernier compte connecté (il faut
+    //     détenir le jeton, secret propre à l'appareil).
+    //   • L'envoi se fait côté serveur (SDK Admin) : aucun client ne peut
+    //     lister les appareils des autres.
+    // ══════════════════════════════════════════════════════════
+    match /push_tokens/{tokenId} {
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn()
+                            && tokenId.size() == 64
+                            && request.resource.data.userId == request.auth.uid
+                            && request.resource.data.keys().hasOnly(['userId', 'token', 'plateforme', 'createdAt', 'updatedAt'])
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() > 20
+                            && request.resource.data.token.size() < 4096;
+    }
+
+    // ══════════════════════════════════════════════════════════
     // CORRECTIF 1 — notifications (PRIORITÉ MAXIMALE)
     //
     // AVANT (problème) :

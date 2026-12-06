@@ -16,6 +16,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
+import ActivationPush from '../components/shared/ActivationPush'; // ★ 06/12/2026 — push
 import {
   getNotificationsUser,
   marquerCommeLue,
@@ -266,6 +267,9 @@ const NotificationsPage: React.FC = () => {
           </button>
         )}
       </div>
+
+      {/* ★ 06/12/2026 — Notifications push sur cet appareil */}
+      <ActivationPush />
 
       {/* ── Filtres ── */}
       <div className="notif-page__filters">
