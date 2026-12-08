@@ -34,6 +34,26 @@ interface LocationState {
 }
 
 /**
+ * SÉCURITÉ (déc. 2026) — protection contre les redirections ouvertes.
+ * Le paramètre ?redirect= est modifiable par n'importe qui : un lien piégé
+ * comme /login?redirect=/\site-malveillant.com renverrait l'élève, une fois
+ * connecté, vers un faux PedaClic (faille React Router GHSA-wrjc-x8rr-h8h6).
+ * On n'accepte donc qu'un chemin INTERNE :
+ *   - commence par un seul « / » (pas « // » ni « /\ », lus comme un autre domaine) ;
+ *   - aucun caractère de contrôle (tabulation, retour à la ligne…) ni « \ ».
+ * Sinon → retour à l'accueil.
+ */
+const cheminInterneSur = (cible: unknown): string => {
+  if (typeof cible !== 'string') return '/';
+  const sur =
+    cible.startsWith('/') &&
+    !cible.startsWith('//') &&
+    !cible.includes('\\') &&
+    !/[\u0000-\u001F\u007F]/.test(cible);
+  return sur ? cible : '/';
+};
+
+/**
  * Composant LoginPage
  */
 const LoginPage: React.FC = () => {
@@ -44,7 +64,7 @@ const LoginPage: React.FC = () => {
   
   // Récupérer l'URL de redirection (état ou paramètre ?redirect=)
   const redirectParam = new URLSearchParams(location.search).get('redirect');
-  const from = (location.state as LocationState)?.from || redirectParam || '/';
+  const from = cheminInterneSur((location.state as LocationState)?.from || redirectParam);
   // Phase 56 — arrivée depuis une page réservée à un autre type de compte
   const motifRole = (location.state as LocationState)?.motif === 'role';
 
