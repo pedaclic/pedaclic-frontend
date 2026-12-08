@@ -28,10 +28,10 @@ import {
 import {
   ref,
   uploadBytes,
-  getDownloadURL,
   deleteObject
 } from 'firebase/storage';
 import { db, storage } from '../firebase';
+import { urlSansJeton } from '../utils/fichierProtege';
 import type { Resource, ResourceFormData, TypeRessource } from '../types';
 
 // ==================== CONSTANTES ====================
@@ -319,10 +319,10 @@ export const ResourceService = {
       // Upload du fichier
       await uploadBytes(storageRef, file);
 
-      // Récupération de l'URL de téléchargement
-      const downloadURL = await getDownloadURL(storageRef);
-
-      return downloadURL;
+      // SÉCURITÉ (déc. 2026) : on n'utilise plus getDownloadURL (URL à jeton
+      // public qui contourne storage.rules). L'URL enregistrée est « nue » ;
+      // le fichier est lu via le SDK authentifié (utils/fichierProtege.ts).
+      return urlSansJeton(storageRef);
     } catch (error) {
       console.error('Erreur lors de l\'upload du fichier:', error);
       throw new Error('Impossible d\'uploader le fichier');

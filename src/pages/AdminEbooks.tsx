@@ -22,6 +22,7 @@ import {
   toggleEbookDownload,
   calculateEbookStats,
   formatFileSize,
+  genererApercusManquants,
   MATIERES_DISPONIBLES_FALLBACK
 } from '../services/ebookService';
 import { useDisciplinesOptions } from '../hooks/useDisciplinesOptions';
@@ -44,6 +45,8 @@ export const AdminEbooks: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Rattrapage des aperçus (déc. 2026) : texte d'avancement, null = inactif
+  const [apercusEnCours, setApercusEnCours] = useState<string | null>(null);
 
   // --- Stats dérivées : recalculées automatiquement à chaque changement de la liste ---
   // (vues/téléchargements/actifs reste donc toujours synchrone avec Firestore)
@@ -152,6 +155,42 @@ export const AdminEbooks: React.FC = () => {
    *      liste est identique à l'écran.
    *   3. Trace console détaillée pour le debug en cas d'erreur silencieuse.
    */
+  /**
+   * RATTRAPAGE DES APERÇUS (déc. 2026)
+   * Depuis que storage.rules réserve le PDF complet au Premium, les élèves
+   * gratuits ne voient que `aperçuURL`. Ce bouton génère l'aperçu de tous
+   * les ebooks PDF qui n'en ont pas encore (à lancer une fois après le
+   * déploiement ; sans effet ensuite, l'aperçu étant créé à l'upload).
+   */
+  const handleGenererApercus = async () => {
+    if (apercusEnCours) return;
+    if (!window.confirm(
+      "Générer l'aperçu gratuit de tous les ebooks PDF qui n'en ont pas ?\n" +
+      "Gardez cet onglet ouvert pendant l'opération (quelques secondes par ebook)."
+    )) return;
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      setApercusEnCours('Préparation…');
+      const bilan = await genererApercusManquants((i, total, titre) =>
+        setApercusEnCours(`${i}/${total} — ${titre}`)
+      );
+      setEbooks(await getAllEbooksAdmin(true));
+      if (bilan.traites === 0) {
+        setSuccessMessage('✅ Tous les ebooks PDF ont déjà un aperçu.');
+      } else {
+        setSuccessMessage(`✅ Aperçus générés : ${bilan.generes}/${bilan.traites}.`);
+      }
+      if (bilan.echecs.length > 0) {
+        setError(`Aperçu impossible pour : ${bilan.echecs.map(e => e.titre).join(', ')} (détails en console).`);
+      }
+    } catch (err: any) {
+      setError(`Génération des aperçus interrompue : ${err?.message || err}`);
+    } finally {
+      setApercusEnCours(null);
+    }
+  };
+
   const handleRefresh = async () => {
     // Garde-fou : éviter les double-clics rapides
     if (refreshing) return;
@@ -462,6 +501,15 @@ export const AdminEbooks: React.FC = () => {
             title="Forcer la récupération des dernières statistiques depuis le serveur"
           >
             {refreshing ? '⏳ Actualisation…' : '🔄 Actualiser'}
+          </button>
+          {/* <!-- Rattrapage des aperçus gratuits (ebooks PDF sans aperçu) --> */}
+          <button
+            className="btn-refresh-ebooks"
+            onClick={handleGenererApercus}
+            disabled={!!apercusEnCours}
+            title="Créer l'aperçu gratuit (premières pages) des ebooks PDF qui n'en ont pas"
+          >
+            {apercusEnCours ? `⏳ Aperçus ${apercusEnCours}` : '🖼️ Générer les aperçus manquants'}
           </button>
           <button
             className="btn-add-ebook"

@@ -7,7 +7,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Ebook, CATEGORIE_LABELS, CATEGORIE_ICONS } from '../types/ebook.types';
 import { incrementVues, incrementTelechargements, formatFileSize } from '../services/ebookService';
-import { EbookPdfPreview } from '../components/eleve/EbookPdfPreview';
 // Visualiseur PDF dédié (rendu canvas, défilement horizontal).
 // Remplace l'iframe PDF natif pour empêcher le bouton de téléchargement
 // intégré au navigateur de contourner la règle d'admin (canDownload === false).
@@ -16,6 +15,9 @@ import { EbookPdfReader } from '../components/eleve/EbookPdfReader';
 // Garantit que le rendu côté compilation (preview) et côté lecture en
 // bibliothèque est strictement identique.
 import { markdownToHtml } from '../utils/markdownToHtml';
+// Chargement authentifié des fichiers Storage (les URL à jeton ne sont plus
+// utilisées : elles contournaient storage.rules — cf. utils/fichierProtege.ts).
+import { useFichierProtege, telechargerFichierProtege } from '../utils/fichierProtege';
 import '../styles/EbookViewer.css';
 
 // --- Interface des props ---
@@ -78,16 +80,20 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
    *    - Non-Premium → écran de blocage Premium (pas d'aperçu HTML partiel
    *                    fiable : on ne peut pas tronquer du HTML arbitraire)
    *
-   *  Format PDF (historique, comportement inchangé)
-   *    - Premium                                   → iframe sur le PDF complet
-   *    - Non-Premium + aperçuURL fourni            → iframe sur le PDF aperçu
-   *    - Non-Premium sans aperçuURL + fichierURL  → rendu canvas limité à pagesApercu
-   *    - Aucun fichier disponible                  → écran de blocage Premium
+   *  Format PDF
+   *    - Premium                         → lecteur canvas sur le PDF complet
+   *    - Non-Premium + aperçuURL fourni  → lecteur canvas sur le PDF d'aperçu
+   *    - Non-Premium sans aperçuURL      → écran de blocage Premium
+   *
+   *  SÉCURITÉ (déc. 2026) : l'ancien « rendu canvas limité » chargeait le PDF
+   *  COMPLET chez l'élève gratuit et masquait simplement les pages suivantes
+   *  (contournable). storage.rules refuse désormais le PDF complet aux
+   *  non-Premium : l'aperçu passe obligatoirement par `aperçuURL`
+   *  (généré automatiquement à l'upload, cf. ebookService).
    */
   type ViewStrategy =
     | { kind: 'iframe'; url: string }
     | { kind: 'html-iframe'; url: string }
-    | { kind: 'limited-render'; url: string; maxPages: number }
     | { kind: 'compiled-render' }        // Nouvel ebook compilé (rendu Markdown→HTML)
     | { kind: 'blocked' };
 
@@ -132,17 +138,19 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
     if (ebook.aperçuURL) {
       return { kind: 'iframe', url: ebook.aperçuURL };
     }
-    if (ebook.fichierURL && ebook.pagesApercu > 0) {
-      return {
-        kind: 'limited-render',
-        url: ebook.fichierURL,
-        maxPages: ebook.pagesApercu
-      };
-    }
     return { kind: 'blocked' };
   };
 
   const strategy = getViewStrategy();
+
+  // ==================== CHARGEMENT AUTHENTIFIÉ DU HTML ====================
+  // Le document HTML est récupéré via le SDK (getBlob → règles Storage
+  // appliquées) puis affiché depuis une URL locale `blob:`. On ne le charge
+  // qu'en mode lecture, pour ne pas télécharger inutilement le fichier.
+  const html = useFichierProtege(
+    strategy.kind === 'html-iframe' && viewMode === 'read' ? strategy.url : null,
+    'text/html'
+  );
 
   // ==================== RENDU MARKDOWN (format compiled) ====================
   // Mémoïsé pour éviter de re-parser le Markdown à chaque rendu (les ebooks
@@ -179,9 +187,16 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
       onGoPremium();
       return;
     }
-    await incrementTelechargements(ebook.id);
-    // Le téléchargement se fait via le lien direct
-    window.open(ebook.fichierURL, '_blank');
+    // Téléchargement authentifié : storage.rules vérifie le statut Premium.
+    // On n'ouvre plus l'URL brute (elle ne fonctionne plus sans jeton).
+    try {
+      const extension = ebookFormat === 'html' ? 'html' : 'pdf';
+      await telechargerFichierProtege(ebook.fichierURL, `${ebook.titre}.${extension}`);
+      await incrementTelechargements(ebook.id);
+    } catch (err) {
+      console.error('[EbookViewer] Téléchargement refusé ou impossible :', err);
+      alert("Le téléchargement a échoué. Vérifiez votre abonnement ou votre connexion.");
+    }
   };
 
   /**
@@ -439,29 +454,43 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
                 consultative — réduit la surface d'attaque).
                 Pour un HTML libre au téléchargement, on conserve la
                 permissivité historique. */}
+          {/* SÉCURITÉ (déc. 2026) : le HTML est désormais servi depuis une URL
+                locale `blob:` (chargée via le SDK authentifié). Une URL blob a
+                l'ORIGINE de PedaClic : avec `allow-same-origin`, les scripts du
+                document pourraient lire la session Firebase de l'élève. On
+                retire donc `allow-same-origin` (origine opaque). Les polices
+                Google et les scripts internes fonctionnent toujours ; seul
+                l'accès à localStorage/cookies depuis la fiche est perdu. */}
           {strategy.kind === 'html-iframe' && (
             <>
-              {loading && (
+              {(html.chargement || (loading && html.urlLocale)) && (
                 <div className="viewer-loading">
                   <div className="loading-spinner"></div>
                   <p>Chargement du document HTML...</p>
                 </div>
               )}
-              <iframe
-                src={strategy.url}
-                className="pdf-iframe html-iframe"
-                title={ebook.titre}
-                onLoad={handleIframeLoad}
-                style={{ display: loading ? 'none' : 'block' }}
-                sandbox={
-                  canDownload
-                    ? 'allow-scripts allow-same-origin allow-popups allow-forms'
-                    /* DL bloqué → on retire allow-popups + allow-forms pour
-                       empêcher la « fuite » via window.open / form submit */
-                    : 'allow-scripts allow-same-origin'
-                }
-                referrerPolicy="no-referrer"
-              />
+              {html.erreur && (
+                <div className="viewer-loading" role="alert">
+                  <p>⚠️ {html.erreur}</p>
+                </div>
+              )}
+              {html.urlLocale && (
+                <iframe
+                  src={html.urlLocale}
+                  className="pdf-iframe html-iframe"
+                  title={ebook.titre}
+                  onLoad={handleIframeLoad}
+                  style={{ display: loading ? 'none' : 'block' }}
+                  sandbox={
+                    canDownload
+                      ? 'allow-scripts allow-popups allow-forms'
+                      /* DL bloqué → on retire allow-popups + allow-forms pour
+                         empêcher la « fuite » via window.open / form submit */
+                      : 'allow-scripts'
+                  }
+                  referrerPolicy="no-referrer"
+                />
+              )}
             </>
           )}
 
@@ -508,33 +537,6 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
                   </div>
                 </div>
               )}
-            </>
-          )}
-
-          {/* --- Stratégie 2 : rendu canvas limité (non-Premium, aucun aperçu PDF dédié) --- */}
-          {strategy.kind === 'limited-render' && (
-            <>
-              <EbookPdfPreview
-                pdfUrl={strategy.url}
-                maxPages={strategy.maxPages}
-                totalPages={ebook.nombrePages}
-              />
-              <div className="viewer-premium-overlay">
-                <div className="overlay-content">
-                  <div className="overlay-lock">🔒</div>
-                  <h3>Aperçu gratuit — {strategy.maxPages} premières pages</h3>
-                  <p>
-                    Pour lire l'intégralité de ce document ({ebook.nombrePages} pages)
-                    et le télécharger, passez à PedaClic Premium.
-                  </p>
-                  <button onClick={onGoPremium} className="btn-overlay-premium">
-                    Passer Premium — 2 000 FCFA/mois
-                  </button>
-                  <button onClick={onBack} className="btn-overlay-back">
-                    Retour à la bibliothèque
-                  </button>
-                </div>
-              </div>
             </>
           )}
 

@@ -29,6 +29,10 @@
  */
 
 import React, { useState, useEffect } from 'react';
+// Fichiers joints : chargement authentifié (déc. 2026)
+import { MediaFichierProtege } from '../components/MediaFichierProtege';
+import { ouvrirFichierProtege } from '../utils/fichierProtege';
+import { telechargerFichier as telechargerFichierPartage } from '../utils/fichierRessource';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Resource, Discipline, TypeRessource } from '../types';
 import { ResourceService } from '../services/ResourceService';
@@ -140,22 +144,9 @@ const toEmbedUrl = (url: string): string | null => {
  * (CORS, réseau), on ouvre simplement le fichier dans un nouvel onglet.
  */
 export const telechargerFichier = async (url: string, nom?: string): Promise<void> => {
-  try {
-    const reponse = await fetch(url);
-    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-    const blob = await reponse.blob();
-    const lienLocal = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = lienLocal;
-    a.download = nom || 'fichier';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(lienLocal), 1000);
-  } catch (err) {
-    console.warn('Téléchargement direct impossible, ouverture du fichier :', err);
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
+  // SÉCURITÉ (déc. 2026) : délègue au téléchargement authentifié partagé
+  // (getBlob → storage.rules appliquées). Voir utils/fichierRessource.ts.
+  await telechargerFichierPartage(url, nom);
 };
 
 // ==================== COMPOSANT ====================
@@ -586,46 +577,26 @@ const ResourceView: React.FC = () => {
                   const fichierURL = resource.fichierURL;
                   const fileType = getFileType(fichierURL, resource.fichierNom);
 
-                  switch (fileType) {
-                    case 'video':
-                      return (
-                        <div className="media-video">
-                          {/* [FIX] src direct : le navigateur détecte le format */}
-                          <video
-                            controls
-                            className="video-player"
-                            src={fichierURL}
-                          >
-                            Votre navigateur ne supporte pas la lecture vidéo.
-                          </video>
-                        </div>
-                      );
-
-                    case 'pdf':
-                      return (
-                        <div className="media-pdf">
-                          <iframe
-                            src={fichierURL}
-                            className="pdf-viewer"
-                            title={resource.titre}
-                          />
-                        </div>
-                      );
-
-                    case 'image':
-                      return (
-                        <div className="media-image">
-                          <img
-                            src={fichierURL}
-                            alt={resource.titre}
-                            className="image-viewer"
-                          />
-                        </div>
-                      );
-
-                    default:
-                      return null; // le bouton de téléchargement ci-dessous suffit
-                  }
+                  // SÉCURITÉ (déc. 2026) : le fichier est chargé via le SDK
+                  // authentifié puis affiché depuis une URL locale blob:
+                  // (plus d'URL publique à jeton dans src=…).
+                  const classes: Record<string, [string, string]> = {
+                    video: ['media-video', 'video-player'],
+                    pdf:   ['media-pdf', 'pdf-viewer'],
+                    image: ['media-image', 'image-viewer'],
+                  };
+                  if (fileType === 'other') return null; // le bouton Télécharger suffit
+                  const [wrapper, element] = classes[fileType];
+                  return (
+                    <div className={wrapper}>
+                      <MediaFichierProtege
+                        url={fichierURL}
+                        kind={fileType}
+                        titre={resource.titre}
+                        className={element}
+                      />
+                    </div>
+                  );
                 })()}
 
                 {/* [FIX] Barre d'actions du fichier joint — toujours visible */}
@@ -633,14 +604,18 @@ const ResourceView: React.FC = () => {
                   <span className="file-actions__name">
                     📎 {resource.fichierNom || 'Fichier joint'}
                   </span>
-                  <a
-                    href={resource.fichierURL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  {/* Ouverture authentifiée dans un nouvel onglet (URL blob:) */}
+                  <button
+                    type="button"
                     className="btn btn--secondary"
+                    onClick={() =>
+                      ouvrirFichierProtege(resource.fichierURL!).catch(() =>
+                        alert("Impossible d'ouvrir le fichier : accès refusé ou connexion indisponible.")
+                      )
+                    }
                   >
                     ↗ Ouvrir
-                  </a>
+                  </button>
                   <button
                     type="button"
                     className="btn btn--primary"

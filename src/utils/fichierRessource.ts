@@ -13,6 +13,8 @@
  * ============================================================================
  */
 
+import { telechargerFichierProtege } from './fichierProtege';
+
 /** Catégorie d'affichage d'un fichier joint */
 export type TypeFichier = 'pdf' | 'video' | 'image' | 'other';
 
@@ -41,27 +43,17 @@ export const toEmbedUrl = (url: string): string | null => {
 };
 
 /**
- * Télécharge un fichier distant sous son nom d'origine.
- * L'attribut HTML `download` est ignoré pour une URL d'un autre domaine
- * (Firebase Storage) : on récupère donc le fichier en Blob (le bucket
- * autorise GET depuis pedaclic.sn — voir cors.json). En cas d'échec
- * (CORS, réseau), on ouvre le fichier dans un nouvel onglet.
+ * Télécharge un fichier joint sous son nom d'origine.
+ * SÉCURITÉ (déc. 2026) : le fichier est récupéré via le SDK Firebase
+ * authentifié (getBlob) — les URL à jeton public ne sont plus utilisées,
+ * elles contournaient storage.rules. Voir utils/fichierProtege.ts.
+ * En cas d'échec (accès refusé, réseau), l'erreur est signalée à l'élève.
  */
 export const telechargerFichier = async (url: string, nom?: string): Promise<void> => {
   try {
-    const reponse = await fetch(url);
-    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-    const blob = await reponse.blob();
-    const lienLocal = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = lienLocal;
-    a.download = nom || 'fichier';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(lienLocal), 1000);
+    await telechargerFichierProtege(url, nom);
   } catch (err) {
-    console.warn('Téléchargement direct impossible, ouverture du fichier :', err);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    console.warn('Téléchargement impossible :', err);
+    alert("Le téléchargement a échoué : accès refusé ou connexion indisponible.");
   }
 };

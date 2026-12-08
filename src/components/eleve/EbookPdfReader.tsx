@@ -29,6 +29,8 @@
 // ======================================================================================
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+// Chargement authentifié des fichiers Storage (respecte storage.rules)
+import { chargerOctetsProtege } from '../../utils/fichierProtege';
 import {
   ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Download,
   Book, BookOpen
@@ -142,7 +144,13 @@ export const EbookPdfReader: React.FC<EbookPdfReaderProps> = ({
         const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
         pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
 
-        const loadingTask = pdfjs.getDocument({ url: pdfUrl, withCredentials: false });
+        // SÉCURITÉ (déc. 2026) : on ne laisse plus pdf.js télécharger l'URL
+        // lui-même (cela exigeait une URL publique à jeton). Les octets sont
+        // récupérés via le SDK Firebase (getBlob), authentifié : les règles
+        // storage.rules s'appliquent (Premium, connexion…).
+        const octets = await chargerOctetsProtege(pdfUrl);
+        if (cancelled) return;
+        const loadingTask = pdfjs.getDocument({ data: octets });
         pdfDoc = await loadingTask.promise;
         if (cancelled) return;
 
@@ -208,7 +216,12 @@ export const EbookPdfReader: React.FC<EbookPdfReaderProps> = ({
       } catch (err: any) {
         console.error('[EbookPdfReader] Erreur rendu PDF :', err);
         if (!cancelled) {
-          setError("Impossible d'afficher ce document.");
+          // Accès refusé par storage.rules (abonnement expiré, non connecté…)
+          setError(
+            err?.code === 'storage/unauthorized'
+              ? "Accès refusé : ce document est réservé aux abonnés Premium."
+              : "Impossible d'afficher ce document."
+          );
           setLoading(false);
         }
       }

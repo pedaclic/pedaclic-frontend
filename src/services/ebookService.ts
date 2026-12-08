@@ -31,6 +31,11 @@ import {
   deleteObject
 } from 'firebase/storage';
 import { db, storage } from '../firebase';
+// SÉCURITÉ (déc. 2026) — voir utils/fichierProtege.ts :
+//  - urlSansJeton : URL enregistrée sans jeton public (storage.rules appliquées)
+//  - chargerBlobProtege : lecture authentifiée (admin) pour générer les aperçus
+import { urlSansJeton, chargerBlobProtege } from '../utils/fichierProtege';
+import { genererApercuPdf } from '../utils/genererApercuPdf';
 import {
   Ebook,
   EbookFormData,
@@ -61,6 +66,77 @@ function classesNormaliseesPourNiveau(niveau: string): Set<string> {
 
 // --- Référence à la collection Firestore ---
 const EBOOKS_COLLECTION = 'ebooks';
+
+// ==================== APERÇUS (déc. 2026) ====================
+
+/**
+ * Génère le PDF d'aperçu (N premières pages) et le téléverse dans
+ * `ebooks/previews/` (dossier en lecture publique : c'est voulu, l'aperçu
+ * est la vitrine gratuite). Renvoie l'URL de l'aperçu.
+ *
+ * @param source  PDF complet (File/Blob)
+ * @param nbPages Nombre de pages d'aperçu (ebook.pagesApercu)
+ */
+async function televerserApercuGenere(source: Blob, nbPages: number): Promise<string> {
+  const apercu = await genererApercuPdf(source, nbPages);
+  const previewRef = ref(storage, `ebooks/previews/${Date.now()}_apercu_auto.pdf`);
+  await uploadBytes(previewRef, apercu, { contentType: 'application/pdf' });
+  return getDownloadURL(previewRef);
+}
+
+/** Résultat de `genererApercusManquants` (affiché à l'admin). */
+export interface BilanApercus {
+  traites: number;
+  generes: number;
+  echecs: { id: string; titre: string; erreur: string }[];
+}
+
+/**
+ * RATTRAPAGE — à lancer une fois par l'admin après le déploiement des
+ * nouvelles règles Storage. Pour chaque ebook PDF qui n'a pas d'aperçu
+ * (`aperçuURL` vide) mais prévoit des pages gratuites (`pagesApercu > 0`),
+ * on télécharge le PDF complet (autorisé : l'admin passe les règles),
+ * on génère l'aperçu et on met à jour le document Firestore.
+ *
+ * Sans ce rattrapage, les élèves gratuits verraient l'écran « Réservé
+ * Premium » au lieu de l'aperçu sur les ebooks historiques.
+ *
+ * @param onProgress Callback (index, total, titre) pour afficher l'avancement
+ */
+export async function genererApercusManquants(
+  onProgress?: (index: number, total: number, titre: string) => void
+): Promise<BilanApercus> {
+  const tous = await getAllEbooksAdmin(true);
+  const cibles = tous.filter(
+    (e) =>
+      (e.format || 'pdf') === 'pdf' &&
+      !!e.fichierURL &&
+      !e.aperçuURL &&
+      (e.pagesApercu || 0) > 0
+  );
+
+  const bilan: BilanApercus = { traites: cibles.length, generes: 0, echecs: [] };
+
+  // Traitement SÉQUENTIEL : chaque PDF est rendu en mémoire, en parallèle
+  // le navigateur de l'admin saturerait vite (gros PDF scannés).
+  for (let i = 0; i < cibles.length; i++) {
+    const ebook = cibles[i];
+    onProgress?.(i + 1, cibles.length, ebook.titre);
+    try {
+      const complet = await chargerBlobProtege(ebook.fichierURL);
+      const aperçuURL = await televerserApercuGenere(complet, ebook.pagesApercu);
+      await updateDoc(doc(db, EBOOKS_COLLECTION, ebook.id), {
+        aperçuURL,
+        updatedAt: serverTimestamp(),
+      });
+      bilan.generes++;
+    } catch (err: any) {
+      console.error(`❌ Aperçu impossible pour « ${ebook.titre} » :`, err);
+      bilan.echecs.push({ id: ebook.id, titre: ebook.titre, erreur: err?.message || String(err) });
+    }
+  }
+  return bilan;
+}
 
 // ==================== LECTURE ====================
 
@@ -370,7 +446,8 @@ export async function addEbook(
       // Stocké dans un sous-dossier dédié → règles Storage faciles à scoper.
       const htmlRef = ref(storage, `ebooks/html/${Date.now()}_${built.fileName}`);
       await uploadBytes(htmlRef, built.blob, { contentType: 'text/html; charset=utf-8' });
-      fichierURL = await getDownloadURL(htmlRef);
+      // URL SANS jeton : le fichier n'est lisible que via le SDK authentifié.
+      fichierURL = urlSansJeton(htmlRef);
       tailleFichier = built.blob.size;
     } else {
       // -- Format PDF : flux historique inchangé --
@@ -379,7 +456,8 @@ export async function addEbook(
       }
       const pdfRef = ref(storage, `ebooks/pdf/${Date.now()}_${sanitizeStorageFileName(pdfFile.name)}`);
       await uploadBytes(pdfRef, pdfFile);
-      fichierURL = await getDownloadURL(pdfRef);
+      // URL SANS jeton : le fichier n'est lisible que via le SDK authentifié.
+      fichierURL = urlSansJeton(pdfRef);
       tailleFichier = pdfFile.size;
     }
 
@@ -397,6 +475,16 @@ export async function addEbook(
       const previewRef = ref(storage, `ebooks/previews/${Date.now()}_${sanitizeStorageFileName(previewFile.name)}`);
       await uploadBytes(previewRef, previewFile);
       aperçuURL = await getDownloadURL(previewRef);
+    } else if (format === 'pdf' && pdfFile && (formData.pagesApercu || 0) > 0) {
+      // --- 3 bis. Aperçu AUTOMATIQUE (déc. 2026) ---
+      // Pas d'aperçu fourni : on le fabrique à partir des N premières pages.
+      // Indispensable depuis que le PDF complet est réservé au Premium.
+      // Un échec n'empêche pas la création de l'ebook (simple avertissement).
+      try {
+        aperçuURL = await televerserApercuGenere(pdfFile, formData.pagesApercu);
+      } catch (err) {
+        console.warn('⚠️ Génération automatique de l\'aperçu impossible :', err);
+      }
     }
 
     // --- 4. Création du document Firestore ---
@@ -471,7 +559,7 @@ export async function updateEbook(
       if (built) {
         const htmlRef = ref(storage, `ebooks/html/${Date.now()}_${built.fileName}`);
         await uploadBytes(htmlRef, built.blob, { contentType: 'text/html; charset=utf-8' });
-        updateData.fichierURL = await getDownloadURL(htmlRef);
+        updateData.fichierURL = urlSansJeton(htmlRef); // sans jeton public
         updateData.tailleFichier = built.blob.size;
       }
       // L'aperçuURL n'a pas de sens pour le HTML : on l'efface si présent
@@ -481,7 +569,7 @@ export async function updateEbook(
       // --- Remplacement du PDF si nouveau fichier (format 'pdf' explicite ou conservé) ---
       const pdfRef = ref(storage, `ebooks/pdf/${Date.now()}_${sanitizeStorageFileName(pdfFile.name)}`);
       await uploadBytes(pdfRef, pdfFile);
-      updateData.fichierURL = await getDownloadURL(pdfRef);
+      updateData.fichierURL = urlSansJeton(pdfRef); // sans jeton public
       updateData.tailleFichier = pdfFile.size;
     }
 
@@ -497,6 +585,14 @@ export async function updateEbook(
       const previewRef = ref(storage, `ebooks/previews/${Date.now()}_${sanitizeStorageFileName(previewFile.name)}`);
       await uploadBytes(previewRef, previewFile);
       updateData.aperçuURL = await getDownloadURL(previewRef);
+    } else if (pdfFile && targetFormat !== 'html' && (formData.pagesApercu || 0) > 0) {
+      // Nouveau PDF sans aperçu fourni → l'ancien aperçu ne correspond plus :
+      // on en génère un nouveau automatiquement (cf. addEbook, étape 3 bis).
+      try {
+        updateData.aperçuURL = await televerserApercuGenere(pdfFile, formData.pagesApercu!);
+      } catch (err) {
+        console.warn('⚠️ Génération automatique de l\'aperçu impossible :', err);
+      }
     }
 
     await updateDoc(doc(db, EBOOKS_COLLECTION, id), updateData);

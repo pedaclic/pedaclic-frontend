@@ -5,6 +5,8 @@
 // =========================================================================
 
 import React, { useEffect, useRef, useState } from 'react';
+// Chargement authentifié des fichiers Storage (respecte storage.rules)
+import { chargerOctetsProtege } from '../../utils/fichierProtege';
 import '../../styles/EbookPdfPreview.css';
 
 interface EbookPdfPreviewProps {
@@ -49,7 +51,13 @@ export const EbookPdfPreview: React.FC<EbookPdfPreviewProps> = ({
         const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
         pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
 
-        const loadingTask = pdfjs.getDocument({ url: pdfUrl, withCredentials: false });
+        // SÉCURITÉ (déc. 2026) : on ne laisse plus pdf.js télécharger l'URL
+        // lui-même (cela exigeait une URL publique à jeton). Les octets sont
+        // récupérés via le SDK Firebase (getBlob), authentifié : les règles
+        // storage.rules s'appliquent (Premium, connexion…).
+        const octets = await chargerOctetsProtege(pdfUrl);
+        if (cancelled) return;
+        const loadingTask = pdfjs.getDocument({ data: octets });
         pdfDoc = await loadingTask.promise;
         if (cancelled) return;
 

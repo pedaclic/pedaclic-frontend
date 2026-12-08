@@ -646,3 +646,19 @@ body {
 [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+
+/* ==================== FICHIERS PROTÉGÉS (déc. 2026) ====================
+   États affichés par <MediaFichierProtege> pendant le chargement
+   authentifié d'un fichier joint (ressources), ou si l'accès est refusé. */
+.media-protege__etat {
+  padding: 1.25rem;                 /* espace autour du message */
+  border-radius: 8px;
+  background: #f5f7fa;              /* gris clair neutre */
+  color: #4a5568;
+  text-align: center;
+  font-size: 0.95rem;
+}
+.media-protege__etat--erreur {
+  background: #fff5f5;              /* fond rouge très pâle */
+  color: #c53030;                   /* texte rouge lisible (contraste AA) */
+}

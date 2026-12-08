@@ -20,6 +20,9 @@ import { useAuth } from '../../contexts/AuthContext';
 // [FIX ressources] détection du type de fichier (URL Firebase avec ?alt=media…),
 // rendu du contenu et téléchargement — partagés avec la page élève
 import { getFileType, estHtml, toEmbedUrl, telechargerFichier } from '../../utils/fichierRessource';
+// Fichiers joints : chargement authentifié (déc. 2026)
+import { MediaFichierProtege } from '../MediaFichierProtege';
+import { ouvrirFichierProtege } from '../../utils/fichierProtege';
 
 // ==================== CONSTANTES ====================
 
@@ -1254,9 +1257,8 @@ const ResourceManager: React.FC = () => {
                 const kind = getFileType(url, previewResource.fichierNom);
                 return (
                   <div className="preview-file">
-                    {kind === 'image' && <img src={url} alt={previewResource.titre} />}
-                    {kind === 'video' && <video src={url} controls />}
-                    {kind === 'pdf' && <iframe src={url} title={previewResource.titre} />}
+                    {/* Chargement authentifié (URL blob:) — déc. 2026 */}
+                    <MediaFichierProtege url={url} kind={kind} titre={previewResource.titre} />
                     {kind === 'other' && (
                       <span className="preview-download__icon">
                         {getTypeInfo(previewResource.type).icon}
@@ -1268,14 +1270,17 @@ const ResourceManager: React.FC = () => {
                       <span className="preview-file__name">
                         📎 {previewResource.fichierNom || 'Fichier joint'}
                       </span>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
                         className="btn btn--secondary"
+                        onClick={() =>
+                          ouvrirFichierProtege(url).catch(() =>
+                            alert("Impossible d'ouvrir le fichier.")
+                          )
+                        }
                       >
                         ↗ Ouvrir
-                      </a>
+                      </button>
                       <button
                         type="button"
                         className="btn btn--primary"

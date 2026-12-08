@@ -34,6 +34,8 @@ import {
   NIVEAUX_SCOLAIRES,
   type NiveauScolaire,
 } from '../types/cahierTextes.types';
+// Téléchargement authentifié (respecte storage.rules)
+import { telechargerFichierProtege } from '../utils/fichierProtege';
 import '../styles/EbookLibrary.css';
 
 const MSG_PREMIUM_RESTRICTED = 'Ce contenu est réservé aux utilisateurs Premium.';
@@ -388,9 +390,9 @@ const EbookCard: React.FC<EbookCardProps> = ({ ebook, isPremium, onRead, viewMod
 
   // Pour le HTML, on suggère un nom de fichier .html lors du téléchargement
   // (sans cela, le navigateur conserverait le nom horodaté du Storage).
-  const downloadName = isHtml
-    ? `${ebook.titre.replace(/[^\w\-]+/g, '_').slice(0, 80) || 'ebook'}.html`
-    : undefined;
+  // (Téléchargement via blob depuis déc. 2026 : un nom est requis aussi pour le PDF.)
+  const nomBase = ebook.titre.replace(/[^\w\-]+/g, '_').slice(0, 80) || 'ebook';
+  const downloadName = `${nomBase}.${isHtml ? 'html' : 'pdf'}`;
 
   return (
     <div className={`ebook-card ${viewMode === 'list' ? 'ebook-card-list' : ''}`}>
@@ -532,21 +534,28 @@ const EbookCard: React.FC<EbookCardProps> = ({ ebook, isPremium, onRead, viewMod
             //      téléchargement), puis le navigateur suit le href.
             //      Pour le HTML, on force un nom de fichier .html via
             //      l'attribut download (cf. downloadName plus haut). -->
-            <a
-              href={ebook.fichierURL}
-              target="_blank"
-              rel="noopener noreferrer"
+            // SÉCURITÉ (déc. 2026) : plus de lien <a href={fichierURL}> —
+            // l'URL n'est plus publique. Le fichier est récupéré via le SDK
+            // authentifié (storage.rules vérifie le Premium), puis proposé
+            // au téléchargement depuis une URL locale `blob:`.
+            <button
+              type="button"
               className="btn-download is-active"
-              download={downloadName || ''}
               aria-label="Télécharger le document"
               title="Télécharger le document"
-              onClick={() => {
-                // Fire-and-forget : si l'incrément échoue, le DL passe.
-                incrementTelechargements(ebook.id);
+              onClick={async () => {
+                try {
+                  await telechargerFichierProtege(ebook.fichierURL, downloadName || undefined);
+                  // Fire-and-forget : si l'incrément échoue, le DL est déjà fait.
+                  incrementTelechargements(ebook.id);
+                } catch (err) {
+                  console.error('[EbookLibrary] Téléchargement refusé :', err);
+                  alert("Le téléchargement a échoué. Vérifiez votre abonnement ou votre connexion.");
+                }
               }}
             >
               <Download size={18} aria-hidden="true" />
-            </a>
+            </button>
           )}
           {isPremium && !canDownload && (
             // <!-- Bouton désactivé (gris) : on utilise un vrai <button
