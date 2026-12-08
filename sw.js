@@ -67,12 +67,11 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
+define(['./workbox-e60fdd04'], (function (workbox) { 'use strict';
 
   importScripts("push-sw.js");
   self.skipWaiting();
   workbox.clientsClaim();
-
   /**
    * The precacheAndRoute() method efficiently caches and responds to
    * requests for URLs in the manifest.
@@ -89,7 +88,7 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "revision": "9e820a797a6c7f5cd34a106890bd0752"
   }, {
     "url": "index.html",
-    "revision": "db513776b1636a0b8f95c12819af200f"
+    "revision": "1f974a52a748dc5028a81c9576643677"
   }, {
     "url": "404.html",
     "revision": "6a70d336d00aecab451233c19c009113"
@@ -187,16 +186,16 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "assets/xlsx-CNerDvZX.js",
     "revision": null
   }, {
-    "url": "assets/vendor-react-DLTKk1gu.js",
+    "url": "assets/vendor-react-KEtGXRQX.js",
     "revision": null
   }, {
-    "url": "assets/vendor-icons-CtBtd81y.js",
+    "url": "assets/vendor-icons-DrSV0WJf.js",
     "revision": null
   }, {
     "url": "assets/vendor-firebase-C46wSDcH.js",
     "revision": null
   }, {
-    "url": "assets/purify.es-CovBOfck.js",
+    "url": "assets/purify.es-CvZeefXj.js",
     "revision": null
   }, {
     "url": "assets/pdf.worker.min-ocdtAcA3.js",
@@ -208,25 +207,25 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
     "url": "assets/jspdf.plugin.autotable-CBbcTuFj.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-D7IKUwrr.js",
+    "url": "assets/jspdf.es.min-So92ECVs.js",
     "revision": null
   }, {
     "url": "assets/index.esm-B6cKk2QA.js",
     "revision": null
   }, {
-    "url": "assets/index.es-yO06eHtW.js",
+    "url": "assets/index.es-xgNUgSyd.js",
+    "revision": null
+  }, {
+    "url": "assets/index-D9ab3IaA.js",
     "revision": null
   }, {
     "url": "assets/index-D6ZdT8i5.css",
     "revision": null
   }, {
-    "url": "assets/index-CCW3gYYK.js",
-    "revision": null
-  }, {
     "url": "assets/html2canvas.esm-DXEQVQnt.js",
     "revision": null
   }, {
-    "url": "assets/contexteEleveService-DGxGBmD-.js",
+    "url": "assets/contexteEleveService-VAo72F3k.js",
     "revision": null
   }, {
     "url": "assets/acorn-B-ROBIMU.js",
@@ -370,4 +369,5 @@ define(['./workbox-79eeca62'], (function (workbox) { 'use strict';
   }), 'GET');
 
 }));
+//# sourceMappingURL=sw.js.map
 //# sourceMappingURL=sw.js.map
