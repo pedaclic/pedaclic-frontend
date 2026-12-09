@@ -370,26 +370,31 @@ export async function migrerMembresEtQuiz(): Promise<CompteRenduMigration61> {
       getDocs(collection(db, 'codes_invitation')),
     ]);
     const existants = new Set(codesSnap.docs.map((d) => d.id));
-    const ops: Array<(lot: ReturnType<typeof writeBatch>) => void> = [];
-    groupesSnap.docs.forEach((d) => {
+    // ÉCRITURES UNE PAR UNE (et non par lots) : la règle de codes_invitation
+    // relit la fiche de la classe (get) pour CHAQUE code, et Firestore limite
+    // à 20 lectures croisées par envoi groupé → un lot de plus de ~19 codes
+    // est refusé en entier (« Missing or insufficient permissions »).
+    for (const d of groupesSnap.docs) {
       const code = d.data().codeInvitation;
       const profId = d.data().profId;
-      if (typeof code !== 'string' || !/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) return;
-      if (typeof profId !== 'string' || !profId) return;
+      if (typeof code !== 'string' || !/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) continue;
+      if (typeof profId !== 'string' || !profId) continue;
       if (existants.has(code)) {
         cr.codesInvitationDejaPresents++;
-        return;
+        continue;
       }
       existants.add(code); // deux classes ne peuvent pas partager un code
-      ops.push((lot) =>
-        lot.set(doc(db, 'codes_invitation', code), {
+      try {
+        await setDoc(doc(db, 'codes_invitation', code), {
           groupeId: d.id,
           profId,
           dateCreation: new Date(),
-        })
-      );
-    });
-    cr.codesInvitationCrees = await executerParLots(ops, cr.erreurs, 'Codes d\'invitation');
+        });
+        cr.codesInvitationCrees++;
+      } catch (e: any) {
+        cr.erreurs.push(`Code d'invitation de la classe ${d.id} : ${e?.message || e}`);
+      }
+    }
   } catch (e: any) {
     cr.erreurs.push(`Codes d'invitation : ${e?.message || e}`);
   }
