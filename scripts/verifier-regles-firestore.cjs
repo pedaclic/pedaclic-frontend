@@ -124,6 +124,13 @@ const INVARIANTS = [
    'Audit 12/2026 (étape 3) : un élève ne lit que ses propres inscriptions'],
   ['match /parents_eleves/{peId} {', "get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.get('statut', '') == 'actif'",
    'Audit 12/2026 (étape 3) : accès parent justifié par un lien actif'],
+  // Audit sécurité 09/12/2026 — lot 2 (E1) : codes d'invitation hors de groupes_prof
+  ['match /groupes_prof/{groupeId} {', 'membreDe(groupeId) ||',
+   'Audit 12/2026 (E1) : fiche de classe (et son code) lisible par ses membres seulement'],
+  ['match /codes_invitation/{code} {', 'allow list: if isAdmin();',
+   'Audit 12/2026 (E1) : aucune liste des codes d\'invitation hors admin'],
+  ['match /inscriptions_groupe/{inscriptionId} {', 'membreDe(request.resource.data.groupeId)',
+   'Audit 12/2026 (E1) : inscription d\'un élève réservée aux membres de la classe'],
   ['match /parents_groupes/{pgId} {', "exists(/databases/$(database)/documents/membres_groupe/$(request.resource.data.groupeId + '_' + request.resource.data.eleveId))",
    'Audit 12/2026 (étape 3) : accès parent à une classe justifié par l\'appartenance de l\'enfant'],
   ['match /users/{userId} {', 'allow list: if isAdmin() || isProf();',

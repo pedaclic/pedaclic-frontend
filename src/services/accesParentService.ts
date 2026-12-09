@@ -30,8 +30,12 @@
 import {
   doc,
   getDoc,
+  getDocs,
   setDoc,
   deleteDoc,
+  collection,
+  query,
+  where,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -124,17 +128,27 @@ export async function synchroniserAccesParent(
     }
   }
 
-  // 2. Accès aux classes des enfants (feuilles de notes)
-  //    Import dynamique : évite une dépendance circulaire avec profGroupeService.
-  const { getGroupesEleve } = await import('./profGroupeService');
+  // 2. Accès aux classes des enfants (feuilles de notes, fiche de la classe)
+  //    On part des INSCRIPTIONS actives de l'enfant (lisibles par le parent
+  //    grâce à parents_eleves) : la fiche de la classe, elle, ne devient
+  //    lisible qu'APRÈS la création de parents_groupes (audit lot 2, E1).
   for (const lien of liens) {
     try {
-      const groupes = await getGroupesEleve(lien.enfantId);
-      for (const g of groupes) {
+      const inscriptions = await getDocs(
+        query(
+          collection(db, 'inscriptions_groupe'),
+          where('eleveId', '==', lien.enfantId),
+          where('statut', '==', 'actif')
+        )
+      );
+      const groupeIds = new Set(
+        inscriptions.docs.map((d) => d.data().groupeId as string).filter(Boolean)
+      );
+      for (const groupeId of groupeIds) {
         try {
-          await enregistrerAccesGroupe(parentId, g.id, lien.enfantId);
+          await enregistrerAccesGroupe(parentId, groupeId, lien.enfantId);
         } catch (e) {
-          console.warn('[accesParent] Accès classe non enregistré :', g.id, e);
+          console.warn('[accesParent] Accès classe non enregistré :', groupeId, e);
         }
       }
     } catch (e) {

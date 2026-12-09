@@ -28,7 +28,8 @@ const MigrationPhase61Card: React.FC = () => {
       'Lancer la migration Phase 61 ?\n\n' +
         '• Appartenances aux classes recalculées depuis les inscriptions actives\n' +
         '• Quiz sans classe → « groupeId: null » ; quiz classiques sans statut → « publié »\n' +
-        '• Codes parent des élèves → table de correspondance (liaison parent ↔ enfant)\n\n' +
+        '• Codes parent des élèves → table de correspondance (liaison parent ↔ enfant)\n' +
+        '• Codes d\'invitation des classes → table de correspondance (rejoindre une classe)\n\n' +
         'Opération sans danger et relançable : rien n\'est supprimé hormis les appartenances obsolètes.'
     );
     if (!ok) return;
@@ -108,6 +109,10 @@ const MigrationPhase61Card: React.FC = () => {
                 <li className="mig61-titre-liste">Codes parent</li>
                 <Ligne libelle="Correspondances créées" valeur={rapport.codesParentCrees} />
                 <Ligne libelle="Déjà présentes" valeur={rapport.codesParentDejaPresents} />
+                {/* ★ Audit sécurité 09/12/2026 (E1) */}
+                <li className="mig61-titre-liste">Codes d'invitation des classes</li>
+                <Ligne libelle="Correspondances créées" valeur={rapport.codesInvitationCrees} />
+                <Ligne libelle="Déjà présentes" valeur={rapport.codesInvitationDejaPresents} />
               </ul>
             </div>
 

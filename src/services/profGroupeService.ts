@@ -34,6 +34,14 @@ import {
   increment
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
+// ★ Audit sécurité 09/12/2026 (lot 2, E1) — codes d'invitation hors de groupes_prof
+import {
+  codeInvitationLibre,
+  resoudreCodeInvitation,
+  enregistrerCodeInvitation,
+  supprimerCodeInvitation,
+  assurerCodesInvitation,
+} from './codesInvitationService';
 
 // ★ Phase 61 — requêtes compatibles avec les brouillons réservés à leur auteur
 import { PHASE61_REQUETES_SCINDEES } from '../config/phase61';
@@ -118,7 +126,8 @@ async function genererCodeProf(): Promise<string> {
     );
     const snap = await getDocs(q);
 
-    if (snap.empty) {
+    // ★ Audit 09/12/2026 : unicité vérifiée aussi dans codes_invitation
+    if (snap.empty && (await codeInvitationLibre(code))) {
       return code;
     }
 
@@ -276,6 +285,13 @@ export async function creerGroupe(
     const docRef = await addDoc(collection(db, 'groupes_prof'), groupeData);
     console.log(`✅ Groupe "${formData.nom}" créé avec code: ${codeInvitation}`);
 
+    // ★ Audit 09/12/2026 (E1) : correspondance code → classe, seule voie
+    //   permettant à un élève de retrouver la classe (non bloquant : réparée
+    //   à la prochaine ouverture des groupes ou par la migration admin).
+    await enregistrerCodeInvitation(codeInvitation, docRef.id, profId).catch((e) =>
+      console.warn('[groupes] Correspondance du code non créée :', e)
+    );
+
     return {
       id: docRef.id,
       ...groupeData
@@ -295,7 +311,7 @@ export async function getGroupesProf(profId: string): Promise<GroupeProf[]> {
     );
     const snapshot = await getDocs(q);
 
-    return snapshot.docs.map(docSnap => ({
+    const groupes = snapshot.docs.map(docSnap => ({
       id: docSnap.id,
       ...docSnap.data(),
       dateCreation: toDate(docSnap.data().dateCreation),
@@ -307,6 +323,12 @@ export async function getGroupesProf(profId: string): Promise<GroupeProf[]> {
         ? toDate(docSnap.data().codeExpireLe)
         : null
     })) as GroupeProf[];
+
+    // ★ Audit 09/12/2026 (E1) : auto-réparation des correspondances de codes
+    //   (en arrière-plan, n'allonge pas l'affichage).
+    void assurerCodesInvitation(groupes);
+
+    return groupes;
   } catch (error) {
     console.error('❌ Erreur récupération groupes:', error);
     throw new Error('Impossible de charger vos groupes.');
@@ -395,8 +417,12 @@ export async function regenererCode(groupeId: string): Promise<string> {
     // nouveau code repart pour la même durée. Validité fixe ('date') ou
     // illimitée : l'échéance existante est conservée telle quelle.
     const majValidite: Record<string, any> = {};
+    let ancienCode: string | null = null;   // ★ Audit 09/12/2026 (E1)
+    let profIdGroupe: string | null = null;
     try {
       const snap = await getDoc(doc(db, 'groupes_prof', groupeId));
+      ancienCode = snap.exists() ? (snap.data().codeInvitation as string) || null : null;
+      profIdGroupe = snap.exists() ? (snap.data().profId as string) || null : null;
       const validite = snap.exists() ? (snap.data().codeValidite as ValiditeCode | undefined) : undefined;
       if (estValiditeRelative(validite)) {
         majValidite.codeExpireLe = calculerExpirationCode(validite as ValiditeCode);
@@ -411,6 +437,15 @@ export async function regenererCode(groupeId: string): Promise<string> {
       dateMiseAJour: new Date()
     });
     console.log(`✅ Nouveau code pour groupe ${groupeId}: ${nouveauCode}`);
+
+    // ★ Audit 09/12/2026 (E1) : le nouveau code devient la seule entrée valide
+    const profCourant = profIdGroupe || auth.currentUser?.uid;
+    if (profCourant) {
+      await enregistrerCodeInvitation(nouveauCode, groupeId, profCourant).catch((e) =>
+        console.warn('[groupes] Correspondance du nouveau code non créée :', e)
+      );
+    }
+    await supprimerCodeInvitation(ancienCode);
     return nouveauCode;
   } catch (error) {
     console.error('❌ Erreur régénération code:', error);
@@ -432,19 +467,36 @@ export async function rejoindreGroupe(
   try {
     const codeNormalise = codeInvitation.trim().toUpperCase();
 
-    const groupesQ = query(
-      collection(db, 'groupes_prof'),
-      where('codeInvitation', '==', codeNormalise),
-      limit(1)
-    );
-    const groupeSnap = await getDocs(groupesQ);
-
-    if (groupeSnap.empty) {
+    // ★ Audit sécurité 09/12/2026 (lot 2, E1) — nouveau déroulé :
+    //   1. code → classe via codes_invitation (lecture du code exact) ;
+    //   2. appartenance (membres_groupe) : la RÈGLE vérifie le code, le statut
+    //      actif et l'échéance → c'est elle qui accepte ou refuse ;
+    //   3. l'élève, désormais membre, peut lire la classe puis s'inscrire.
+    //   L'ancienne recherche de la classe par son code dans groupes_prof
+    //   n'est plus possible : les classes ne sont lisibles que par leurs membres.
+    const groupeIdTrouve = await resoudreCodeInvitation(codeNormalise);
+    if (!groupeIdTrouve) {
       throw new Error('Code d\'invitation invalide. Vérifiez le code et réessayez.');
     }
 
-    const groupeDoc = groupeSnap.docs[0];
-    const groupeData = groupeDoc.data();
+    const membreOk = await ajouterMembre({
+      groupeId: groupeIdTrouve,
+      eleveId,
+      source: 'code',
+      codeInvitation: codeNormalise
+    });
+    if (!membreOk) {
+      throw new Error(
+        'Ce code n\'est plus valable (classe fermée ou code expiré). Demande un nouveau code à ton professeur.'
+      );
+    }
+
+    const groupeSnapUnique = await getDoc(doc(db, 'groupes_prof', groupeIdTrouve));
+    if (!groupeSnapUnique.exists()) {
+      throw new Error('Code d\'invitation invalide. Vérifiez le code et réessayez.');
+    }
+    const groupeDoc = groupeSnapUnique;
+    const groupeData = groupeSnapUnique.data();
 
     if (groupeData.statut !== 'actif') {
       throw new Error('Ce groupe n\'accepte plus de nouvelles inscriptions.');
@@ -514,15 +566,8 @@ export async function rejoindreGroupe(
       dateMiseAJour: new Date()
     });
 
-    // ★ Phase 61 — appartenance déterministe (lecture des quiz de la classe).
-    // Le code saisi est transmis : la règle Firestore le compare au code en
-    // cours du groupe et à son échéance. Non bloquant.
-    await ajouterMembre({
-      groupeId: groupeDoc.id,
-      eleveId,
-      source: 'code',
-      codeInvitation: codeNormalise
-    });
+    // (★ Phase 61 — l'appartenance est désormais écrite AU DÉBUT de
+    //  l'adhésion : c'est elle qui ouvre la lecture de la classe.)
 
     console.log(`✅ Élève ${eleveNom} inscrit au groupe "${groupeData.nom}"`);
 

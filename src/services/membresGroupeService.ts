@@ -184,6 +184,8 @@ export interface CompteRenduMigration61 {
   quizAvancesSansStatut: number;    // laissés tels quels (déjà invisibles aux élèves)
   codesParentCrees: number;         // ★ correctif liaison parent : codes_parent ajoutés
   codesParentDejaPresents: number;
+  codesInvitationCrees: number;     // ★ audit 09/12/2026 (E1) : codes_invitation ajoutés
+  codesInvitationDejaPresents: number;
   erreurs: string[];
   dureeMs: number;
 }
@@ -241,6 +243,8 @@ export async function migrerMembresEtQuiz(): Promise<CompteRenduMigration61> {
     quizAvancesSansStatut: 0,
     codesParentCrees: 0,
     codesParentDejaPresents: 0,
+    codesInvitationCrees: 0,
+    codesInvitationDejaPresents: 0,
     erreurs: [],
     dureeMs: 0,
   };
@@ -354,6 +358,40 @@ export async function migrerMembresEtQuiz(): Promise<CompteRenduMigration61> {
     cr.codesParentCrees = await executerParLots(ops, cr.erreurs, 'Codes parent');
   } catch (e: any) {
     cr.erreurs.push(`Codes parent : ${e?.message || e}`);
+  }
+
+  // ── 5. ★ Audit sécurité 09/12/2026 (E1) : codes_invitation/{code} → groupeId ──
+  //   Les classes ne sont plus lisibles que par leurs membres : un élève
+  //   retrouve sa classe par cette correspondance. On recopie le code ACTUEL
+  //   de chaque classe (les nouveaux codes la créent eux-mêmes).
+  try {
+    const [groupesSnap, codesSnap] = await Promise.all([
+      getDocs(collection(db, 'groupes_prof')),
+      getDocs(collection(db, 'codes_invitation')),
+    ]);
+    const existants = new Set(codesSnap.docs.map((d) => d.id));
+    const ops: Array<(lot: ReturnType<typeof writeBatch>) => void> = [];
+    groupesSnap.docs.forEach((d) => {
+      const code = d.data().codeInvitation;
+      const profId = d.data().profId;
+      if (typeof code !== 'string' || !/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) return;
+      if (typeof profId !== 'string' || !profId) return;
+      if (existants.has(code)) {
+        cr.codesInvitationDejaPresents++;
+        return;
+      }
+      existants.add(code); // deux classes ne peuvent pas partager un code
+      ops.push((lot) =>
+        lot.set(doc(db, 'codes_invitation', code), {
+          groupeId: d.id,
+          profId,
+          dateCreation: new Date(),
+        })
+      );
+    });
+    cr.codesInvitationCrees = await executerParLots(ops, cr.erreurs, 'Codes d\'invitation');
+  } catch (e: any) {
+    cr.erreurs.push(`Codes d'invitation : ${e?.message || e}`);
   }
 
   cr.dureeMs = Date.now() - debut;

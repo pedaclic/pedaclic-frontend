@@ -158,3 +158,41 @@ Ces commandes rétablissent les règles de l'après-midi. Le nouveau code reste 
 
 ### Limite connue, à traiter au lot 2
 **E1, codes d'invitation lisibles par tous :** un élève averti peut encore rejoindre une classe qui n'est pas la sienne, puis en lire les notes. La correction demande une collection `codes_invitation` et la migration des codes existants.
+
+---
+
+## 8. Étape 3, lot 2 : codes d'invitation des classes (E1, 9 décembre 2026, nuit)
+
+### Problème
+La fiche d'une classe (`groupes_prof`), **code d'invitation compris**, était lisible par tout utilisateur connecté. Un élève pouvait donc rejoindre n'importe quelle classe, puis lire ses quiz, son forum et ses notes. Cela contournait le lot 1.
+
+### Correction
+- **Nouvelle collection `codes_invitation/{CODE}`** = `{ groupeId, profId, dateCreation }`. On ne peut la lire qu'en connaissant le **code exact** : aucune liste n'est possible hors admin. Le prof propriétaire, ou l'admin, l'écrit, et uniquement pour le code actuel de la classe.
+- **`groupes_prof`** n'est plus lisible que par les profs, l'admin, les **membres** de la classe et leurs parents.
+- **`inscriptions_groupe`** : un élève ne peut s'inscrire que dans une classe dont il est **membre**.
+- **Rejoindre une classe** (`rejoindreGroupe`) :
+  1. le code est traduit en classe via `codes_invitation` ;
+  2. l'appartenance est enregistrée (`membres_groupe`) ; c'est la règle qui vérifie le code, le statut et l'échéance ;
+  3. l'élève lit la classe ;
+  4. il s'y inscrit.
+- **Création et renouvellement d'un code :** la correspondance est créée, et l'ancienne est supprimée.
+- **Auto-réparation :** à l'ouverture de ses groupes par le prof (`assurerCodesInvitation`).
+- **Migration admin :** une 5ᵉ étape, « Codes d'invitation des classes », recopie les codes existants **sans les changer**.
+- **Accès parent :** la synchronisation part désormais des inscriptions de l'enfant, puisque la fiche de classe n'est lisible qu'après.
+
+### Mise en ligne
+1. Déploiement (`npm run deploy:prod`).
+2. **Juste après :** Admin → carte « 🛠️ Maintenance » → **Lancer la migration**. Contrôle : la ligne « Codes d'invitation, correspondances créées » doit être supérieure à 0 au premier passage, puis égale à 0 au second.
+3. Entre ces deux étapes (quelques minutes), un élève qui tente de rejoindre une classe peut voir « Code invalide ». Il suffit qu'il réessaie après la migration.
+
+### Retour arrière
+```bash
+git checkout 510e719 -- firestore.rules firestore-rules-phase61-etape3.txt scripts/verifier-regles-firestore.cjs
+npm run deploy:rules
+```
+Ces commandes rétablissent les règles du lot 1. Le nouveau code reste compatible, puisque les correspondances de codes sont simplement ignorées.
+
+### Ce qui reste
+- **C1 côté profs :** un prof validé peut encore lire tous les profils.
+- **Contenus Premium (E5) :** lecture des sections de cours, médiathèque, fichiers des ressources Premium.
+- **Divers :** M1 (forums lisibles par tous les connectés), M2 (cahiers partagés), M5 (notes des camarades présentes dans la feuille).
