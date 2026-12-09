@@ -48,9 +48,13 @@ const APPLIQUER = process.argv.includes('--appliquer');
 const RACINE = path.resolve(__dirname, '..');
 
 // ---------- 1. Chargement de firebase-admin ----------
-let admin;
+// API MODULAIRE (firebase-admin v10+) : depuis la v14, l'ancienne écriture
+// `admin.credential.cert(...)` / `admin.storage()` n'existe plus.
+let initializeApp, cert, getStorage, getFirestore;
 try {
-  admin = require('firebase-admin');
+  ({ initializeApp, cert } = require('firebase-admin/app'));
+  ({ getStorage } = require('firebase-admin/storage'));
+  ({ getFirestore } = require('firebase-admin/firestore'));
 } catch {
   console.error('❌ firebase-admin est introuvable. Installez-le :\n   npm install --save-dev firebase-admin');
   process.exit(1);
@@ -84,12 +88,12 @@ if (!bucketNom) {
   process.exit(1);
 }
 
-admin.initializeApp({
-  credential: admin.credential.cert(require(path.resolve(cheminCle))),
+initializeApp({
+  credential: cert(require(path.resolve(cheminCle))),
   storageBucket: bucketNom,
 });
-const bucket = admin.storage().bucket();
-const db = admin.firestore();
+const bucket = getStorage().bucket();
+const db = getFirestore();
 
 /** Retire le paramètre token=… d'une URL Firebase Storage. */
 function urlSansJeton(url) {
