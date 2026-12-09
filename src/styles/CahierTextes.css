@@ -1871,3 +1871,27 @@
   max-height: 220px;               /* évite une tuile démesurée */
   background: #000;                /* bandes noires propres autour de l'image */
 }
+
+/* ── Déc. 2026 : le nom de la pièce jointe est désormais un <button>
+   (ouverture authentifiée) au lieu d'un <a>. On lui redonne l'aspect et
+   le comportement du lien : couleur, troncature « … », et il PEUT
+   rétrécir (spécificité supérieure à « .piece-jointe-item > button »). */
+.piece-jointe-item > button.piece-jointe-lien {
+  flex: 1;
+  flex-shrink: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ct-blue);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.piece-jointe-item > button.piece-jointe-lien:hover,
+.piece-jointe-item > button.piece-jointe-lien:focus-visible {
+  text-decoration: underline;
+}

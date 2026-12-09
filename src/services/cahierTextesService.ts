@@ -193,8 +193,10 @@ export async function getEntreeById(entreeId: string): Promise<EntreeCahier | nu
 // PIÈCES JOINTES — Phase 21 (EntreeEditorPage)
 // ─────────────────────────────────────────────────────────────
 
-import { ref as storageRef, uploadBytesResumable, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { ref as storageRef, uploadBytesResumable, uploadBytes, deleteObject } from 'firebase/storage';
 import { storage } from '../firebase';
+// SÉCURITÉ (déc. 2026) : URL sans jeton public — voir utils/fichierProtege.ts
+import { urlSansJeton, estUrlFirebaseStorage } from '../utils/fichierProtege';
 import type { PieceJointe } from '../types/cahierTextes.types';
 
 /** Sanitise le nom de fichier pour éviter les erreurs (espaces, caractères spéciaux dans l'URL) */
@@ -271,7 +273,8 @@ export async function uploadPieceJointe(
       if (onProgress) onProgress(50);
       await uploadBytes(refStorage, fichier, metadata);
       if (onProgress) onProgress(100);
-      const url = await getDownloadURL(refStorage);
+      // URL SANS jeton : lisible uniquement via le SDK authentifié (storage.rules)
+      const url = urlSansJeton(refStorage);
       return {
         id: nom,
         nom: fichier.name,
@@ -294,7 +297,7 @@ export async function uploadPieceJointe(
         },
         reject,
         async () => {
-          const url = await getDownloadURL(task.snapshot.ref);
+          const url = urlSansJeton(task.snapshot.ref); // sans jeton public
           resolve({
             id: nom,
             nom: fichier.name,
@@ -349,10 +352,15 @@ export async function deletePieceJointe(
   url: string
 ): Promise<void> {
   const piece = allPieces.find(p => p.url === url);
-  // Suppression Storage (silencieux si déjà absent)
+  // Suppression Storage (silencieux si déjà absent).
+  // CORRECTIF (déc. 2026) : l'ancien code visait `cahiers/${piece.id}`, alors
+  // que le fichier est rangé sous `cahiers/{profId}/{cahierId}/{nom}` : la
+  // suppression échouait en silence et le fichier restait en ligne.
+  // On supprime désormais à partir de l'URL, qui contient le chemin exact
+  // (`ref(storage, url)` sait l'extraire, avec ou sans jeton).
   try {
-    if (piece?.id) {
-      await deleteObject(storageRef(storage, `cahiers/${piece.id}`));
+    if (piece?.url && estUrlFirebaseStorage(piece.url)) {
+      await deleteObject(storageRef(storage, piece.url));
     }
   } catch { /* ignoré */ }
   // Mise à jour Firestore

@@ -8,6 +8,9 @@
 // ============================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
+// Pièces jointes : lecture authentifiée (déc. 2026)
+import { ouvrirFichierProtege } from '../utils/fichierProtege';
+import { LecteurMediaProtege } from '../components/MediaFichierProtege';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -965,7 +968,20 @@ const EntreeEditorPage: React.FC = () => {
                 <div key={p.url} className="piece-jointe-bloc">
                 <div className="piece-jointe-item">
                   <span>{estAudio ? '🎵' : estVideo ? '🎬' : '📄'}</span>
-                  <a href={p.url} target="_blank" rel="noopener noreferrer" title={p.nom}>{p.nom}</a>{/* title : nom complet au survol (le nom est tronqué en CSS) */}
+                  {/* Ouverture authentifiée (URL blob:) — l'URL Storage n'est plus publique.
+                      Bouton stylé comme un lien ; title : nom complet au survol. */}
+                  <button
+                    type="button"
+                    className="piece-jointe-lien"
+                    title={p.nom}
+                    onClick={() =>
+                      ouvrirFichierProtege(p.url).catch(() =>
+                        alert("Impossible d'ouvrir ce fichier (accès refusé ou connexion indisponible).")
+                      )
+                    }
+                  >
+                    {p.nom}
+                  </button>
                   <span style={{ color: '#9ca3af', fontSize: '0.75rem' }}>
                     ({Math.round((p.taille ?? 0) / 1024)} Ko)
                   </span>
@@ -976,16 +992,14 @@ const EntreeEditorPage: React.FC = () => {
                 </div>
                 {/* Lecteur intégré : le professeur réécoute / revoit le média sans quitter l'éditeur.
                     preload limité pour épargner les connexions lentes. */}
+                {/* Chargement authentifié, au clic « ▶ Lire » */}
                 {estAudio && (
-                  <audio className="piece-jointe-player" controls preload="metadata" src={p.url}>
-                    Votre navigateur ne lit pas ce format audio.
-                  </audio>
+                  <LecteurMediaProtege url={p.url} type="audio" mimeType={p.mimeType}
+                    taille={p.taille} className="piece-jointe-player" />
                 )}
                 {estVideo && (
-                  <video className="piece-jointe-player piece-jointe-player--video"
-                    controls preload="none" playsInline src={p.url}>
-                    Votre navigateur ne lit pas ce format vidéo.
-                  </video>
+                  <LecteurMediaProtege url={p.url} type="video" mimeType={p.mimeType}
+                    taille={p.taille} className="piece-jointe-player piece-jointe-player--video" />
                 )}
                 </div>
                 );

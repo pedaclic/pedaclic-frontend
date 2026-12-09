@@ -19,6 +19,8 @@ import {
   type FamilleMedia,
 } from '../../utils/mediasCahier';
 import { useToast } from '../../contexts/ToastContext';
+// Fichiers des séances : ouverture authentifiée (déc. 2026)
+import { estUrlFirebaseStorage, ouvrirFichierProtege } from '../../utils/fichierProtege';
 import '../../styles/Phase58.css';
 
 interface OngletMediasCahierProps {
@@ -142,13 +144,30 @@ const OngletMediasCahier: React.FC<OngletMediasCahierProps> = ({ entrees, mode, 
             </div>
 
             <div className="medias-item__actions">
-              {/* Ouvrir : nouvel onglet pour un fichier / lien, page ebooks pour un livre */}
-              <a className="medias-btn" href={r.url}
-                 target={r.famille === 'ebook' ? undefined : '_blank'}
-                 rel={r.famille === 'ebook' ? undefined : 'noopener noreferrer'}>
-                Ouvrir
-              </a>
-              {mode === 'prof' && (
+              {/* Ouvrir :
+                   - fichier Storage → chargement authentifié (URL blob:), car
+                     l'URL du fichier n'est plus publique (déc. 2026) ;
+                   - lien externe → nouvel onglet ; ebook → page ebooks. */}
+              {estUrlFirebaseStorage(r.url) ? (
+                <button type="button" className="medias-btn"
+                        onClick={() =>
+                          ouvrirFichierProtege(r.url).catch(() =>
+                            toast.error("Impossible d'ouvrir ce fichier (accès refusé ou connexion indisponible).")
+                          )
+                        }>
+                  Ouvrir
+                </button>
+              ) : (
+                <a className="medias-btn" href={r.url}
+                   target={r.famille === 'ebook' ? undefined : '_blank'}
+                   rel={r.famille === 'ebook' ? undefined : 'noopener noreferrer'}>
+                  Ouvrir
+                </a>
+              )}
+              {/* « Copier le lien » : réservé aux liens externes et aux ebooks.
+                   Pour un fichier Storage, le lien copié ne fonctionnerait plus
+                   hors de PedaClic (403) — c'est voulu : c'était la fuite. */}
+              {mode === 'prof' && !estUrlFirebaseStorage(r.url) && (
                 <button type="button" className="medias-btn" onClick={() => copierRessource(r.url)}>
                   Copier le lien
                 </button>

@@ -662,3 +662,25 @@ body {
   background: #fff5f5;              /* fond rouge très pâle */
   color: #c53030;                   /* texte rouge lisible (contraste AA) */
 }
+
+/* Bouton « ▶ Lire » des médias chargés à la demande (<LecteurMediaProtege>) */
+.media-protege__bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #bfdbfe;        /* bleu pâle */
+  border-radius: 999px;             /* pilule */
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.media-protege__bouton:hover,
+.media-protege__bouton:focus-visible {
+  background: #dbeafe;
+  outline: 2px solid #93c5fd;       /* focus visible au clavier */
+  outline-offset: 2px;
+}

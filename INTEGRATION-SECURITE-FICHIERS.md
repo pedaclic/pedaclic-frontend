@@ -91,4 +91,25 @@ Collez une ancienne URL de PDF : vous devez obtenir une **erreur 403**.
 - **Vidéos des ressources** : elles sont téléchargées entièrement avant la lecture, sans lecture progressive. C'est acceptable pour des vidéos courtes ; les longues vidéos relèvent de la Médiathèque.
 - **Fiches HTML** : sans `allow-same-origin`, une fiche qui utilise `localStorage` ou les cookies ne pourra plus le faire. Les scripts, animations et polices Google fonctionnent.
 - **Les ressources Premium** restent contrôlées seulement côté interface pour le fichier joint : la règle Storage `ressources/` exige une connexion, pas un abonnement. Les fichiers sont rangés sous un identifiant temporaire (`temp_…`), ce qui empêche de vérifier le statut Premium de la ressource dans la règle.
-- **Non traités dans cette passe** (même mécanisme `getDownloadURL`, rattrapables de la même façon) : pièces jointes du cahier de textes (`cahiers/`), supports de quiz (`quiz-media/`), réponses vocales (`quiz-reponses-audio/`).
+- **Non traités** (même mécanisme `getDownloadURL`, rattrapables de la même façon) : supports de quiz (`quiz-media/`), réponses vocales (`quiz-reponses-audio/`).
+
+## 6. Complément : pièces jointes des séances (cahier de textes)
+
+### Ce qui change
+- **Code :** les fichiers joints aux séances (PDF, images, audio, vidéo, Word…) sont enregistrés **sans jeton** et lus via le SDK authentifié.
+- **Audio et vidéo :** ils ne se chargent qu'au clic sur **« ▶ Lire (taille) »**, pour éviter de consommer les données mobiles des élèves dès l'ouverture de la page.
+- **Règle Storage `cahiers/`**, alignée sur Firestore : la lecture est autorisée au professeur propriétaire, aux admins et, **si le cahier est partagé**, à tout utilisateur connecté. Les fichiers d'un cahier non partagé ne sont plus lisibles que par leur auteur.
+- **Bug corrigé :** supprimer une pièce jointe ne supprimait pas le fichier dans Storage, car le chemin visé était faux. C'est désormais corrigé.
+- **Onglet « Médias » du cahier :** « Ouvrir » passe par le chargement authentifié. « Copier le lien » n'est plus proposé pour les fichiers : le lien ne fonctionnerait pas hors de PedaClic, et c'était justement la fuite. Il reste proposé pour les liens externes et les ebooks.
+- **Script de révocation :** il traite aussi `cahiers/` et nettoie les `piecesJointes[].url` des séances.
+
+### Fichiers concernés
+`storage.rules` · `src/services/cahierTextesService.ts` · `src/components/prof/MediaPlayer.tsx` · `src/pages/EntreeEditorPage.tsx` · `src/components/cahier/OngletMediasCahier.tsx` · `src/components/MediaFichierProtege.tsx` (nouveau `LecteurMediaProtege`) · `src/globals.css` · `src/styles/CahierTextes.css` · `scripts/revoquer-jetons-storage.cjs`
+
+### Tests à faire avant de déployer
+1. **Prof :** ajouter un PDF et un audio à une séance, ouvrir le PDF, écouter l'audio, puis supprimer la pièce jointe.
+2. **Élève, cahier partagé :** ouvrir le PDF, lancer l'audio et la vidéo, télécharger un fichier, ouvrir l'onglet Médias.
+3. **Élève, cahier non partagé :** si l'élève connaît une ancienne URL, la règle doit la refuser. Testez après l'étape 5.
+
+### Limite
+La restriction **par classe** (seuls les élèves du groupe) n'est pas appliquée : un cahier partagé reste lisible par tout utilisateur connecté, comme ses séances dans Firestore. Pour la mettre en place, il faudrait d'abord modifier les règles Firestore (`cahiers_textes`, `entrees_cahier`), puis les règles Storage, en vérifiant que tous les cahiers partagés ont des `groupeIds` renseignés.

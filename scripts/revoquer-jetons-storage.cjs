@@ -12,9 +12,11 @@
 //
 // CE QUE FAIT LE SCRIPT
 //   1. Storage : retire la métadonnée `firebaseStorageDownloadTokens`
-//      des fichiers de ebooks/pdf, ebooks/html et ressources.
+//      des fichiers de ebooks/pdf, ebooks/html, ressources et cahiers
+//      (pièces jointes des séances du cahier de textes).
 //   2. Firestore : retire le paramètre `token=` des champs `fichierURL`
-//      des collections `ebooks` et `ressources` (simple nettoyage).
+//      (collections `ebooks` et `ressources`) et des `piecesJointes[].url`
+//      (collection `entrees_cahier`) — simple nettoyage.
 //   Les couvertures, aperçus et la médiathèque (publics) ne sont PAS touchés.
 //
 // PRÉREQUIS (une seule fois)
@@ -38,7 +40,7 @@ const fs = require('fs');
 const path = require('path');
 
 // --- Dossiers Storage dont les jetons doivent disparaître ---
-const DOSSIERS_PROTEGES = ['ebooks/pdf/', 'ebooks/html/', 'ressources/'];
+const DOSSIERS_PROTEGES = ['ebooks/pdf/', 'ebooks/html/', 'ressources/', 'cahiers/'];
 // --- Collections Firestore dont on nettoie le champ fichierURL ---
 const COLLECTIONS = ['ebooks', 'ressources'];
 
@@ -135,6 +137,25 @@ async function nettoyerFirestore() {
     }
   }
   console.log(`Firestore : ${modifies} champ(s) fichierURL ${APPLIQUER ? 'nettoyé(s)' : 'à nettoyer'}.`);
+
+  // --- Séances du cahier de textes : tableau piecesJointes[{ url, … }] ---
+  let seances = 0;
+  const snapSeances = await db.collection('entrees_cahier').get();
+  for (const docSnap of snapSeances.docs) {
+    const pieces = docSnap.get('piecesJointes');
+    if (!Array.isArray(pieces)) continue;
+    const aNettoyer = pieces.some((p) => p && typeof p.url === 'string' && p.url.includes('token='));
+    if (!aNettoyer) continue;
+    seances++;
+    if (APPLIQUER) {
+      // On réécrit le tableau entier : seules les URL changent, le reste est conservé.
+      const nettoyees = pieces.map((p) =>
+        p && typeof p.url === 'string' ? { ...p, url: urlSansJeton(p.url) } : p
+      );
+      await docSnap.ref.update({ piecesJointes: nettoyees });
+    }
+  }
+  console.log(`Firestore : ${seances} séance(s) avec pièces jointes ${APPLIQUER ? 'nettoyée(s)' : 'à nettoyer'}.`);
 }
 
 (async () => {

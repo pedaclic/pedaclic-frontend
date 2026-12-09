@@ -17,10 +17,18 @@ import { useToast } from '../../contexts/ToastContext';
 import {
   ref as storageRef,
   uploadBytesResumable,
-  getDownloadURL,
 } from 'firebase/storage';
 import { storage } from '../../firebase';
 import type { PieceJointe, MediaType } from '../../types/cahierTextes.types';
+// SÉCURITÉ (déc. 2026) : les pièces jointes sont lues via le SDK authentifié
+// (storage.rules appliquées) et affichées depuis des URL locales `blob:`.
+import {
+  urlSansJeton,
+  useFichierProtege,
+  ouvrirFichierProtege,
+  telechargerFichierProtege,
+} from '../../utils/fichierProtege';
+import { LecteurMediaProtege } from '../MediaFichierProtege';
 import '../../styles/CahierEnrichi.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -164,14 +172,30 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
   const typeFinal: MediaType = normaliserType(pj.type as string);
   const icone = iconeType(typeFinal, pj.nom);
 
+  // Images : chargées tout de suite (légères) via le SDK authentifié.
+  // Hook appelé sans condition (règle des hooks) ; `null` = rien à charger.
+  const image = useFichierProtege(typeFinal === 'image' ? pj.url : null);
+
   /**
-   * Ouvre le fichier dans un nouvel onglet.
-   * Utilisé comme fallback sur la barre info et sur les zones sans lien natif.
+   * Ouvre le fichier dans un nouvel onglet (chargement authentifié → URL blob:).
+   * Utilisé par le lien PDF/document et par la barre d'info.
    */
   function ouvrirFichier() {
-    if (pj.url) {
-      window.open(pj.url, '_blank', 'noopener,noreferrer');
+    if (!pj.url) {
+      toast.warning('Ce fichier n\'est pas disponible. Contactez votre professeur.');
+      return;
     }
+    ouvrirFichierProtege(pj.url).catch(() =>
+      toast.warning("Accès refusé ou connexion indisponible : impossible d'ouvrir ce fichier.")
+    );
+  }
+
+  /** Téléchargement authentifié, sous le nom d'origine du fichier. */
+  function telecharger() {
+    if (!pj.url) return;
+    telechargerFichierProtege(pj.url, pj.nom).catch(() =>
+      toast.warning('Téléchargement impossible : accès refusé ou connexion indisponible.')
+    );
   }
 
   return (
@@ -187,19 +211,27 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
       {/* ── IMAGE ── */}
       {typeFinal === 'image' && (
         <>
-          {/* Miniature cliquable pour plein écran */}
-          <img
-            src={pj.url}
-            alt={pj.nom}
-            className="media-image"
-            onClick={() => setFullscreen(true)}
-            style={{ maxWidth: '100%', display: 'block', cursor: 'zoom-in' }}
-            loading="lazy"
-          />
+          {/* État de chargement / erreur de l'image protégée */}
+          {image.chargement && (
+            <div className="media-protege__etat" role="status">⏳ Chargement de l'image…</div>
+          )}
+          {image.erreur && (
+            <div className="media-protege__etat media-protege__etat--erreur" role="alert">⚠️ {image.erreur}</div>
+          )}
+          {/* Miniature cliquable pour plein écran (source : URL locale blob:) */}
+          {image.urlLocale && (
+            <img
+              src={image.urlLocale}
+              alt={pj.nom}
+              className="media-image"
+              onClick={() => setFullscreen(true)}
+              style={{ maxWidth: '100%', display: 'block', cursor: 'zoom-in' }}
+            />
+          )}
           {/* Overlay plein écran */}
-          {fullscreen && (
+          {fullscreen && image.urlLocale && (
             <ImageFullscreen
-              src={pj.url}
+              src={image.urlLocale}
               alt={pj.nom}
               onFermer={() => setFullscreen(false)}
             />
@@ -210,22 +242,28 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
       {/* ── AUDIO ── */}
       {typeFinal === 'audio' && (
         <div className="media-player" style={{ padding: '10px 14px' }}>
-          {/* Lecteur HTML5 natif — contrôles complets */}
-          <audio controls preload="metadata" style={{ width: '100%' }}>
-            <source src={pj.url} type={pj.mimeType} />
-            Votre navigateur ne supporte pas la lecture audio.
-          </audio>
+          {/* Lecteur chargé à la demande (clic « ▶ Lire ») — fichier protégé */}
+          <LecteurMediaProtege
+            url={pj.url}
+            type="audio"
+            mimeType={pj.mimeType}
+            taille={pj.taille}
+            style={{ width: '100%' }}
+          />
         </div>
       )}
 
       {/* ── VIDÉO LOCALE ── */}
       {typeFinal === 'video' && (
         <div className="media-player">
-          {/* preload="none" pour économiser la bande passante */}
-          <video controls preload="none" playsInline style={{ width: '100%' }}>
-            <source src={pj.url} type={pj.mimeType} />
-            Votre navigateur ne supporte pas la lecture vidéo.
-          </video>
+          {/* Chargée seulement au clic « ▶ Lire » : économise les données mobiles */}
+          <LecteurMediaProtege
+            url={pj.url}
+            type="video"
+            mimeType={pj.mimeType}
+            taille={pj.taille}
+            style={{ width: '100%' }}
+          />
         </div>
       )}
 
@@ -240,18 +278,16 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
          *   Maintenant : bouton accessible + fallback ouvrirFichier()
          *   pour garantir l'ouverture même si href est vide.
          */
-        <a
-          href={pj.url || '#'}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            // Si l'URL est vide, empêcher la navigation et signaler
-            if (!pj.url) {
-              e.preventDefault();
-              toast.warning('Ce fichier n\'est pas disponible. Contactez votre professeur.');
-            }
-          }}
+        /* SÉCURITÉ (déc. 2026) : <button> + ouverture authentifiée au lieu
+           d'un lien direct vers l'URL Storage (qui n'est plus publique). */
+        <button
+          type="button"
+          onClick={ouvrirFichier}
           style={{
+            width: '100%',
+            border: 'none',
+            background: 'transparent',
+            textAlign: 'left',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -273,7 +309,7 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
           </span>
           {/* Flèche indiquant "ouvre dans un onglet" */}
           <span style={{ marginLeft: 'auto', fontSize: '0.8rem', opacity: 0.6 }}>↗</span>
-        </a>
+        </button>
       )}
 
       {/* ── BARRE D'INFO + SUPPRESSION ── */}
@@ -317,25 +353,24 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           {/* Bouton téléchargement (visible en readonly) */}
           {readonly && pj.url && (
-            <a
-              href={pj.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Ouvrir / Télécharger"
-              onClick={(e) => e.stopPropagation()}
+            <button
+              type="button"
+              title="Télécharger"
+              onClick={(e) => { e.stopPropagation(); telecharger(); }}
               style={{
                 color: '#2563eb',
                 fontSize: '0.9rem',
                 lineHeight: 1,
                 padding: '2px 4px',
                 borderRadius: 4,
-                textDecoration: 'none',
+                border: 'none',
+                background: 'none',
                 cursor: 'pointer',
               }}
               aria-label={`Télécharger ${pj.nom}`}
             >
               ⬇
-            </a>
+            </button>
           )}
 
           {/* Bouton supprimer (masqué en lecture seule) */}
@@ -434,8 +469,9 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
         setProgression(null);
       },
       async () => {
-        // Upload terminé — récupère l'URL de téléchargement permanente
-        const url  = await getDownloadURL(uploadTask.snapshot.ref);
+        // Upload terminé — URL SANS jeton public (déc. 2026) : le fichier
+        // n'est lisible que via le SDK authentifié (storage.rules).
+        const url  = urlSansJeton(uploadTask.snapshot.ref);
         // CORRECTIF : utilise detecterTypeMedia pour avoir une valeur propre
         const type = detecterTypeMedia(fichier.type);
 
