@@ -6396,3 +6396,48 @@
 [data-theme="dark"] .quiz-badge-brouillon { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 [data-theme="dark"] .quiz-badge-cible { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
 [data-theme="dark"] .quiz-form-aide { color: #94a3b8; }
+
+/* ==================== VALIDATION DES COMPTES PROFESSEURS (audit 09/12/2026) ====================
+   Panneau <ValidationProfs> en tête de la gestion des utilisateurs. */
+.validation-profs {
+  margin: 0 0 1.5rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid #fcd34d;          /* ambre : action requise */
+  border-left-width: 5px;
+  border-radius: 12px;
+  background: #fffbeb;
+}
+.validation-profs__titre {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  color: #92400e;
+}
+.validation-profs__nombre {
+  min-width: 1.6rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.validation-profs__aide { margin: 0 0 0.75rem; color: #78350f; font-size: 0.9rem; }
+.validation-profs__message { margin-bottom: 0.75rem; color: #065f46; font-weight: 600; }
+.validation-profs__erreur { margin-bottom: 0.75rem; color: #b91c1c; font-weight: 600; }
+.validation-profs__liste { list-style: none; margin: 0; padding: 0; }
+.validation-profs__item {
+  display: flex;
+  flex-wrap: wrap;                    /* actions sous l'identité sur mobile */
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid #fde68a;
+}
+.validation-profs__identite { display: flex; flex-direction: column; gap: 0.15rem; }
+.validation-profs__identite span { color: #475569; font-size: 0.9rem; }
+.validation-profs__identite small { color: #94a3b8; }
+.validation-profs__actions { display: flex; gap: 0.5rem; }

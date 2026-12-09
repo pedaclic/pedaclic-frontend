@@ -12,9 +12,16 @@ service firebase.storage {
       return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role;
     }
 
-    /** Admin ou professeur (pour médias cahiers, médiathèque, etc.). */
+    /** Admin ou professeur VALIDÉ (pour médias cahiers, médiathèque, etc.).
+        ★ Audit 09/12/2026 : un compte « prof » en attente de validation
+        (users.profValide == false) n'a aucun droit enseignant — même logique
+        que isProf() dans firestore.rules. */
     function isProfOrAdmin() {
-      return request.auth != null && userRole() in ['admin', 'prof'];
+      return request.auth != null && (
+        userRole() == 'admin' ||
+        (userRole() == 'prof' &&
+         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('profValide', true) == true)
+      );
     }
 
     /** Abonné Premium ACTIF — même logique que estAbonnementPremiumActif()
@@ -121,8 +128,7 @@ service firebase.storage {
     match /mediatheque/videos/{disciplineId}/{mediaId}/{fichier} {
       allow read: if true;
       allow write: if
-        request.auth != null &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'prof']
+        isProfOrAdmin() /* ★ Audit 09/12/2026 : prof validé */
         && request.resource.contentType.matches('video/.*')
         && request.resource.size < 500 * 1024 * 1024;
     }
@@ -130,8 +136,7 @@ service firebase.storage {
     match /mediatheque/audios/{disciplineId}/{mediaId}/{fichier} {
       allow read: if true;
       allow write: if
-        request.auth != null &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'prof']
+        isProfOrAdmin() /* ★ Audit 09/12/2026 : prof validé */
         && request.resource.contentType.matches('audio/.*')
         && request.resource.size < 100 * 1024 * 1024;
     }
@@ -139,8 +144,7 @@ service firebase.storage {
     match /mediatheque/webinaires/{annee}/{mediaId}/{fichier} {
       allow read: if true;
       allow write: if
-        request.auth != null &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'prof']
+        isProfOrAdmin() /* ★ Audit 09/12/2026 : prof validé */
         && request.resource.contentType.matches('video/.*')
         && request.resource.size < 2 * 1024 * 1024 * 1024;
     }
@@ -148,8 +152,7 @@ service firebase.storage {
     match /mediatheque/thumbnails/{mediaId}/{fichier} {
       allow read: if true;
       allow write: if
-        request.auth != null &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'prof']
+        isProfOrAdmin() /* ★ Audit 09/12/2026 : prof validé */
         && request.resource.contentType.matches('image/.*')
         && request.resource.size < 5 * 1024 * 1024;
     }

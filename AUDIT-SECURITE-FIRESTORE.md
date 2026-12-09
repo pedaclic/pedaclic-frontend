@@ -1,0 +1,116 @@
+# Audit de sécurité : règles Firestore (9 décembre 2026)
+
+Fichier audité : `firestore.rules`, 1 428 lignes et 60 collections, croisé avec le code de l'application.
+
+**Méthode :** pour chaque collection, on cherche qui peut lire, créer, modifier et supprimer, puis on vérifie dans le code ce que contiennent réellement les documents.
+
+---
+
+## 0. La cause principale : n'importe qui peut devenir « professeur »
+
+La page d'inscription publique (`RegisterPage.tsx`) propose le rôle **Professeur**. La règle `users` accepte `role: 'prof'` à la création, et aucune validation par l'administrateur n'est demandée.
+
+La fonction `isProf()` signifie donc en pratique **« toute personne qui a coché Professeur à l'inscription »**. Plusieurs failles ci-dessous découlent de ce point : il suffit de créer un compte professeur gratuit pour les exploiter.
+
+---
+
+## 1. Failles critiques
+
+| # | Collection | Problème | Conséquence concrète |
+|---|---|---|---|
+| C1 | `users` | `get` est autorisé à **tout prof et tout parent**, `list` à **tout prof**. | Un faux prof peut télécharger la liste de tous les utilisateurs : noms, e-mails, classes, **codes parent des élèves**, téléphones des parents. Il s'agit de données de mineurs. |
+| C2 | `feuilles_notes` | `read: if isSignedIn()` | Tout compte connecté lit **les notes et les absences de toutes les classes**. |
+| C3 | `quiz_results`, `quiz_results_v2`, `progressions`, `student_stats` | Lecture par tout prof (et tout parent pour les trois premières). `quiz_results_v2` est **modifiable par tout prof**. | Les résultats de tous les élèves sont consultables, et un faux prof peut **modifier des notes de quiz**. |
+| C4 | `notifications` | Création par tout prof, y compris en diffusion à **tous** (`destinataireRole: 'tous'`). Mise à jour de **tous les champs** par n'importe quel destinataire. | Un faux prof envoie un message à tous les élèves (hameçonnage). Un élève peut **réécrire le texte** d'une annonce globale. |
+| C5 | `cours_sections` | `read: if true` et `write: if isAdmin() \|\| isProf()` | Le contenu des **cours Premium est lisible sans connexion**. Tout prof peut **réécrire n'importe quel cours**, y compris ceux de la plateforme. |
+
+## 2. Failles élevées
+
+| # | Collection | Problème | Conséquence |
+|---|---|---|---|
+| E1 | `groupes_prof` | Lisible par tout connecté, **code d'invitation compris**. | N'importe quel élève peut rejoindre n'importe quelle classe, puis lire ses quiz, son forum et son cahier. |
+| E2 | `liens_parent_enfant` | La création ne vérifie **pas** le code parent. Seule l'application le contrôle. | Un compte « parent » peut se rattacher à **n'importe quel élève**. |
+| E3 | `groupes_prof` | Un élève peut modifier presque tous les champs de **n'importe quelle classe** (nom, statut…). | Une classe peut être sabotée : renommée, archivée. |
+| E4 | `matieres`, `disciplines`, `chapitres`, `emploi_du_temps`, `inscriptions_groupe`, `seances` | Modifiables par **tout prof**. | Le catalogue commun et les inscriptions des autres profs peuvent être modifiés. |
+| E5 | `mediatheque` (+ Storage `mediatheque/` en `read: true`), `ressources`, `quizzes` | Le statut Premium n'est contrôlé que dans l'interface, ou contourné par `isProf()`. | Les contenus Premium sont accessibles gratuitement. |
+
+## 3. Failles moyennes
+
+| # | Collection | Problème |
+|---|---|---|
+| M1 | `messages_classe` | Les annonces et forums de **toutes les classes** sont lisibles par tout connecté. |
+| M2 | `cahiers_textes`, `entrees_cahier` | Un cahier partagé est lisible par tout connecté, pas seulement par la classe. |
+| M3 | `travaux_a_faire` | Lisible par tout connecté. |
+| M4 | (toutes) | Aucune règle n'exige un **e-mail vérifié**. |
+| M5 | `feuilles_notes` (conception) | Même correctement restreint, chaque élève reçoit la feuille **entière** et voit donc les notes de ses camarades. |
+
+## 4. Ce qui est bien fait
+
+- Les privilèges du profil (rôle, Premium, abonnement) ne sont **pas modifiables** par l'utilisateur (Phase 60).
+- `cellules` est exemplaire : appartenance vérifiée et champs contrôlés.
+- `membres_groupe`, `codes_parent`, `push_tokens`, `absences_groupe` et `emplois_du_temps_prof` sont bien protégés.
+- Par défaut, tout ce qui n'est pas prévu est refusé (`match /{document=**}`).
+- Un garde-fou automatique (`scripts/verifier-regles-firestore.cjs`) bloque les régressions au déploiement.
+
+---
+
+## 5. Plan de correction proposé
+
+### Étape 1 : valider les comptes professeurs (cause principale)
+- Nouveau champ `profValide` dans `users`, modifiable par l'admin seulement.
+- `isProf()` exige `role == 'prof' && profValide == true`.
+- Les professeurs existants sont validés en une fois par un script de migration.
+- Un nouvel inscrit « professeur » voit un écran « Compte en attente de validation ». L'admin le valide depuis son espace.
+
+**À décider par le propriétaire de la plateforme :** validation manuelle par l'admin, ou code d'accès « enseignant ».
+
+### Étape 2 : corrections qui ne touchent que les règles
+Elles sont rapides, sans changement visible pour les utilisateurs :
+- **C4** : un destinataire ne peut modifier que `statut` et `luAt` ; la diffusion à « tous » est réservée à l'admin.
+- **C5** : seul l'auteur du cours ou l'admin peut écrire dans `cours_sections` ; la lecture suit les droits du cours.
+- **C3** : seul le prof du groupe peut modifier un résultat.
+- **E3** : un élève ne peut modifier que `nombreInscrits` et `dateMiseAJour`.
+- **E4** : le catalogue commun est réservé à l'admin ; les inscriptions au prof propriétaire.
+- **E2** : la création d'un lien exige un document `codes_parent` correspondant.
+
+### Étape 3 : corrections qui demandent d'adapter le code
+- **C1** : un prof ne lit que les élèves de ses groupes, un parent que ses enfants liés. La recherche d'élèves passe par les groupes.
+- **C2 / M5** : un document de notes par élève, lisible par l'élève, ses parents et son prof.
+- **E1** : les codes d'invitation sont déplacés dans une collection dédiée, consultable par code exact, sur le modèle de `codes_parent`.
+- **E5 / M1 / M2** : les droits de lecture sont liés à l'appartenance au groupe et au statut Premium.
+
+Chaque étape se teste en local (`npm run dev`), puis se déploie. Toute modification de `firestore.rules` doit être reportée dans `firestore-rules-phase61-etape3.txt`, conformément à l'en-tête du fichier.
+
+---
+
+## 6. Corrections réalisées le 9 décembre 2026
+
+### Étape 2 : règles seules (`firestore.rules` et `firestore-rules-phase61-etape3.txt`, à l'identique)
+
+| Faille | Correction |
+|---|---|
+| C3 | `quiz_results_v2` : seul l'**auteur du quiz** modifie un résultat, et uniquement les champs de correction. |
+| C4 | `notifications` : un destinataire ne modifie que `statut` et `luAt`. Un prof crée des notifications individuelles en son nom ; la diffusion « tous » est réservée à l'admin. |
+| C5 | `cours_sections` : écriture réservée à l'admin et à l'**auteur du cours**. La lecture reste à traiter à l'étape 3. |
+| E2 | `liens_parent_enfant` : la création exige un `codes_parent` existant qui désigne bien l'élève. Un parent ne peut plus changer d'enfant sur un lien existant. |
+| E3 | `groupes_prof` : un élève ne modifie que `nombreInscrits` et `dateMiseAJour`. |
+| E4 | `matieres`, `disciplines`, `chapitres`, `emploi_du_temps` : réservés à l'admin. `inscriptions_groupe` : modifiable seulement par le prof du groupe. |
+
+Adaptation du code : `suiviSeanceService.ts` signe désormais les notifications avec l'identifiant réel du prof.
+
+### Étape 1 : validation manuelle des professeurs
+- **Règles :** `isProf()` et `isProfPremiumActif()` exigent `profValide != false`, dans Firestore comme dans Storage (`isProfOrAdmin()`). Un compte « prof » créé par inscription libre doit porter `profValide: false`. Seul l'admin peut modifier `profValide`.
+- **Comptes existants :** sans le champ, ils restent **validés**. Aucune migration n'est nécessaire et il n'y a aucune coupure.
+- **Application :**
+  - `AuthContext.tsx` crée les nouveaux profs avec `profValide: false`.
+  - `ProtectedRoute` affiche `CompteProfEnAttente` tant que le compte n'est pas validé.
+  - Le panneau **« Comptes professeurs à valider »** apparaît en tête de *Admin → Utilisateurs* (`ValidationProfs.tsx`), avec les actions Valider et Refuser. Refuser désactive le compte.
+- **Garde-fou :** `scripts/verifier-regles-firestore.cjs` contrôle 9 nouveaux correctifs (23 au total).
+
+### À faire par l'administrateur après le déploiement
+**Revoir la liste des professeurs existants** (Admin → Utilisateurs → filtre Rôle « Professeur »). Les comptes créés avant aujourd'hui sont validés d'office. Désactivez ceux que vous ne reconnaissez pas.
+
+### Reste à traiter (étape 3, avec adaptation du code)
+C1 (lecture des profils), C2 (feuilles de notes), lecture des résultats et progressions, E1 (codes d'invitation), E5, M1, M2, M5, et la lecture de `cours_sections`.
+
+**Limite non corrigeable par les règles :** les scores de quiz sont calculés dans le navigateur de l'élève. Un élève techniquement habile pourrait enregistrer un faux score. Seul un calcul côté serveur (Railway) supprimerait ce risque.

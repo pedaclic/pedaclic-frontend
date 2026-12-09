@@ -21,6 +21,7 @@
  */
 import { useSearchParams } from 'react-router-dom';
 import React, { useState, useEffect, useCallback } from 'react';
+import ValidationProfs from './ValidationProfs';
 import {
   Users,
   Search,
@@ -1168,6 +1169,9 @@ const UserManager: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* ★ Audit 09/12/2026 — comptes professeurs en attente de validation */}
+        <ValidationProfs onChange={loadData} />
 
         {renderGlobalStats()}
 

@@ -26,6 +26,8 @@ import {
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import type { User, UserRole, RegisterFormData, AuthContextType } from '../types';
+// Écran affiché aux professeurs en attente de validation (audit 09/12/2026)
+import CompteProfEnAttente from '../components/CompteProfEnAttente';
 import { estAbonnementPremiumActif } from '../types/premiumPlans';
 
 // ==================== MESSAGES D'ERREUR EN FRANÇAIS ====================
@@ -198,6 +200,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           sexe: data.sexe || undefined,
           sexeAutre: data.sexeAutre || undefined,
           isPremium: premiumActif,
+          // ★ Audit 09/12/2026 : seul `false` explicite signifie « en attente »
+          // (les comptes professeurs antérieurs n'ont pas le champ → validés).
+          profValide: data.profValide !== false,
           subscriptionEnd,
           subscriptionPlan: data.subscriptionPlan || undefined,
           coursChoisis: data.coursChoisis || [],
@@ -268,6 +273,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       if (additionalData?.emailVerificationRequired === true) {
         baseData.emailVerificationRequired = true;
+      }
+      // ★ Audit sécurité 09/12/2026 — un compte PROFESSEUR créé par
+      //   inscription libre (formulaire ou Google) attend la validation de
+      //   l'administrateur. Les règles Firestore EXIGENT ce champ à `false`
+      //   pour un rôle « prof » ; seul l'admin peut le passer à `true`.
+      if (baseData.role === 'prof') {
+        baseData.profValide = false;
       }
       await setDoc(userRef, baseData);
     } else {
@@ -604,6 +616,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   //   connexion avec un message (`motif: 'role'`) pour changer de compte.
   if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
     return <Navigate to="/connexion" replace state={{ from, motif: 'role' }} />;
+  }
+
+  // ★ Audit sécurité 09/12/2026 — professeur inscrit mais pas encore
+  //   validé par l'admin : aucune page enseignant, écran d'attente à la place.
+  if (currentUser.role === 'prof' && currentUser.profValide === false) {
+    return <CompteProfEnAttente />;
   }
 
   // Vérification du statut Premium

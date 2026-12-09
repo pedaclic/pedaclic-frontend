@@ -61,6 +61,13 @@ export interface User {
   /** Libellé libre quand `sexe === 'autre'`. Vide ou absent sinon. */
   sexeAutre?: string;
   isPremium: boolean;             // Statut Premium
+  /**
+   * ★ Audit sécurité 09/12/2026 — compte PROFESSEUR validé par l'admin.
+   * `false` : inscription « professeur » en attente de validation (aucun
+   * droit enseignant, cf. firestore.rules → isProf()). Absent ou `true` :
+   * compte validé (les professeurs inscrits avant cette date le sont tous).
+   */
+  profValide?: boolean;
   subscriptionEnd?: Date | null;  // Date de fin d'abonnement Premium
   /** Formule souscrite (mensuel, annuel, ou cours à la carte) */
   subscriptionPlan?: FormulePremium;

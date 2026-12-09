@@ -44,7 +44,7 @@ import {
   limit,
   Timestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import type { SuiviSeanceEleve, AbsenceGroupe } from '../types/groupeAbsences.types';
 import { getAbsencesByPeriod } from './groupeAbsencesService';
 // Notifications temps réel : on s'appuie sur le service existant
@@ -286,7 +286,9 @@ export async function notifierParents(params: {
           destinataireId: lien.parentId,
           destinataireRole: 'parent',
           // Identifiants & métadonnées du message
-          emetteurId: 'system_suivi',
+          // ★ Audit 09/12/2026 : les règles exigent que l'émetteur d'une
+          //   notification créée par un prof soit le prof lui-même.
+          emetteurId: auth.currentUser?.uid ?? 'system_suivi',
           emetteurNom: params.profNom,
           type: typeNotif,
           titre: params.sujet,
