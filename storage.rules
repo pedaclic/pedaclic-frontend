@@ -19,9 +19,19 @@ service firebase.storage {
     function isProfOrAdmin() {
       return request.auth != null && (
         userRole() == 'admin' ||
-        (userRole() == 'prof' &&
-         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('profValide', true) == true)
+        (userRole() == 'prof' && !profEnAttente(
+          firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data))
       );
+    }
+
+    /** Compte professeur en attente de validation — même règle que
+        profEnAttente() dans firestore.rules (champ à false, ou champ absent
+        sur un compte créé à partir du 09/12/2026). */
+    function profEnAttente(u) {
+      return u.get('profValide', null) == false ||
+             (u.get('profValide', null) == null &&
+              u.get('createdAt', null) is timestamp &&
+              u.createdAt >= timestamp.date(2026, 12, 9));
     }
 
     /** Abonné Premium ACTIF — même logique que estAbonnementPremiumActif()

@@ -43,10 +43,21 @@ service cloud.firestore {
     }
 
     // ★ Audit sécurité 09/12/2026 — un professeur n'a ses droits qu'une fois
-    //   son compte VALIDÉ par l'admin. `profValide` absent = compte antérieur
-    //   à cette date (validé d'office) ; `false` = inscription en attente.
+    //   son compte VALIDÉ par l'admin. Compte EN ATTENTE :
+    //     • profValide == false (écrit par l'application à l'inscription) ;
+    //     • OU profValide absent ET compte créé à partir du 09/12/2026
+    //       (inscription faite avec une ANCIENNE version de l'application,
+    //        restée en cache PWA, qui n'écrit pas le champ).
+    //   Comptes antérieurs (champ absent, créés avant cette date) : validés.
+    function profEnAttente(u) {
+      return u.get('profValide', null) == false ||
+             (u.get('profValide', null) == null &&
+              u.get('createdAt', null) is timestamp &&
+              u.createdAt >= timestamp.date(2026, 12, 9));
+    }
+
     function isProf() {
-      return hasRole('prof') && getUserData().get('profValide', true) == true;
+      return hasRole('prof') && !profEnAttente(getUserData());
     }
 
     function isEleve() {
@@ -69,7 +80,7 @@ service cloud.firestore {
     // OU date de fin dans le futur). Un seul get() du profil.
     function isProfPremiumActif() {
       let u = getUserData();
-      return isSignedIn() && u.role == 'prof' && u.get('profValide', true) == true &&
+      return isSignedIn() && u.role == 'prof' && !profEnAttente(u) &&
              u.isPremium == true &&
              (u.get('subscriptionEnd', null) == null ||
               u.subscriptionEnd > request.time);
@@ -111,11 +122,12 @@ service cloud.firestore {
                         request.resource.data.keys().hasAll(['email', 'role', 'isPremium']) &&
                         request.resource.data.role in ['eleve', 'prof', 'parent'] &&
                         request.resource.data.isPremium == false &&
-                        // ★ Audit 09/12/2026 : un professeur inscrit seul est
-                        //   créé EN ATTENTE (profValide == false), jamais validé.
+                        // ★ Audit 09/12/2026 : un professeur inscrit seul ne peut
+                        //   JAMAIS se valider lui-même, et sa date de création est
+                        //   l'heure du serveur (pas d'antidatage : cf. profEnAttente).
                         request.resource.data.get('profValide', false) == false &&
                         (request.resource.data.role != 'prof' ||
-                         request.resource.data.get('profValide', null) == false) &&
+                         request.resource.data.get('createdAt', null) == request.time) &&
                         !request.resource.data.keys().hasAny(['subscriptionEnd', 'subscriptionPlan', 'isActive'])) ||
                        (isAdmin() &&
                         request.resource.data.keys().hasAll(['email', 'role', 'isPremium']));

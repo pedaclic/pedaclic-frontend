@@ -28,6 +28,7 @@ import { auth, db } from '../firebase';
 import type { User, UserRole, RegisterFormData, AuthContextType } from '../types';
 // Écran affiché aux professeurs en attente de validation (audit 09/12/2026)
 import CompteProfEnAttente from '../components/CompteProfEnAttente';
+import { profEstEnAttente } from '../config/validationProfs';
 import { estAbonnementPremiumActif } from '../types/premiumPlans';
 
 // ==================== MESSAGES D'ERREUR EN FRANÇAIS ====================
@@ -200,9 +201,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           sexe: data.sexe || undefined,
           sexeAutre: data.sexeAutre || undefined,
           isPremium: premiumActif,
-          // ★ Audit 09/12/2026 : seul `false` explicite signifie « en attente »
-          // (les comptes professeurs antérieurs n'ont pas le champ → validés).
-          profValide: data.profValide !== false,
+          // ★ Audit 09/12/2026 : même règle que profEnAttente() (firestore.rules)
+          profValide: !profEstEnAttente(data.profValide, data.createdAt?.toDate?.() ?? null),
           subscriptionEnd,
           subscriptionPlan: data.subscriptionPlan || undefined,
           coursChoisis: data.coursChoisis || [],

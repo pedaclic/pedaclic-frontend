@@ -25,6 +25,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
+import { profEstEnAttente } from '../../config/validationProfs';
 
 /** Demande d'activation d'un compte professeur. */
 interface DemandeProf {
@@ -47,30 +48,32 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
   const [message, setMessage] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  /** Charge les comptes professeurs en attente (deux égalités : aucun index composite requis). */
+  /**
+   * Charge les comptes professeurs en attente. On lit tous les professeurs
+   * (peu nombreux) et on filtre ici avec la MÊME règle que firestore.rules :
+   * un compte créé via une ancienne version de l'application n'a pas le
+   * champ profValide, une requête « profValide == false » le manquerait.
+   */
   const charger = useCallback(async () => {
     setChargement(true);
     setErreur(null);
     try {
       const snap = await getDocs(
-        query(
-          collection(db, 'users'),
-          where('role', '==', 'prof'),
-          where('profValide', '==', false)
-        )
+        query(collection(db, 'users'), where('role', '==', 'prof'))
       );
       const liste = snap.docs
-        .map((d) => {
-          const data = d.data();
-          return {
-            uid: d.id,
-            displayName: data.displayName || '(sans nom)',
-            email: data.email || '',
-            createdAt: data.createdAt?.toDate?.() ?? null,
-          };
-        })
-        // Les comptes déjà refusés (désactivés) ne sont plus proposés.
-        .filter((_, i) => snap.docs[i].data().isActive !== false)
+        .map((d) => ({ d, data: d.data() }))
+        .filter(({ data }) =>
+          // Les comptes déjà refusés (désactivés) ne sont plus proposés.
+          data.isActive !== false &&
+          profEstEnAttente(data.profValide, data.createdAt?.toDate?.() ?? null)
+        )
+        .map(({ d, data }) => ({
+          uid: d.id,
+          displayName: data.displayName || '(sans nom)',
+          email: data.email || '',
+          createdAt: data.createdAt?.toDate?.() ?? null,
+        }))
         .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
       setDemandes(liste);
     } catch (e) {
@@ -127,8 +130,10 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
     }
   };
 
-  // Rien à afficher : ni demande, ni message, ni erreur.
-  if (!chargement && demandes.length === 0 && !message && !erreur) return null;
+  // Rien à afficher pendant le chargement (évite un « flash » du panneau),
+  // ni quand il n'y a ni demande, ni message, ni erreur.
+  if (chargement) return null;
+  if (demandes.length === 0 && !message && !erreur) return null;
 
   return (
     /* <!-- Encadré mis en évidence en haut de la gestion des utilisateurs --> */
@@ -145,7 +150,6 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
 
       {message && <div className="validation-profs__message" role="status">{message}</div>}
       {erreur && <div className="validation-profs__erreur" role="alert">⚠️ {erreur}</div>}
-      {chargement && <p className="validation-profs__aide">Chargement…</p>}
 
       {/* <!-- Liste des demandes --> */}
       {demandes.length > 0 && (

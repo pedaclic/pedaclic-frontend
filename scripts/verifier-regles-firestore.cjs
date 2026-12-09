@@ -90,10 +90,14 @@ const INVARIANTS = [
   ['match /users/{userId} {', "affectedKeys() .hasAny(['role', 'isPremium', 'subscriptionEnd', 'subscriptionPlan', 'isActive', 'emailVerificationRequired', 'createdAt', 'profValide', 'profValideLe', 'profValidePar'])",
    'Phase 60 + audit 12/2026 : champs de privilège (dont la validation prof) non modifiables par l\'utilisateur'],
   // Audit sécurité 09/12/2026 — validation des comptes professeurs
-  ['match /users/{userId} {', "request.resource.data.get('profValide', null) == false",
-   'Audit 12/2026 : un professeur inscrit seul est créé en attente de validation'],
-  ['function isProf() {', "getUserData().get('profValide', true) == true",
+  ['match /users/{userId} {', "request.resource.data.get('profValide', false) == false",
+   'Audit 12/2026 : un professeur inscrit seul ne peut pas se valider lui-même'],
+  ['match /users/{userId} {', "request.resource.data.get('createdAt', null) == request.time",
+   'Audit 12/2026 : date de création d\'un professeur = heure serveur (pas d\'antidatage)'],
+  ['function isProf() {', '!profEnAttente(getUserData())',
    'Audit 12/2026 : droits enseignant réservés aux comptes professeurs validés'],
+  ['function profEnAttente(u) {', 'timestamp.date(2026, 12, 9)',
+   'Audit 12/2026 : comptes professeurs créés depuis le 09/12/2026 en attente par défaut'],
   // Audit sécurité 09/12/2026 — corrections des règles seules (étape 2)
   ['match /notifications/{notifId} {', ".hasOnly(['statut', 'luAt'])",
    'Audit 12/2026 (C4) : un destinataire ne modifie que le statut de lecture'],
