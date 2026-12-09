@@ -114,3 +114,47 @@ Adaptation du code : `suiviSeanceService.ts` signe désormais les notifications 
 C1 (lecture des profils), C2 (feuilles de notes), lecture des résultats et progressions, E1 (codes d'invitation), E5, M1, M2, M5, et la lecture de `cours_sections`.
 
 **Limite non corrigeable par les règles :** les scores de quiz sont calculés dans le navigateur de l'élève. Un élève techniquement habile pourrait enregistrer un faux score. Seul un calcul côté serveur (Railway) supprimerait ce risque.
+
+---
+
+## 7. Étape 3, lot 1 : parents et élèves limités à ce qui les concerne (9 décembre 2026, soir)
+
+### Principe
+Les liens parent ↔ enfant ont des identifiants aléatoires, que les règles ne savent pas retrouver. Deux collections à **identifiant déterministe** sont donc créées, sur le modèle de `membres_groupe` (Phase 61) :
+- `parents_eleves/{parentId}_{eleveId}` : créé seulement si un lien **actif** relie ce parent à cet élève ;
+- `parents_groupes/{parentId}_{groupeId}` : créé seulement si le parent suit un élève **membre** de ce groupe.
+
+Ces documents sont créés par l'application du parent (`accesParentService.ts`) :
+- **à la liaison** d'un enfant ;
+- **à chaque ouverture de l'espace parent**, ce qui migre automatiquement les liens existants et suit les nouvelles classes.
+
+### Règles modifiées
+
+| Collection | Avant | Après |
+|---|---|---|
+| `users` (lecture unitaire) | tout parent | le parent lit **ses enfants** seulement |
+| `quiz_results`, `quiz_results_v2`, `progressions` | tout parent | le parent lit **ses enfants** seulement |
+| `inscriptions_groupe` | tout élève, tout parent | l'élève lit **ses** inscriptions, le parent celles de **ses enfants** |
+| `feuilles_notes` | tout utilisateur connecté | prof du groupe, **membres** du groupe, **parents d'un membre**, admin |
+| `liens_parent_enfant` | code vérifié via `codes_parent` | + le code doit être le **code actuel** d'un compte **élève** ; un lien révoqué ne peut pas être réactivé par le parent |
+
+### Code adapté
+- `parentService.ts` :
+  - la liaison ne lit plus le profil de l'enfant avant le lien ; c'est la règle qui vérifie le code ;
+  - `getEnfantsLies` synchronise les accès ;
+  - la révocation retire l'accès.
+- `FeuillesNotesView.tsx` : la vue élève et parent ne lit plus la liste de la classe (noms et e-mails des camarades). Les moyennes et le rang sont calculés à partir de la feuille elle-même. Il peut y avoir une petite différence de rang si un élève ayant quitté la classe a encore des notes.
+- `StudentDashboard.tsx`, `ParentDashboard.tsx` : transmission du nom affiché.
+
+### Avant de déployer
+**Admin → tableau de bord → carte « 🛠️ Maintenance » → relancer la migration Phase 61** (idempotente). Elle garantit que chaque élève inscrit a son document `membres_groupe`, sans lequel il ne verrait plus ses notes.
+
+### Retour arrière (si un test échoue)
+```bash
+git checkout f272079 -- firestore.rules firestore-rules-phase61-etape3.txt scripts/verifier-regles-firestore.cjs
+npm run deploy:rules
+```
+Ces commandes rétablissent les règles de l'après-midi. Le nouveau code reste compatible avec elles.
+
+### Limite connue, à traiter au lot 2
+**E1, codes d'invitation lisibles par tous :** un élève averti peut encore rejoindre une classe qui n'est pas la sienne, puis en lire les notes. La correction demande une collection `codes_invitation` et la migration des codes existants.

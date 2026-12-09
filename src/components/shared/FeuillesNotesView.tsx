@@ -7,7 +7,6 @@ import React, { useState, useEffect } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { getFeuillesForEleve, getFeuillesForParent } from '../../services/feuillesNotesService';
 import { buildLignesNotes } from '../../services/feuillesNotesService';
-import { getElevesGroupe } from '../../services/profGroupeService';
 import type { FeuilleDeNotes, LigneNotes, StatutAbsenceDevoir } from '../../types/feuillesNotes.types';
 import {
   STATUT_ABSENCE_LABELS,
@@ -31,9 +30,15 @@ interface FeuillesNotesViewProps {
    *     (utilisé côté élève pour exploiter toute la largeur).
    */
   listLayout?: 'sidebar' | 'grid';
+  /**
+   * ★ Audit sécurité 09/12/2026 — noms à afficher pour les élèves concernés
+   * ({ uid: nom }). La vue ne lit PLUS la liste de la classe (noms et emails
+   * des camarades) : les lignes sont construites à partir de la feuille elle-même.
+   */
+  nomsEleves?: Record<string, string>;
 }
 
-const FeuillesNotesView: React.FC<FeuillesNotesViewProps> = ({ eleveIds, showGroupeNom = true, filterForEleves = true, listLayout = 'sidebar' }) => {
+const FeuillesNotesView: React.FC<FeuillesNotesViewProps> = ({ eleveIds, showGroupeNom = true, filterForEleves = true, listLayout = 'sidebar', nomsEleves = {} }) => {
   const [feuilles, setFeuilles] = useState<FeuilleDeNotes[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedFeuille, setSelectedFeuille] = useState<FeuilleDeNotes | null>(null);
@@ -62,14 +67,22 @@ const FeuillesNotesView: React.FC<FeuillesNotesViewProps> = ({ eleveIds, showGro
       setLignes([]);
       return;
     }
-    getElevesGroupe(selectedFeuille.groupeId).then((insc) => {
-      setLignes(
-        buildLignesNotes(
-          selectedFeuille,
-          insc.map((i) => ({ eleveId: i.eleveId, eleveNom: i.eleveNom, eleveEmail: i.eleveEmail }))
-        )
-      );
-    });
+    // ★ Audit sécurité 09/12/2026 — on ne lit plus les inscriptions de la
+    //   classe (noms + emails de tous les camarades). Les élèves pris en compte
+    //   pour les moyennes et le RANG sont ceux qui ont des notes ou des
+    //   absences dans la feuille ; seuls les noms des élèves concernés
+    //   (l'élève lui-même / l'enfant du parent) sont connus et affichés.
+    const ids = new Set<string>([
+      ...Object.keys(selectedFeuille.notes || {}),
+      ...Object.keys(selectedFeuille.absences || {}),
+      ...eleveIds,
+    ]);
+    setLignes(
+      buildLignesNotes(
+        selectedFeuille,
+        [...ids].map((id) => ({ eleveId: id, eleveNom: nomsEleves[id] || '', eleveEmail: '' }))
+      )
+    );
   }, [selectedFeuille?.id]);
 
   const lignesFiltrees = filterForEleves && eleveIds.length > 0

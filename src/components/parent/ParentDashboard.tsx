@@ -735,6 +735,10 @@ const ParentDashboard: React.FC = () => {
                         eleveIds={[enfantSelectionne]}
                         showGroupeNom={true}
                         filterForEleves={true}
+                        nomsEleves={{
+                          [enfantSelectionne]:
+                            enfants.find((e) => e.enfantId === enfantSelectionne)?.enfantNom || 'Mon enfant',
+                        }}
                       />
                     </div>
                   )}

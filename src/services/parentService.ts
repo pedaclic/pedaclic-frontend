@@ -28,6 +28,12 @@ import {
   Timestamp
 } from 'firebase/firestore';
 import { db } from '../firebase';
+// ★ Audit sécurité 09/12/2026 (étape 3) — accès parent vérifiable par les règles
+import {
+  enregistrerAccesEnfant,
+  retirerAccesEnfant,
+  synchroniserAccesParent,
+} from './accesParentService';
 import {
   getSuiviComplet,
   getResultatsEleve,
@@ -277,50 +283,21 @@ export async function lierEnfant(
     }
 
     // ===== 2. Rechercher l'élève par code =====
-    // ★ Correctif liaison parent :
-    //   2a. lecture directe codes_parent/{code} (autorisée au parent) puis du
-    //       profil de l'élève (lecture unitaire déjà autorisée au parent) ;
-    //       le code doit toujours correspondre au profil (code régénéré →
-    //       l'ancien code ne fonctionne plus) ;
-    //   2b. repli sur l'ancienne recherche (admin / prof uniquement).
+    // ★ Audit sécurité 09/12/2026 (étape 3) : le parent ne lit PLUS le profil
+    //   de l'élève avant d'être lié (les règles ne l'autorisent qu'une fois le
+    //   lien établi). La correspondance code → élève vient de codes_parent ;
+    //   c'est la RÈGLE Firestore de création du lien qui vérifie que le code
+    //   est bien le code actuel de cet élève (users.codeParent) et que le
+    //   compte est un élève.
     let enfantId: string | null = null;
-    let eleveData: Record<string, any> | null = null;
-
     try {
       const codeSnap = await getDoc(doc(db, COL_CODES_PARENT, codeNormalise));
-      const idTrouve = codeSnap.exists() ? (codeSnap.data().eleveId as string) : null;
-      if (idTrouve) {
-        const eleveSnap = await getDoc(doc(db, 'users', idTrouve));
-        const d = eleveSnap.exists() ? eleveSnap.data() : null;
-        if (d && d.role === 'eleve' && d.codeParent === codeNormalise) {
-          enfantId = idTrouve;
-          eleveData = d;
-        }
-      }
+      enfantId = codeSnap.exists() ? (codeSnap.data().eleveId as string) : null;
     } catch (e) {
       console.warn('[parentService] Lecture du code parent impossible :', e);
     }
 
     if (!enfantId) {
-      try {
-        const snapshot = await getDocs(
-          query(
-            collection(db, 'users'),
-            where('codeParent', '==', codeNormalise),
-            where('role', '==', 'eleve'),
-            limit(1)
-          )
-        );
-        if (!snapshot.empty) {
-          enfantId = snapshot.docs[0].id;
-          eleveData = snapshot.docs[0].data();
-        }
-      } catch {
-        // Recherche réservée à l'admin / au prof : refus attendu pour un parent.
-      }
-    }
-
-    if (!enfantId || !eleveData) {
       throw new Error(
         'Code d\'invitation introuvable. Vérifiez le code ; s\'il est correct, demandez à votre enfant ' +
         'de se connecter et d\'afficher son code parent sur son tableau de bord, puis réessayez.'
@@ -343,19 +320,53 @@ export async function lierEnfant(
     }
 
     // ===== 4. Créer le document de liaison =====
-    const lienData: Omit<LienParentEnfant, 'id'> = {
+    //   Les informations de l'enfant (nom, email, classe) ne sont pas encore
+    //   lisibles : le lien est créé d'abord (la règle vérifie le code), puis
+    //   l'accès vérifiable (parents_eleves), et seulement ensuite on lit le
+    //   profil de l'enfant pour compléter le lien.
+    let lienData: Omit<LienParentEnfant, 'id'> = {
       parentId,
       enfantId,
-      enfantNom: eleveData.displayName || eleveData.email,
-      enfantEmail: eleveData.email,
-      // ★ Correctif : Firestore refuse `undefined` → champ omis s'il est vide
-      ...(eleveData.classe ? { enfantClasse: eleveData.classe } : {}),
+      enfantNom: '',
+      enfantEmail: '',
       codeInvitation: codeNormalise,
       statut: 'actif',
       dateCreation: new Date(),
     };
 
-    const docRef = await addDoc(liensRef, lienData);
+    let docRef;
+    try {
+      docRef = await addDoc(liensRef, lienData);
+    } catch (e) {
+      // Refus de la règle : code périmé (régénéré par l'élève) ou compte non élève.
+      console.warn('[parentService] Lien refusé par les règles :', e);
+      throw new Error(
+        'Ce code n\'est plus valide. Demandez à votre enfant d\'afficher son code parent ' +
+        'actuel sur son tableau de bord, puis réessayez.'
+      );
+    }
+
+    // ===== 5. Accès vérifiable (parents_eleves) puis profil de l'enfant =====
+    await enregistrerAccesEnfant(parentId, enfantId, docRef.id);
+    try {
+      const eleveSnap = await getDoc(doc(db, 'users', enfantId));
+      const eleveData = eleveSnap.exists() ? eleveSnap.data() : null;
+      if (eleveData) {
+        const complement = {
+          enfantNom: eleveData.displayName || eleveData.email || '',
+          enfantEmail: eleveData.email || '',
+          // ★ Correctif : Firestore refuse `undefined` → champ omis s'il est vide
+          ...(eleveData.classe ? { enfantClasse: eleveData.classe } : {}),
+        };
+        await updateDoc(docRef, complement);
+        lienData = { ...lienData, ...complement };
+      }
+    } catch (e) {
+      console.warn('[parentService] Profil de l\'enfant non lu (lien créé) :', e);
+    }
+
+    // ===== 6. Accès aux classes de l'enfant (feuilles de notes) — non bloquant =====
+    await synchroniserAccesParent(parentId, [{ id: docRef.id, enfantId }]).catch(() => undefined);
 
     return {
       id: docRef.id,
@@ -385,7 +396,7 @@ export async function getEnfantsLies(parentId: string): Promise<LienParentEnfant
 
     const snapshot = await getDocs(q);
 
-    return snapshot.docs.map(doc => ({
+    const liens = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
       dateCreation: toDate(doc.data().dateCreation),
@@ -393,6 +404,16 @@ export async function getEnfantsLies(parentId: string): Promise<LienParentEnfant
         ? toDate(doc.data().dateDerniereConsultation)
         : undefined,
     })) as LienParentEnfant[];
+
+    // ★ Audit sécurité 09/12/2026 (étape 3) : crée les accès vérifiables
+    //   (parents_eleves, parents_groupes) AVANT toute lecture des données des
+    //   enfants — migration automatique des liens existants. Non bloquant.
+    await synchroniserAccesParent(
+      parentId,
+      liens.map((l) => ({ id: l.id, enfantId: l.enfantId }))
+    ).catch((e) => console.warn('[parentService] Synchronisation des accès :', e));
+
+    return liens;
   } catch (error) {
     console.error('Erreur récupération enfants liés:', error);
     return [];
@@ -460,6 +481,9 @@ export async function revoquerLien(lienId: string, parentId: string): Promise<vo
       statut: 'revoque',
       dateRevocation: new Date()
     });
+
+    // ★ Audit 09/12/2026 : fin de l'accès aux données de l'enfant
+    await retirerAccesEnfant(parentId, lienSnap.data().enfantId);
   } catch (error: any) {
     console.error('Erreur révocation lien:', error);
     throw error;
