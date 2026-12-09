@@ -12,8 +12,9 @@
 //
 // CE QUE FAIT LE SCRIPT
 //   1. Storage : retire la métadonnée `firebaseStorageDownloadTokens`
-//      des fichiers de ebooks/pdf, ebooks/html, ressources et cahiers
-//      (pièces jointes des séances du cahier de textes).
+//      des fichiers de ebooks/pdf, ebooks/html, ressources, cahiers
+//      (pièces jointes des séances), quiz-media (supports de quiz) et
+//      quiz-reponses-audio (réponses orales des élèves).
 //   2. Firestore : retire le paramètre `token=` des champs `fichierURL`
 //      (collections `ebooks` et `ressources`) et des `piecesJointes[].url`
 //      (collection `entrees_cahier`) — simple nettoyage.
@@ -40,7 +41,19 @@ const fs = require('fs');
 const path = require('path');
 
 // --- Dossiers Storage dont les jetons doivent disparaître ---
-const DOSSIERS_PROTEGES = ['ebooks/pdf/', 'ebooks/html/', 'ressources/', 'cahiers/'];
+// quiz-media : supports audio/vidéo des questions de quiz ;
+// quiz-reponses-audio : réponses orales enregistrées par les élèves.
+// (Les URL de ces deux dossiers, rangées dans les quiz et les résultats,
+//  ne sont pas réécrites dans Firestore : jeton révoqué = lien inerte, et
+//  l'application ignore le jeton à la lecture.)
+const DOSSIERS_PROTEGES = [
+  'ebooks/pdf/',
+  'ebooks/html/',
+  'ressources/',
+  'cahiers/',
+  'quiz-media/',
+  'quiz-reponses-audio/',
+];
 // --- Collections Firestore dont on nettoie le champ fichierURL ---
 const COLLECTIONS = ['ebooks', 'ressources'];
 

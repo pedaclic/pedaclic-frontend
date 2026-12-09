@@ -91,7 +91,7 @@ Collez une ancienne URL de PDF : vous devez obtenir une **erreur 403**.
 - **Vidéos des ressources** : elles sont téléchargées entièrement avant la lecture, sans lecture progressive. C'est acceptable pour des vidéos courtes ; les longues vidéos relèvent de la Médiathèque.
 - **Fiches HTML** : sans `allow-same-origin`, une fiche qui utilise `localStorage` ou les cookies ne pourra plus le faire. Les scripts, animations et polices Google fonctionnent.
 - **Les ressources Premium** restent contrôlées seulement côté interface pour le fichier joint : la règle Storage `ressources/` exige une connexion, pas un abonnement. Les fichiers sont rangés sous un identifiant temporaire (`temp_…`), ce qui empêche de vérifier le statut Premium de la ressource dans la règle.
-- **Non traités** (même mécanisme `getDownloadURL`, rattrapables de la même façon) : supports de quiz (`quiz-media/`), réponses vocales (`quiz-reponses-audio/`).
+- Supports de quiz et réponses vocales : traités à la section 7.
 
 ## 6. Complément : pièces jointes des séances (cahier de textes)
 
@@ -113,3 +113,18 @@ Collez une ancienne URL de PDF : vous devez obtenir une **erreur 403**.
 
 ### Limite
 La restriction **par classe** (seuls les élèves du groupe) n'est pas appliquée : un cahier partagé reste lisible par tout utilisateur connecté, comme ses séances dans Firestore. Pour la mettre en place, il faudrait d'abord modifier les règles Firestore (`cahiers_textes`, `entrees_cahier`), puis les règles Storage, en vérifiant que tous les cahiers partagés ont des `groupeIds` renseignés.
+
+## 7. Complément : supports de quiz et réponses orales
+
+### Ce qui change
+- **Supports audio/vidéo des questions (`quiz-media/`)** : enregistrés sans jeton et lus via le SDK authentifié. L'audio se charge dès l'affichage de la question ; la vidéo au clic sur **« ▶ Charger la vidéo »**. Les liens externes (YouTube, Vimeo, MP3 hébergé ailleurs) ne changent pas.
+- **Réponses orales des élèves (`quiz-reponses-audio/`)** : enregistrées sans jeton. La réécoute juste après l'enregistrement utilise la copie locale, sans nouveau téléchargement. Une réponse déjà envoyée est rechargée de façon authentifiée.
+- **Correctif :** le lecteur de support est recréé à chaque question. Avant, le compteur d'écoutes (`lecturesMax`) pouvait se transmettre d'une question à la suivante.
+- **Règles Storage inchangées :** elles étaient déjà correctes. `quiz-media` exige une connexion ; `quiz-reponses-audio` est réservé à l'élève lui-même et aux profs/admins.
+- **Script de révocation :** il traite aussi ces deux dossiers.
+
+### Fichiers concernés
+`src/components/quiz/MediaSupport.tsx` · `src/components/quiz/AudioRecorder.tsx` · `src/components/quiz/QuizPlayer.tsx` · `scripts/revoquer-jetons-storage.cjs`
+
+### Limite
+Tout prof connecté peut techniquement lire la réponse orale de n'importe quel élève, pas seulement celle de ses propres élèves. Pour restreindre davantage, il faudrait relier chaque enregistrement au quiz et à la classe dans les règles.

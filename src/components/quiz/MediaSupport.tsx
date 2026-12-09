@@ -17,8 +17,11 @@
  */
 
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from '../../firebase';
+// SÉCURITÉ (déc. 2026) : URL sans jeton public + lecture authentifiée
+// (storage.rules appliquées) — voir utils/fichierProtege.ts
+import { urlSansJeton, estUrlFirebaseStorage, useFichierProtege } from '../../utils/fichierProtege';
 import type { MediaSupport, TypeMediaSupport } from '../../types/quiz-advanced';
 
 // ============================================================
@@ -138,7 +141,8 @@ export const MediaSupportEditor: React.FC<MediaSupportEditorProps> = ({
           setProgress(null);
         },
         async () => {
-          const url = await getDownloadURL(task.snapshot.ref);
+          // URL SANS jeton : lisible uniquement par un utilisateur connecté
+          const url = urlSansJeton(task.snapshot.ref);
           // On bascule la source sur "upload" et on renseigne l'URL + le type détecté
           onChange({ ...value, type: typeMedia, source: 'upload', url });
           setProgress(null);
@@ -336,6 +340,41 @@ export const MediaSupportPlayer: React.FC<MediaSupportPlayerProps> = ({ media })
   const limite = media.lecturesMax && media.lecturesMax > 0 ? media.lecturesMax : 0;
   const quotaAtteint = limite > 0 && lectures >= limite;
 
+  // ── Fichier téléversé dans PedaClic (Firebase Storage) ──────────────
+  // SÉCURITÉ (déc. 2026) : chargé via le SDK authentifié puis lu depuis
+  // une URL locale `blob:`. Les liens externes (MP3 hébergé ailleurs,
+  // YouTube, Vimeo) restent lus directement.
+  //  - audio : chargé dès l'affichage de la question (fichier léger) ;
+  //  - vidéo : chargée au clic « ▶ Charger la vidéo » (jusqu'à 200 Mo,
+  //    on épargne les forfaits mobiles des élèves).
+  const estStockage =
+    estUrlFirebaseStorage(media.url) && info.provider !== 'youtube' && info.provider !== 'vimeo';
+  const [videoDemandee, setVideoDemandee] = useState(false);
+  const fichier = useFichierProtege(
+    estStockage && (media.type !== 'video' || videoDemandee) ? media.url : null
+  );
+  /** Source réellement donnée au lecteur (null tant que le fichier protégé n'est pas prêt). */
+  const srcLecteur = estStockage ? fichier.urlLocale : media.url;
+
+  /** Rendu de l'état d'attente d'un fichier protégé (bouton, chargement, erreur). */
+  const renduAttente = () => {
+    if (media.type === 'video' && !videoDemandee) {
+      return (
+        <button type="button" className="media-protege__bouton" onClick={() => setVideoDemandee(true)}>
+          ▶ Charger la vidéo
+        </button>
+      );
+    }
+    if (fichier.erreur) {
+      return (
+        <div className="media-protege__etat media-protege__etat--erreur" role="alert">
+          ⚠️ {fichier.erreur}
+        </div>
+      );
+    }
+    return <div className="media-protege__etat" role="status">⏳ Chargement du support…</div>;
+  };
+
   // Incrémente le compteur à chaque nouvelle lecture (évènement "play").
   const onPlay = () => {
     setLectures((n) => n + 1);
@@ -372,11 +411,14 @@ export const MediaSupportPlayer: React.FC<MediaSupportPlayerProps> = ({ media })
             loading="lazy"
           />
         </div>
+      ) : !srcLecteur ? (
+        // Fichier protégé pas encore prêt : bouton / chargement / erreur
+        renduAttente()
       ) : media.type === 'video' ? (
         // Lecteur vidéo natif
         <video
           ref={(el) => (mediaElRef.current = el)}
-          src={media.url}
+          src={srcLecteur}
           controls
           onPlay={onPlay}
           className="media-support-player__video"
@@ -385,7 +427,7 @@ export const MediaSupportPlayer: React.FC<MediaSupportPlayerProps> = ({ media })
         // Lecteur audio natif
         <audio
           ref={(el) => (mediaElRef.current = el)}
-          src={media.url}
+          src={srcLecteur}
           controls
           onPlay={onPlay}
           className="media-support-player__audio"

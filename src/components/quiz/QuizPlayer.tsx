@@ -292,7 +292,9 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         {/* Support multimédia (compréhension orale) — affiché avant la réponse */}
         {currentQuestion.media && currentQuestion.media.url && (
           <div className="quiz-player__media">
-            <MediaSupportPlayer media={currentQuestion.media} />
+            {/* key = id de la question : un lecteur NEUF par question (compteur
+                d'écoutes et fichier chargé ne passent pas d'une question à l'autre) */}
+            <MediaSupportPlayer key={currentQuestion.id} media={currentQuestion.media} />
           </div>
         )}
 

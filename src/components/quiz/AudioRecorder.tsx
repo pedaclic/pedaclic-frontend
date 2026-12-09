@@ -11,8 +11,10 @@
  */
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes } from 'firebase/storage';
 import { storage } from '../../firebase';
+// SÉCURITÉ (déc. 2026) : URL sans jeton public + relecture authentifiée
+import { urlSansJeton, useFichierProtege } from '../../utils/fichierProtege';
 
 interface AudioRecorderProps {
   userId: string;
@@ -43,7 +45,16 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
 }) => {
   const [etat, setEtat] = useState<EtatEnregistrement>(existingUrl ? 'done' : 'idle');
   const [secondes, setSecondes] = useState(0);
-  const [audioUrl, setAudioUrl] = useState<string | null>(existingUrl || null);
+  // `audioUrl` = aperçu LOCAL (blob:) de l'enregistrement qui vient d'être fait.
+  // Une réponse déjà envoyée (réouverture de la question) est rechargée via
+  // le SDK authentifié : son URL Storage n'est plus publique.
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  // Passe à false dès que l'élève recommence : l'ancienne réponse n'est plus à charger.
+  const [garderExistant, setGarderExistant] = useState(true);
+  const existant = useFichierProtege(
+    !audioUrl && garderExistant ? existingUrl || null : null
+  );
+  const urlEcoute = audioUrl || existant.urlLocale;
   const [erreur, setErreur] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -69,8 +80,10 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         const path = `quiz-reponses-audio/${userId}/${questionId}/${Date.now()}.webm`;
         const storageRef = ref(storage, path);
         await uploadBytes(storageRef, blob, { contentType: blob.type || 'audio/webm' });
-        const url = await getDownloadURL(storageRef);
-        setAudioUrl(url);
+        // URL SANS jeton (déc. 2026) : seuls l'élève et les profs/admins
+        // peuvent la lire (storage.rules). Pour la réécoute immédiate, on
+        // GARDE l'aperçu local `blob:` déjà affiché (inutile de retélécharger).
+        const url = urlSansJeton(storageRef);
         setEtat('done');
         onRecorded(url, duree);
       } catch (e: any) {
@@ -146,6 +159,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
 
   // --- Recommencer (efface l'enregistrement courant) ---
   const recommencer = () => {
+    setGarderExistant(false);
     setAudioUrl(null);
     setSecondes(0);
     setEtat('idle');
@@ -193,9 +207,16 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
           <span className="audio-recorder__status">⏳ Envoi de l'enregistrement…</span>
         )}
 
-        {etat === 'done' && audioUrl && (
+        {/* Réponse déjà envoyée : rechargement authentifié en cours / refusé */}
+        {etat === 'done' && !urlEcoute && existant.chargement && (
+          <span className="audio-recorder__status">⏳ Chargement de votre enregistrement…</span>
+        )}
+        {etat === 'done' && !urlEcoute && existant.erreur && (
+          <span className="audio-recorder__status">⚠️ {existant.erreur}</span>
+        )}
+        {etat === 'done' && urlEcoute && (
           <>
-            <audio src={audioUrl} controls className="audio-recorder__playback" />
+            <audio src={urlEcoute} controls className="audio-recorder__playback" />
             <button
               type="button"
               className="audio-recorder__btn audio-recorder__btn--redo"
