@@ -41,6 +41,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   'auth/user-disabled': 'Ce compte a été désactivé.',
   'auth/user-not-found': 'Aucun compte associé à cette adresse email.',
   'auth/wrong-password': 'Mot de passe incorrect.',
+  // ★ 10/12/2026 — Les projets Firebase récents (protection contre
+  //   l'énumération des emails) renvoient `auth/invalid-credential` au lieu
+  //   de user-not-found / wrong-password. Sans cette entrée, l'utilisateur
+  //   voyait le message générique « Une erreur est survenue ». Le message
+  //   reste volontairement neutre (ne dit pas si l'email existe).
+  'auth/invalid-credential': 'Email ou mot de passe incorrect.',
+  'auth/invalid-login-credentials': 'Email ou mot de passe incorrect.',
   'auth/too-many-requests': 'Trop de tentatives. Veuillez réessayer plus tard.',
   'auth/network-request-failed': 'Erreur de connexion. Vérifiez votre connexion internet.',
   // ★ 06/12/2026 — Connexion Google (fenêtre surgissante) : messages explicites
