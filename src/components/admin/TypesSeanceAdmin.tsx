@@ -40,6 +40,14 @@ const TypesSeanceAdmin: React.FC = () => {
 
   const modifie = useMemo(() => JSON.stringify(original) !== JSON.stringify(liste), [original, liste]);
 
+  // Phase 66.1 — avertit si l'on quitte la page sans avoir sauvegardé
+  useEffect(() => {
+    if (!modifie) return;
+    const avertir = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', avertir);
+    return () => window.removeEventListener('beforeunload', avertir);
+  }, [modifie]);
+
   const maj = (cle: string, champ: Partial<TypeSeanceDef>) =>
     setListe(l => l.map(t => (t.cle === cle ? { ...t, ...champ } : t)));
 
@@ -72,6 +80,7 @@ const TypesSeanceAdmin: React.FC = () => {
     setEnregistrement(true);
     try {
       await enregistrerCatalogueTypes(liste);
+      setOriginal(liste); // la barre « non sauvegardé » disparaît aussitôt
       setMessage('Types enregistrés : le menu de tous les professeurs est à jour.');
     } catch {
       setMessage('Enregistrement refusé (droits administrateur requis).');
@@ -161,8 +170,22 @@ const TypesSeanceAdmin: React.FC = () => {
           <label>Couleur<input type="color" className="ts-couleur" value={color} onChange={e => setColor(e.target.value)} /></label>
           <button type="submit" className="admin-btn admin-btn-primary" disabled={!label.trim()}>+ Ajouter</button>
         </div>
-        <p className="settings-hint">N'oubliez pas de cliquer sur « Sauvegarder ».</p>
+        <p className="settings-hint">Le type est ajouté à la liste ; il n'est proposé aux professeurs qu'après « Sauvegarder ».</p>
       </form>
+
+      {/* Phase 66.1 — barre collée en bas de l'écran tant qu'il reste des modifications :
+          le bouton « Sauvegarder » reste visible même après avoir fait défiler la page */}
+      {modifie && (
+        <div className="ts-barre-sauvegarde" role="status">
+          <span>Modifications non sauvegardées : elles ne sont pas encore visibles par les professeurs.</span>
+          <div>
+            <button type="button" className="admin-btn admin-btn-ghost" onClick={() => { setListe(original); setMessage(''); }}>Annuler</button>
+            <button type="button" className="admin-btn admin-btn-primary" onClick={sauvegarder} disabled={enregistrement}>
+              {enregistrement ? 'Enregistrement…' : 'Sauvegarder'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -74,3 +74,15 @@
 [data-theme="dark"] .ts-aide { color: #cbd5e1; }
 [data-theme="dark"] .ts-origine--masque { background: #334155; color: #e2e8f0; }
 [data-theme="dark"] .ts-perso li { border-color: #334155; }
+
+/* ─── Phase 66.1 — barre de sauvegarde collée en bas (admin) ── */
+.ts-barre-sauvegarde {
+  position: sticky; bottom: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  margin-top: 1rem; padding: 0.8rem 1rem;
+  border: 1px solid #fdba74; border-radius: 12px; background: #fff7ed; color: #7c2d12;
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.12);
+  font-size: 0.88rem;
+}
+.ts-barre-sauvegarde > div { display: flex; gap: 0.5rem; }
+[data-theme="dark"] .ts-barre-sauvegarde { background: #431407; border-color: #9a3412; color: #fed7aa; }
