@@ -63,6 +63,9 @@ import {
 import { emploiPersonnelExiste } from '../services/emploiDuTempsService';
 import EmploiDuTempsDrawer, { type OuvrirCahierInfo, type VueEmploi } from '../components/prof/EmploiDuTempsDrawer';
 import EdtAujourdhui from '../components/prof/EdtAujourdhui';
+// Phase 64 — badge « N à saisir » par cahier + filtre « À mettre à jour »
+import { useCompteursASaisir } from '../hooks/useSeancesASaisir';
+import '../styles/SeancesASaisir.css';
 // Phase 52 — résolution « créneau → cahier » partagée avec le bandeau Aujourd'hui
 import { trouverCahierPourCreneau } from '../utils/liensSeances';
 
@@ -208,6 +211,15 @@ const CahierTextesPage: React.FC = () => {
 
   // Mémorise les filtres à chaque changement (localStorage, pas l'URL)
   useEffect(() => { memoriserFiltres(filtresOrg); }, [filtresOrg]);
+
+  // ── Phase 64 — Séances à saisir par cahier ───────────────
+  // (déclaré AVANT le contrôle Premium : ordre des hooks constant)
+  // Lecture seule, limitée aux cahiers du professeur connecté
+  // (année en cours, non archivés). Le bandeau « Aujourd'hui » est inchangé.
+  const { compteurs: compteursASaisir } = useCompteursASaisir({
+    profId: currentUser?.uid, annee: anneeCourante, cahiers,
+  });
+  const [seulementASaisir, setSeulementASaisir] = useState(false);
 
   // ── Vérification Premium (les admins sont toujours exemptés) ─
   if (!currentUser?.isPremium && currentUser?.role !== 'admin') {
@@ -502,7 +514,26 @@ const CahierTextesPage: React.FC = () => {
 
   // ── Phase 46 — Organisateur : filtres, regroupement, compteurs ──
   // Calculs locaux sur les cahiers déjà chargés (aucune requête en plus).
-  const cahiersAffiches = filtrerCahiers(cahiersFiltres, filtresOrg, etabsParId);
+  const cahiersAffiches = filtrerCahiers(cahiersFiltres, filtresOrg, etabsParId)
+    // Phase 64 — onglet « À mettre à jour » : seulement les cahiers en retard de saisie
+    .filter(c => !seulementASaisir || (compteursASaisir.get(c.id) ?? 0) > 0);
+  /** Phase 64 — nombre de cahiers ayant au moins une séance à saisir */
+  const nbCahiersASaisir = cahiersFiltres.filter(c => (compteursASaisir.get(c.id) ?? 0) > 0).length;
+  /** Phase 64 — badge cliquable : ouvre le cahier directement sur le filtre « À saisir » */
+  const renderBadgeASaisir = (cahier: CahierTextes) => {
+    const n = compteursASaisir.get(cahier.id) ?? 0;
+    if (n === 0) return null;
+    return (
+      <button
+        type="button"
+        className="badge-a-saisir"
+        title="Ouvrir les séances à mettre à jour"
+        onClick={e => { e.stopPropagation(); navigate(`/prof/cahiers/${cahier.id}?filtre=a-saisir`); }}
+      >
+        {n} à saisir
+      </button>
+    );
+  };
   const groupesCahiers  = grouperCahiers(cahiersAffiches, filtresOrg.regroupement, etablissements);
 
   /** Nombre de cahiers par établissement (+ « non classés ») */
@@ -637,6 +668,17 @@ const CahierTextesPage: React.FC = () => {
           >
             Tous ({cahiers.length})
           </button>
+          {/* Phase 64 — n'apparaît que s'il y a des séances à saisir */}
+          {(nbCahiersASaisir > 0 || seulementASaisir) && (
+            <button
+              type="button"
+              className={`filtre-btn filtre-btn--a-saisir ${seulementASaisir ? 'active' : ''}`}
+              aria-pressed={seulementASaisir}
+              onClick={() => setSeulementASaisir(v => !v)}
+            >
+              À mettre à jour ({nbCahiersASaisir})
+            </button>
+          )}
         </div>
         {/* Toggle grille / liste */}
         <div className="cahier-vue-toggle">
@@ -768,6 +810,7 @@ const CahierTextesPage: React.FC = () => {
                         <span className="badge-matiere">{cahier.matiere}</span>
                         {renderBadgesOrganisateur(cahier)}
                         <span className="badge-annee">{cahier.anneeScolaire}</span>
+                        {renderBadgeASaisir(cahier) /* Phase 64 */}
                         {isArchived && <span className="badge-archive">📦 Archivé</span>}
                         {(cahier.groupeIds?.length ?? 0) > 0 && (
                           <span className={`badge-partage ${cahier.isPartage ? 'actif' : ''}`}>
@@ -827,6 +870,7 @@ const CahierTextesPage: React.FC = () => {
                       <span className="badge-matiere">{cahier.matiere}</span>
                         {renderBadgesOrganisateur(cahier)}
                       <span className="badge-annee">{cahier.anneeScolaire}</span>
+                      {renderBadgeASaisir(cahier) /* Phase 64 */}
                       {isArchived && <span className="badge-archive">📦</span>}
                     </div>
                     {(cahier.groupeIds?.length ?? 0) > 0 && (

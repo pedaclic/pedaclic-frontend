@@ -70,6 +70,10 @@ import OngletMediasCahier from '../components/cahier/OngletMediasCahier';
 import { PARAM_SEANCE, defilerVersSeance } from '../utils/lienSeance';
 import { indexerMediasCahier } from '../utils/mediasCahier';
 import { notifierElevesSeance } from '../services/communicationService'; // Phase 54
+// Phase 64 — filtre « À saisir » (propriétaire du cahier uniquement)
+import SeancesASaisirPanel from '../components/prof/SeancesASaisirPanel';
+import { useSeancesASaisir } from '../hooks/useSeancesASaisir';
+import type { CreneauManquant } from '../utils/seancesASaisir';
 
 /* ─────────────────────────────────────────────────────────────
    PHASE 40 — Persistance « dernière activité »
@@ -191,6 +195,9 @@ const CahierDetailPage: React.FC = () => {
   const [filtreRubrique, setFiltreRubrique] = useState<string>('tous');
   const [filtreMois, setFiltreMois] = useState<string>('tous');
   const [filtreSemaine, setFiltreSemaine] = useState<string | null>(null);
+  // Phase 64 — filtre « À saisir » : état SÉPARÉ de filtreStatut pour ne pas
+  // élargir StatutSeance (stats, export PDF et écrans élèves restent intacts)
+  const [filtreASaisir, setFiltreASaisir] = useState(false);
   /* PHASE 40 — Tri par défaut : descendant (plus récent en premier).
      Permet à l'enseignant de tomber directement sur la « dernière activité »
      du cahier à l'ouverture (séances enregistrées le plus récemment).
@@ -363,6 +370,23 @@ const CahierDetailPage: React.FC = () => {
     return () => unsub();
   }, [cahierId, profIdCahier]);
 
+  // ── Phase 64 — Séances à saisir ───────────────────────────
+  // SÉCURITÉ : calcul et boutons réservés au PROPRIÉTAIRE du cahier.
+  // Un collègue qui consulte un cahier partagé (ou un admin) ne voit
+  // ni le filtre ni les actions ; les règles Firestore restent inchangées.
+  const estProprietaire = !!currentUser?.uid && cahier?.profId === currentUser.uid;
+  const { resultat: aSaisir, chargement: chargementASaisir } = useSeancesASaisir({
+    cahier, entrees, actif: estProprietaire,
+  });
+  // Lien direct depuis la liste des cahiers : /prof/cahiers/:id?filtre=a-saisir
+  const filtreParam = searchParams.get('filtre');
+  useEffect(() => {
+    if (filtreParam !== 'a-saisir') return;
+    setVue('liste');
+    setFiltreASaisir(true);
+    setSearchParams(prev => { prev.delete('filtre'); return prev; }, { replace: true });
+  }, [filtreParam, setSearchParams]);
+
   // ── Charger les travaux liés au cahier (via groupeIds) ──
   useEffect(() => {
     if (!cahier) return;
@@ -443,6 +467,25 @@ const CahierDetailPage: React.FC = () => {
       toast.error('Erreur lors de la mise à jour du statut.');
     }
   };
+
+  // ── Phase 64 — Actions du panneau « À saisir » ─────────────
+  // Aucun nouveau chemin d'écriture : on réutilise l'éditeur de séance
+  // (même URL pré-remplie que le bandeau « Aujourd'hui ») et
+  // handleStatutChange (notification élèves + compteur de réalisation).
+  const saisirCreneau = (c: CreneauManquant) => {
+    const params = new URLSearchParams({ date: c.date, debut: c.heureDebut, fin: c.heureFin });
+    navigate(`/prof/cahiers/${cahierId}/nouvelle?${params.toString()}`);
+  };
+  const marquerRealisee = (e: EntreeCahier) => handleStatutChange(e, 'realise');
+  const marquerAnnulee = async (e: EntreeCahier) => {
+    const ok = await confirm({
+      title: 'Marquer la séance comme annulée ?',
+      message: `« ${e.chapitre || 'Séance'} » passera au statut Annulé. Vous pourrez préciser le motif en ouvrant la séance.`,
+      confirmLabel: 'Marquer annulée',
+    });
+    if (ok) await handleStatutChange(e, 'annule');
+  };
+  const ouvrirSeance = (e: EntreeCahier) => navigate(`/prof/cahiers/${cahierId}/modifier/${e.id}`);
 
   // ── Phase 29 : Handlers rubriques ─────────────────────────
   const ouvrirAjoutRubrique = () => {
@@ -1866,6 +1909,19 @@ const CahierDetailPage: React.FC = () => {
             {entrees.length === 0 && (
               <p className="nav-sidebar-empty">Aucune séance pour l'instant</p>
             )}
+
+            {/* Phase 64 — Suivi de saisie (propriétaire seul) : un clic active le filtre */}
+            {estProprietaire && aSaisir.total > 0 && (
+              <button
+                type="button"
+                className="asaisir-suivi"
+                onClick={() => setFiltreASaisir(true)}
+              >
+                <strong>Suivi de saisie</strong>
+                <span>{aSaisir.creneauxManquants.length} cours passé{aSaisir.creneauxManquants.length > 1 ? 's' : ''} sans séance</span>
+                <span>{aSaisir.planifieesEchues.length} séance{aSaisir.planifieesEchues.length > 1 ? 's' : ''} planifiée{aSaisir.planifieesEchues.length > 1 ? 's' : ''} non clôturée{aSaisir.planifieesEchues.length > 1 ? 's' : ''}</span>
+              </button>
+            )}
           </aside>
 
           {/* ─── Colonne centrale : liste des entrées ─────── */}
@@ -1879,18 +1935,30 @@ const CahierDetailPage: React.FC = () => {
                   return (
                     <button
                       key={s}
-                      className={`statut-chip ${filtreStatut === s ? 'active' : ''}`}
-                      style={filtreStatut === s && cfg ? {
+                      className={`statut-chip ${filtreStatut === s && !filtreASaisir ? 'active' : ''}`}
+                      style={filtreStatut === s && !filtreASaisir && cfg ? {
                         borderColor: cfg.color,
                         background: cfg.bg,
                         color: cfg.color,
                       } : {}}
-                      onClick={() => setFiltreStatut(s)}
+                      onClick={() => { setFiltreStatut(s); setFiltreASaisir(false); }}
                     >
                       {s === 'tous' ? 'Tous' : cfg?.label}
                     </button>
                   );
                 })}
+                {/* Phase 64 — pastille « À saisir » (propriétaire du cahier uniquement) */}
+                {estProprietaire && (
+                  <button
+                    type="button"
+                    className={`statut-chip statut-chip--a-saisir ${filtreASaisir ? 'active' : ''}`}
+                    aria-pressed={filtreASaisir}
+                    onClick={() => setFiltreASaisir(v => !v)}
+                    title="Cours passés sans séance et séances planifiées non clôturées"
+                  >
+                    À saisir{chargementASaisir ? '' : ` (${aSaisir.total})`}
+                  </button>
+                )}
               </div>
 
               {/* Filtre type + rubrique + sort */}
@@ -1954,7 +2022,17 @@ const CahierDetailPage: React.FC = () => {
             )}
 
             {/* ── Liste des entrées ── */}
-            {loadingEntrees && entreesFiltrees.length === 0 ? (
+            {filtreASaisir && estProprietaire ? (
+              /* Phase 64 — panneau « À saisir » à la place de la liste */
+              <SeancesASaisirPanel
+                resultat={aSaisir}
+                chargement={chargementASaisir}
+                onSaisir={saisirCreneau}
+                onRealise={marquerRealisee}
+                onAnnuler={marquerAnnulee}
+                onOuvrir={ouvrirSeance}
+              />
+            ) : loadingEntrees && entreesFiltrees.length === 0 ? (
               <div className="loading-spinner"><div className="spinner-circle" /></div>
             ) : entreesFiltrees.length === 0 ? (
               <div className="empty-state">

@@ -1,0 +1,152 @@
+/* ============================================================
+   PEDACLIC — Phase 64 : filtre « À saisir »
+   ------------------------------------------------------------
+   Styles du panneau (CahierDetailPage), de la pastille de filtre,
+   du bloc « Suivi de saisie » de la colonne Navigation et des
+   badges de la liste des cahiers (CahierTextesPage).
+   Réutilise les variables --ct-* de CahierTextes.css.
+   Couleur dédiée : orange brûlé (#c2410c), distincte du bleu des
+   filtres de statut et du rouge des suppressions.
+   ============================================================ */
+
+/* ─── Pastille « À saisir (N) » dans la barre des statuts ───── */
+.statut-chip.statut-chip--a-saisir {
+  border-color: #fdba74;          /* contour orange clair au repos */
+  background: #fff7ed;
+  color: #9a3412;
+}
+.statut-chip.statut-chip--a-saisir.active {
+  border-color: #c2410c;          /* plein orange quand le filtre est actif */
+  background: #c2410c;
+  color: #fff;
+}
+
+/* ─── Bloc « Suivi de saisie » (colonne Navigation) ─────────── */
+.asaisir-suivi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #fed7aa;
+  border-radius: var(--ct-radius-sm, 8px);
+  background: #fff7ed;
+  color: #7c2d12;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.asaisir-suivi:hover { border-color: #c2410c; }
+.asaisir-suivi strong { color: #9a3412; font-size: 0.88rem; }
+
+/* ─── Panneau principal ─────────────────────────────────────── */
+.asaisir-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Bandeau d'explication en tête du panneau */
+.asaisir-intro {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--ct-blue-light);
+  border-radius: var(--ct-radius-sm, 8px);
+  background: var(--ct-blue-xlight);
+  color: #1e3a8a;
+  font-size: 0.85rem;
+}
+
+/* Une section = une carte blanche avec en-tête + liste */
+.asaisir-section {
+  border: 1px solid var(--ct-gray-200);
+  border-radius: var(--ct-radius);
+  background: #fff;
+  overflow: hidden;
+}
+.asaisir-section-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--ct-gray-100);
+}
+.asaisir-section-entete h3 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--ct-gray-800); }
+
+/* Compteurs ronds des en-têtes */
+.asaisir-compteur { padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+.asaisir-compteur--rouge { background: var(--ct-red-light); color: #991b1b; }
+.asaisir-compteur--ambre { background: var(--ct-amber-light); color: #92400e; }
+
+/* Liste des éléments à traiter */
+.asaisir-liste { list-style: none; margin: 0; padding: 0; }
+.asaisir-ligne {
+  display: flex;
+  flex-wrap: wrap;                /* les boutons passent dessous sur mobile */
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--ct-gray-100);
+}
+.asaisir-ligne:last-child { border-bottom: 0; }
+.asaisir-infos { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.asaisir-date { font-weight: 600; font-size: 0.92rem; color: var(--ct-gray-800); }
+.asaisir-detail { font-size: 0.8rem; color: var(--ct-gray-600); }
+.asaisir-statut { font-size: 0.75rem; color: #92400e; }
+.asaisir-vide { margin: 0; padding: 0.85rem 1rem; font-size: 0.85rem; color: var(--ct-green); }
+
+/* Boutons d'action (zone tactile ≥ 40 px) */
+.asaisir-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.asaisir-btn {
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--ct-gray-300);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ct-gray-700);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.asaisir-btn:hover:not(:disabled) { border-color: var(--ct-gray-500); }
+.asaisir-btn:disabled { opacity: 0.5; cursor: wait; }
+.asaisir-btn--saisir  { border-color: var(--ct-red);   background: var(--ct-red);   color: #fff; }
+.asaisir-btn--realise { border-color: var(--ct-green); background: var(--ct-green); color: #fff; }
+.asaisir-btn--ouvrir  { border-color: var(--ct-blue-light); background: var(--ct-blue-xlight); color: var(--ct-blue-dark); }
+
+/* ─── Liste des cahiers : badge et bouton de filtre ─────────── */
+.badge-a-saisir {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid #fdba74;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #9a3412;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.badge-a-saisir:hover { border-color: #c2410c; }
+.filtre-btn.filtre-btn--a-saisir.active { background: #c2410c; border-color: #c2410c; color: #fff; }
+
+/* ─── Mode sombre ───────────────────────────────────────────── */
+[data-theme="dark"] .asaisir-section { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] .asaisir-section-entete,
+[data-theme="dark"] .asaisir-ligne { border-color: #334155; }
+[data-theme="dark"] .asaisir-section-entete h3,
+[data-theme="dark"] .asaisir-date { color: #f1f5f9; }
+[data-theme="dark"] .asaisir-detail { color: #cbd5e1; }
+[data-theme="dark"] .asaisir-intro { background: #172554; border-color: #1e3a8a; color: #dbeafe; }
+/* boutons neutres seulement : les boutons colorés gardent leur couleur */
+[data-theme="dark"] .asaisir-btn:not(.asaisir-btn--saisir):not(.asaisir-btn--realise):not(.asaisir-btn--ouvrir) { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+[data-theme="dark"] .asaisir-suivi,
+[data-theme="dark"] .badge-a-saisir,
+[data-theme="dark"] .statut-chip.statut-chip--a-saisir:not(.active) { background: #431407; color: #fed7aa; border-color: #9a3412; }
