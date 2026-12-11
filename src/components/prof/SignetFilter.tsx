@@ -5,6 +5,7 @@
 // ============================================================
 
 import React, { useState, useEffect } from 'react';
+import { useTypesSeance } from '../../utils/typesSeanceStore'; // Phase 66
 import { useNavigate } from 'react-router-dom';
 import { subscribeToEntreesMarqueesEvaluation, updateEntree } from '../../services/cahierTextesService';
 import {
@@ -21,6 +22,7 @@ interface SignetFilterProps {
 
 // ─── Composant ───────────────────────────────────────────────
 const SignetFilter: React.FC<SignetFilterProps> = ({ profId, cahierId }) => {
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const navigate = useNavigate();
   const [entrees, setEntrees] = useState<EntreeCahier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,7 +110,7 @@ const SignetFilter: React.FC<SignetFilterProps> = ({ profId, cahierId }) => {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {entreesFiltrees.map(entree => {
-            const cfg = TYPE_CONTENU_CONFIG[entree.typeContenu];
+            const cfg = typesSeance.info(entree.typeContenu, entree.typeInfo);
             const statutSeance = STATUT_CONFIG[entree.statut];
             return (
               <div

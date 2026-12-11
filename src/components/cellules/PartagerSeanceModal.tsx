@@ -6,6 +6,7 @@
 // ============================================================
 
 import React, { useEffect, useState } from 'react';
+import { useTypesSeance } from '../../utils/typesSeanceStore'; // Phase 66
 import { texteErreur } from '../../utils/messageErreurFirestore';
 import type { CahierTextes, EntreeCahier } from '../../types/cahierTextes.types';
 import { TYPE_CONTENU_CONFIG } from '../../types/cahierTextes.types';
@@ -19,6 +20,7 @@ interface PartagerSeanceModalProps {
 }
 
 const PartagerSeanceModal: React.FC<PartagerSeanceModalProps> = ({ cahiers, onValider, onClose }) => {
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const [cahierId, setCahierId] = useState(cahiers[0]?.id ?? '');
   const [entrees, setEntrees] = useState<EntreeCahier[]>([]);
   const [entreeId, setEntreeId] = useState('');
@@ -77,7 +79,7 @@ const PartagerSeanceModal: React.FC<PartagerSeanceModalProps> = ({ cahiers, onVa
         ) : (
           <ul className="cel-choix-liste" role="radiogroup" aria-label="Séances">
             {entrees.map(e => {
-              const type = TYPE_CONTENU_CONFIG[e.typeContenu];
+              const type = typesSeance.info(e.typeContenu, e.typeInfo);
               return (
                 <li key={e.id}>
                   <label className={entreeId === e.id ? 'actif' : ''}>

@@ -373,6 +373,7 @@ export async function partagerSeance(
     classe: cahier.classe,
     matiere: cahier.matiere,
     typeContenu: entree.typeContenu,
+    typeInfo: entree.typeInfo ?? null, // Phase 66 — libellé lisible par les autres membres
     contenu: entree.contenu ?? '',
     objectifs: entree.objectifs ?? '',
     competences: entree.competences ?? [],
@@ -403,6 +404,7 @@ export async function dupliquerRessourceDansCahier(
     heureFin: '',
     chapitre: ressource.titre,
     typeContenu: ressource.typeContenu,
+    typeInfo: ressource.typeInfo ?? null, // Phase 66
     contenu: ressource.contenu,
     objectifs: ressource.objectifs,
     competences: ressource.competences ?? [],

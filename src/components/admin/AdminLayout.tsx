@@ -80,6 +80,7 @@ const navigationSections: NavSection[] = [
     items: [
       { id: 'settings', label: 'Configuration', icon: '⚙️', href: '/admin/settings' },
       { id: 'annees-scolaires', label: 'Années scolaires', icon: '📅', href: '/admin/annees-scolaires' }, // Phase 45
+      { id: 'types-seance', label: 'Types de séance', icon: '🏷️', href: '/admin/types-seance' }, // Phase 66
       { id: 'mentions-legales', label: 'Mentions légales', icon: '📄', href: '/mentions-legales' },
       { id: 'cgu', label: 'CGU', icon: '📋', href: '/cgu' },
       { id: 'confidentialite', label: 'Confidentialité', icon: '🔒', href: '/confidentialite' },

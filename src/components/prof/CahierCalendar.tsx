@@ -5,6 +5,7 @@
 // ============================================================
 
 import React, { useState, useEffect } from 'react';
+import { useTypesSeance } from '../../utils/typesSeanceStore'; // Phase 66
 import { useNavigate } from 'react-router-dom';
 import { getEntreesByMois } from '../../services/cahierTextesService';
 import { TYPE_CONTENU_CONFIG } from '../../types/cahierTextes.types';
@@ -78,6 +79,7 @@ const buildCalendarGrid = (year: number, month: number, entrees: EntreeCahier[])
 
 // ─── Composant principal ─────────────────────────────────────
 const CahierCalendar: React.FC<CahierCalendarProps> = ({ cahierId, profId }) => {
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const navigate = useNavigate();
   const today = new Date();
 
@@ -158,7 +160,7 @@ const CahierCalendar: React.FC<CahierCalendarProps> = ({ cahierId, profId }) => 
             <div className="calendar-day-num">{day.date.getDate()}</div>
             <div className="calendar-day-events">
               {day.entrees.slice(0, 3).map(e => {
-                const cfg = TYPE_CONTENU_CONFIG[e.typeContenu];
+                const cfg = typesSeance.info(e.typeContenu, e.typeInfo);
                 return (
                   <div
                     key={e.id}
@@ -180,7 +182,7 @@ const CahierCalendar: React.FC<CahierCalendarProps> = ({ cahierId, profId }) => 
 
       {/* Légende */}
       <div className="calendar-legend">
-        {Object.entries(TYPE_CONTENU_CONFIG).slice(0, 5).map(([key, cfg]) => (
+        {typesSeance.communs.filter(t => t.actif).slice(0, 5).map(cfg => ({ key: cfg.cle, cfg })).map(({ key, cfg }) => (
           <div key={key} className="legend-item">
             <div className="legend-dot" style={{ background: cfg.color }} />
             {cfg.label}
@@ -199,7 +201,7 @@ const CahierCalendar: React.FC<CahierCalendarProps> = ({ cahierId, profId }) => 
             📅 {selectedDay.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </div>
           {selectedDay.entrees.map(e => {
-            const cfg = TYPE_CONTENU_CONFIG[e.typeContenu];
+            const cfg = typesSeance.info(e.typeContenu, e.typeInfo);
             return (
               <div
                 key={e.id}

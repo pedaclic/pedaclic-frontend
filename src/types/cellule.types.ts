@@ -95,6 +95,8 @@ export interface RessourceCellule {
   classe: string;
   matiere: string;
   typeContenu: TypeContenu;
+  /** Phase 66 — copie du libellé du type (types ajoutés / personnels) */
+  typeInfo?: { label: string; emoji: string; color: string } | null;
   contenu: string;
   objectifs: string;
   competences: string[];

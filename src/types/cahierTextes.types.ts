@@ -124,13 +124,30 @@ export const COULEURS_CAHIER = [
 // ─────────────────────────────────────────────────────────────
 // TYPES DE CONTENU (Phase 21)
 // ─────────────────────────────────────────────────────────────
-export type TypeContenu =
+/** Phase 66 — les 11 types d'ORIGINE (codes figés : stats, PDF, séances existantes) */
+export type TypeContenuBase =
   | 'cours' | 'exercices' | 'correction'
   | 'devoir_surveille' | 'devoir_maison'
   | 'travaux_pratiques' | 'evaluation' | 'revision'
   | 'compte_rendu' | 'expose' | 'debats_discussions';
 
-export const TYPE_CONTENU_CONFIG: Record<TypeContenu, { label: string; emoji: string; color: string }> = {
+/**
+ * Phase 66 — code du type d'une séance : un type d'origine, ou un type
+ * ajouté par l'administration (« a_… ») ou par un professeur (« p_… »).
+ * `(string & {})` garde l'autocomplétion des codes d'origine.
+ */
+export type TypeContenu = TypeContenuBase | (string & {});
+
+/** Phase 66 — libellé, icône et couleur d'un type (copiés dans la séance) */
+export interface TypeInfo { label: string; emoji: string; color: string }
+
+/**
+ * Valeurs d'ORIGINE des 11 types. Toujours présentes dans le programme :
+ * elles servent de repli si le catalogue en ligne est absent ou illisible.
+ * Pour AFFICHER un type, passer par `lireInfoType` (utils/typesSeanceStore),
+ * qui applique les modifications de l'administration et les types ajoutés.
+ */
+export const TYPE_CONTENU_CONFIG: Record<TypeContenuBase, TypeInfo> = {
   cours:             { label: 'Cours',              emoji: '📘', color: '#3b82f6' },
   exercices:         { label: 'Exercices',           emoji: '📝', color: '#8b5cf6' },
   correction:        { label: 'Correction',          emoji: '✅', color: '#10b981' },
@@ -346,6 +363,8 @@ export interface EntreeCahier {
   heureFin?: string;
   chapitre: string;
   typeContenu: TypeContenu;
+  /** Phase 66 — copie du libellé / icône / couleur du type au moment de l'enregistrement */
+  typeInfo?: TypeInfo | null;
   contenu: string;
   objectifs?: string;
   competences?: string[];
@@ -420,6 +439,8 @@ export interface EntreeFormData {
   heureFin: string;
   chapitre: string;
   typeContenu: TypeContenu;
+  /** Phase 66 — copie du libellé / icône / couleur du type au moment de l'enregistrement */
+  typeInfo?: TypeInfo | null;
   contenu: string;
   objectifs: string;
   competences: string[];

@@ -54,6 +54,7 @@ import ResultsAdmin      from './components/admin/ResultsAdmin';
 import SettingsAdmin     from './components/admin/SettingsAdmin';
 import NiveauxManager    from './components/admin/NiveauxManager'; // Phase 44
 import AnneesScolairesManager from './components/admin/AnneesScolairesManager'; // Phase 45
+import TypesSeanceAdmin from './components/admin/TypesSeanceAdmin'; // Phase 66
 
 /* ==================== PAGES QUIZ ==================== */
 import QuizEditorPage   from './pages/QuizEditorPage';
@@ -418,6 +419,10 @@ const App: React.FC = () => {
         {/* Phase 45 — années scolaires (année en cours + années proposées) */}
         <Route path="/admin/annees-scolaires" element={
           <AdminRoute><AdminLayout><AnneesScolairesManager /></AdminLayout></AdminRoute>
+        } />
+        {/* Phase 66 — types de séance (catalogue commun des cahiers de textes) */}
+        <Route path="/admin/types-seance" element={
+          <AdminRoute><AdminLayout><TypesSeanceAdmin /></AdminLayout></AdminRoute>
         } />
         <Route path="/admin/settings" element={
           <AdminRoute><AdminLayout><SettingsAdmin /></AdminLayout></AdminRoute>

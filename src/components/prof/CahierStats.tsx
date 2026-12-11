@@ -5,6 +5,7 @@
 // ============================================================
 
 import React, { useState, useEffect } from 'react';
+import { useTypesSeance } from '../../utils/typesSeanceStore'; // Phase 66
 import { getStatsCahier } from '../../services/cahierTextesService';
 import { TYPE_CONTENU_CONFIG } from '../../types/cahierTextes.types';
 import type { StatsCahier } from '../../services/cahierTextesService';
@@ -17,6 +18,7 @@ interface CahierStatsProps {
 
 // ─── Composant ───────────────────────────────────────────────
 const CahierStats: React.FC<CahierStatsProps> = ({ cahier }) => {
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const [stats, setStats] = useState<StatsCahier | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -104,7 +106,7 @@ const CahierStats: React.FC<CahierStatsProps> = ({ cahier }) => {
             {Object.entries(stats.parType)
               .sort((a, b) => b[1] - a[1])
               .map(([type, count]) => {
-                const cfg = TYPE_CONTENU_CONFIG[type as keyof typeof TYPE_CONTENU_CONFIG];
+                const cfg = typesSeance.info(type);
                 if (!cfg) return null;
                 const pct = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0;
                 return (

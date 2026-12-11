@@ -61,6 +61,11 @@ import '../styles/CahierEnrichi.css';
 import '../styles/Phase32.css';
 // Phase 58 — bouton « Copier le lien » de la séance (mode saisie)
 import BoutonLienSeance from '../components/prof/BoutonLienSeance';
+// Phase 66 — types de séance modifiables (catalogue commun + types du professeur)
+import { useTypesSeance } from '../utils/typesSeanceStore';
+import { optionsMenu } from '../utils/typesSeance';
+import TypesSeanceProfModal from '../components/prof/TypesSeanceProfModal';
+import '../styles/TypesSeance.css';
 
 // ─── Formulaire vide ─────────────────────────────────────────
 const emptyForm = (): EntreeFormData => ({
@@ -145,6 +150,10 @@ function getSemaineLabel(cle: string): string {
 const EntreeEditorPage: React.FC = () => {
   const { cahierId, entreeId } = useParams<{ cahierId: string; entreeId?: string }>();
   const { currentUser } = useAuth();
+  // Phase 66 — types de séance : menu du professeur + fenêtre « Gérer mes types »
+  const typesSeance = useTypesSeance();
+  const [showTypesProf, setShowTypesProf] = useState(false);
+  const peutGererTypes = currentUser?.role === 'prof' && !!currentUser?.isPremium; // réservé Premium
   const navigate = useNavigate();
   const { toast } = useToast();
   // Phase 52 — paramètres de pré-remplissage d'une NOUVELLE séance
@@ -271,6 +280,7 @@ const EntreeEditorPage: React.FC = () => {
               heureFin: entreeData.heureFin || '',
               chapitre: entreeData.chapitre,
               typeContenu: entreeData.typeContenu,
+              typeInfo: entreeData.typeInfo ?? null, // Phase 66
               contenu: entreeData.contenu,
               objectifs: entreeData.objectifs || '',
               competences: entreeData.competences || [],
@@ -350,11 +360,11 @@ const EntreeEditorPage: React.FC = () => {
 
   // ── Feature 1 : Données de l'aperçu (mémoïsées) ──
   const previewData = useMemo(() => {
-    const typeCfg = TYPE_CONTENU_CONFIG[form.typeContenu];
+    const typeCfg = typesSeance.info(form.typeContenu, form.typeInfo); // Phase 66
     const statutCfg = STATUT_CONFIG[form.statut];
     const rubrique = cahier?.rubriques?.find(r => r.id === rubriqueId);
     return { typeCfg, statutCfg, rubrique };
-  }, [form.typeContenu, form.statut, rubriqueId, cahier?.rubriques]);
+  }, [form.typeContenu, form.typeInfo, form.statut, rubriqueId, cahier?.rubriques, typesSeance]);
 
   // ── Toggle compétence (Phase 21) ──────────────────────────
   const toggleCompetence = (comp: string) => {
@@ -444,9 +454,13 @@ const EntreeEditorPage: React.FC = () => {
       // Phase 54 — ID de la séance enregistrée (pour notifier les élèves)
       let idSeanceNotif: string | null = isEdit && entreeId ? entreeId : null;
 
+      // Phase 66 — copie du libellé / icône / couleur du type dans la séance :
+      // élèves, PDF et collègues l'affichent même pour un type personnel.
+      const formAvecType: EntreeFormData = { ...form, typeInfo: typesSeance.info(form.typeContenu, form.typeInfo) };
+
       if (isEdit && entreeId) {
         // Phase 21 — mise à jour base + Phase 22 — médias enrichis
-        await updateEntree(entreeId, cahierId, form);
+        await updateEntree(entreeId, cahierId, formAvecType);
         // Phase 22 + Phase 29 : rubriqueId doit toujours être écrit en édition (sinon la progression reste « Sans rubrique »)
         await updateEntree(entreeId, {
           liens,
@@ -455,7 +469,7 @@ const EntreeEditorPage: React.FC = () => {
           rubriqueId: rubriqueIdFirestore,
         });
       } else {
-        const newId = await createEntree(cahierId, currentUser.uid, form);
+        const newId = await createEntree(cahierId, currentUser.uid, formAvecType);
         idSeanceNotif = newId; // Phase 54 — séance à signaler aux élèves
         // Pièces jointes uploadées avant création (Phase 21)
         if (piecesJointes.length > 0) {
@@ -696,13 +710,40 @@ const EntreeEditorPage: React.FC = () => {
               : undefined
           }>
             <div className="form-group">
-              <label className="form-label">Type de séance</label>
-              <select className="form-select" value={form.typeContenu}
-                onChange={e => setForm(f => ({ ...f, typeContenu: e.target.value as TypeContenu }))}>
-                {Object.entries(TYPE_CONTENU_CONFIG).map(([k, cfg]) => (
-                  <option key={k} value={k}>{cfg.emoji} {cfg.label}</option>
-                ))}
-              </select>
+              {/* Phase 66 — libellé + lien « Gérer mes types… » (Premium) */}
+              <div className="ts-label-ligne">
+                <label className="form-label" htmlFor="type-seance">Type de séance</label>
+                {peutGererTypes && (
+                  <button type="button" className="ts-gerer" onClick={() => setShowTypesProf(true)}>Gérer mes types…</button>
+                )}
+              </div>
+              {(() => {
+                // Menu : types communs actifs non masqués par le professeur, puis ses types.
+                // La valeur de la séance reste toujours proposée (même masquée ou supprimée).
+                const m = optionsMenu(typesSeance.communs, peutGererTypes ? typesSeance.perso : [],
+                  peutGererTypes ? typesSeance.masques : [], form.typeContenu, form.typeInfo);
+                return (
+                  <select id="type-seance" className="form-select" value={form.typeContenu}
+                    onChange={e => setForm(f => ({ ...f, typeContenu: e.target.value as TypeContenu, typeInfo: null }))}>
+                    {m.actuelHorsListe && (
+                      <option value={m.actuelHorsListe.cle}>{m.actuelHorsListe.emoji} {m.actuelHorsListe.label} (actuel)</option>
+                    )}
+                    {m.perso.length > 0 ? (
+                      <>
+                        <optgroup label="Types communs">
+                          {m.communs.map(t => <option key={t.cle} value={t.cle}>{t.emoji} {t.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Mes types">
+                          {m.perso.map(t => <option key={t.cle} value={t.cle}>{t.emoji} {t.label}</option>)}
+                        </optgroup>
+                      </>
+                    ) : m.communs.map(t => <option key={t.cle} value={t.cle}>{t.emoji} {t.label}</option>)}
+                  </select>
+                );
+              })()}
+              {showTypesProf && currentUser && (
+                <TypesSeanceProfModal profId={currentUser.uid} onClose={() => setShowTypesProf(false)} />
+              )}
             </div>
             {cahierRubriques.length > 0 && !(cahier?.rubriques && cahier.rubriques.length > 0) && (
               <div className="form-group">
@@ -1486,7 +1527,7 @@ const EntreeEditorPage: React.FC = () => {
                   <div className="seances-timeline__grille seances-timeline__grille--seances">
                     {seancesVisibles.map(e => {
                       const isCurrentEntry = e.id === entreeId;
-                      const typeCfg = TYPE_CONTENU_CONFIG[e.typeContenu];
+                      const typeCfg = typesSeance.info(e.typeContenu, e.typeInfo); // Phase 66
                       const statutCfg = STATUT_CONFIG[e.statut];
                       const dateSeance = e.date?.toDate?.() ?? new Date(0);
                       // Feature 4 — badge visuel Passée/À venir
@@ -1542,7 +1583,7 @@ const EntreeEditorPage: React.FC = () => {
         {seanceModaleId && (() => {
           const seance = autresEntrees.find(e => e.id === seanceModaleId);
           if (!seance) return null;
-          const typeCfg = TYPE_CONTENU_CONFIG[seance.typeContenu];
+          const typeCfg = typesSeance.info(seance.typeContenu, seance.typeInfo); // Phase 66
           const statutCfg = STATUT_CONFIG[seance.statut];
           const dateSeance = seance.date?.toDate?.() ?? new Date(0);
           return (

@@ -17,6 +17,7 @@
 // ============================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTypesSeance } from '../utils/typesSeanceStore'; // Phase 66
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../contexts/ToastContext';
@@ -67,6 +68,7 @@ const dateCourte = (t?: { toDate?: () => Date }) =>
   t?.toDate?.().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) ?? '';
 
 const CelluleDetailPage: React.FC = () => {
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const { celluleId = '' } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -353,7 +355,7 @@ const CelluleDetailPage: React.FC = () => {
           {ressourcesFiltrees.length === 0 ? (
             <p className="cel-vide">Aucune séance partagée pour l'instant. Soyez le premier !</p>
           ) : ressourcesFiltrees.map(r => {
-            const type = TYPE_CONTENU_CONFIG[r.typeContenu];
+            const type = typesSeance.info(r.typeContenu, r.typeInfo);
             const ouvert = ouverts.has(r.id);
             const peutSupprimer = r.auteurId === uid || estAnimateur;
             return (

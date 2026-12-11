@@ -4,6 +4,7 @@ import {
   STATUT_CONFIG,
 } from '../../types/cahierTextes.types';
 import type { TypeContenu, StatutSeance } from '../../types/cahierTextes.types';
+import { useTypesSeance } from '../../utils/typesSeanceStore'; // Phase 66
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PlanificationWidget
@@ -77,6 +78,7 @@ const PlanificationWidget: React.FC<PlanificationWidgetProps> = ({
   entrees = [],
   compact = false,
 }) => {
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   // Tri chronologique stable : on duplique le tableau pour ne pas muter la prop.
   const entreesTriees = useMemo(
     () => [...entrees].sort((a, b) => toMillis(a) - toMillis(b)),
@@ -161,7 +163,7 @@ const PlanificationWidget: React.FC<PlanificationWidgetProps> = ({
           {entreesTriees.map((entree: any, i: number) => {
             // Lookup configuration type/statut — fallback safe si valeurs inconnues
             const typeKey = entree?.typeContenu as TypeContenu | undefined;
-            const typeCfg = typeKey ? TYPE_CONTENU_CONFIG[typeKey] : null;
+            const typeCfg = typeKey ? typesSeance.info(typeKey, entree?.typeInfo) : null;
             const statutKey = entree?.statut as StatutSeance | undefined;
             const statutCfg = statutKey ? STATUT_CONFIG[statutKey] : null;
 

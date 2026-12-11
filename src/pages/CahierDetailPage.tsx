@@ -72,6 +72,7 @@ import { indexerMediasCahier } from '../utils/mediasCahier';
 import { notifierElevesSeance } from '../services/communicationService'; // Phase 54
 // Phase 64 — filtre « À saisir » (propriétaire du cahier uniquement)
 import SeancesASaisirPanel from '../components/prof/SeancesASaisirPanel';
+import { useTypesSeance } from '../utils/typesSeanceStore'; // Phase 66
 import { useSeancesASaisir } from '../hooks/useSeancesASaisir';
 import type { CreneauManquant } from '../utils/seancesASaisir';
 
@@ -160,6 +161,7 @@ function formatMoisLabel(moisKey: string): string {
 const CahierDetailPage: React.FC = () => {
   const { cahierId } = useParams<{ cahierId: string }>();
   const { currentUser } = useAuth();
+  const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const navigate = useNavigate();
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -1969,7 +1971,11 @@ const CahierDetailPage: React.FC = () => {
                   onChange={e => setFiltreType(e.target.value)}
                 >
                   <option value="tous">Tous types</option>
-                  {Object.entries(TYPE_CONTENU_CONFIG).map(([k, cfg]) => (
+                  {/* Phase 66 — types du menu + tout type encore présent dans ce cahier */}
+                  {[...typesSeance.communs, ...typesSeance.perso]
+                    .filter(t => t.actif || entrees.some(e => e.typeContenu === t.cle))
+                    .map(t => [t.cle, t] as const)
+                    .map(([k, cfg]) => (
                     <option key={k} value={k}>{cfg.emoji} {cfg.label}</option>
                   ))}
                 </select>
@@ -2086,7 +2092,7 @@ const CahierDetailPage: React.FC = () => {
 
               // Rendu d'une carte d'entrée (réutilisé dans les deux modes)
               const renderEntreeCard = (entree: EntreeCahier, idx: number, showDate: boolean) => {
-                const typeCfg = TYPE_CONTENU_CONFIG[entree.typeContenu];
+                const typeCfg = typesSeance.info(entree.typeContenu, entree.typeInfo);
                 const statutCfg = STATUT_CONFIG[entree.statut];
                 const dateSeance = entree.date.toDate();
 

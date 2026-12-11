@@ -1307,6 +1307,8 @@ export async function createEntree(
       heureFin:             f.heureFin || '',
       chapitre:             f.chapitre,
       typeContenu:          f.typeContenu,
+      // Phase 66 — copie du libellé du type (null si non fournie : affichage par le catalogue)
+      typeInfo:             f.typeInfo ?? null,
       contenu:              f.contenu,
       objectifs:            f.objectifs || '',
       competences:          f.competences || [],
@@ -1379,6 +1381,8 @@ export async function updateEntree(
       heureFin:             f.heureFin || '',
       chapitre:             f.chapitre,
       typeContenu:          f.typeContenu,
+      // Phase 66 — copie du libellé du type (null si non fournie : affichage par le catalogue)
+      typeInfo:             f.typeInfo ?? null,
       contenu:              f.contenu,
       objectifs:            f.objectifs || '',
       competences:          f.competences || [],
@@ -1456,6 +1460,7 @@ export async function duplicateEntree(
     heureFin:             entreeSource.heureFin ?? '',
     chapitre:             `${entreeSource.chapitre} (copie)`,
     typeContenu:          entreeSource.typeContenu,
+    typeInfo:             entreeSource.typeInfo ?? null, // Phase 66
     contenu:              entreeSource.contenu ?? '',
     objectifs:            entreeSource.objectifs ?? '',
     competences:          entreeSource.competences ?? [],

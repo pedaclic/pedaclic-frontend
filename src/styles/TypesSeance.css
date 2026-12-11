@@ -1,0 +1,76 @@
+/* ============================================================
+   PEDACLIC — Phase 66 : types de séance modifiables
+   ------------------------------------------------------------
+   1. Lignes de types (admin et fenêtre professeur)
+   2. Formulaires d'ajout / modification
+   3. Fenêtre « Mes types de séance »
+   4. Lien « Gérer mes types… » de l'éditeur
+   Variables --ct-* de CahierTextes.css (avec valeurs de repli).
+   ============================================================ */
+
+/* ─── 1. Lignes ─────────────────────────────────────────────── */
+.ts-message { margin: 0.5rem 0; }
+.ts-tableau { display: flex; flex-direction: column; padding: 0; }
+.ts-ligne {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+  padding: 0.7rem 1rem; border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+.ts-ligne:last-child { border-bottom: 0; }
+.ts-ligne--masque { opacity: 0.55; }                 /* type masqué : grisé mais modifiable */
+.ts-ordre { display: flex; flex-direction: column; gap: 2px; }
+.ts-ordre button {
+  width: 28px; height: 22px; border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: 4px; background: transparent; cursor: pointer; font-size: 0.75rem; color: inherit;
+}
+.ts-ordre button:disabled { opacity: 0.3; cursor: default; }
+.ts-infos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; flex: 1 1 280px; min-width: 0; }
+.ts-infos > div { display: flex; flex-direction: column; }
+.ts-icone { font-size: 1.3rem; width: 1.6rem; text-align: center; }
+.ts-pastille { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.ts-code { font-size: 0.72rem; opacity: 0.6; }
+.ts-origine { padding: 0.12rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+.ts-origine--base   { background: #e0e7ff; color: #3730a3; }
+.ts-origine--admin  { background: #dcfce7; color: #166534; }
+.ts-origine--masque { background: #f1f5f9; color: #475569; }
+.ts-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
+.ts-danger { color: #b91c1c !important; }
+
+/* ─── 2. Formulaires ────────────────────────────────────────── */
+.ts-edition { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex: 1 1 280px; }
+.ts-edition .admin-input, .ts-edition .form-input { flex: 1 1 160px; }
+.ts-emoji { width: 64px !important; flex: 0 0 64px !important; text-align: center; font-size: 1.1rem; }
+.ts-couleur { width: 48px; height: 38px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+.ts-ajout h2 { margin: 0 0 0.75rem; font-size: 1rem; }
+.ts-ajout-champs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
+.ts-ajout-champs label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; }
+.ts-ajout-libelle { flex: 1 1 200px; }
+
+/* ─── 3. Fenêtre professeur ─────────────────────────────────── */
+.ts-modal { max-width: 640px; max-height: 90vh; overflow-y: auto; }
+.ts-modal-entete { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.ts-modal-entete .modal-title { margin: 0; }
+.ts-fermer { width: 40px; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 1.3rem; cursor: pointer; }
+.ts-aide { margin: 0.4rem 0 0.8rem; font-size: 0.83rem; color: var(--ct-gray-600, #4b5563); }
+.ts-sous-titre {
+  margin: 1rem 0 0.5rem; font-size: 0.75rem; font-weight: 700;
+  letter-spacing: 0.03em; text-transform: uppercase; color: var(--ct-gray-500, #6b7280);
+}
+.ts-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.25rem 1rem; }
+.ts-case { display: flex; align-items: center; gap: 0.5rem; min-height: 36px; font-size: 0.9rem; cursor: pointer; }
+.ts-case input { width: 18px; height: 18px; }
+.ts-perso { list-style: none; margin: 0 0 0.75rem; padding: 0; }
+.ts-perso li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--ct-gray-100, #f3f4f6); }
+.ts-ajout-perso { padding: 0.8rem; border: 1px solid var(--ct-gray-200, #e5e7eb); border-radius: 10px; }
+
+/* ─── 4. Éditeur de séance ──────────────────────────────────── */
+.ts-label-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.ts-gerer {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  color: var(--ct-blue, #2563eb); font: inherit; font-size: 0.8rem; text-decoration: underline;
+}
+
+/* ─── Mode sombre ───────────────────────────────────────────── */
+[data-theme="dark"] .ts-fermer, [data-theme="dark"] .ts-couleur { background: #0f172a; border-color: #475569; color: #e2e8f0; }
+[data-theme="dark"] .ts-aide { color: #cbd5e1; }
+[data-theme="dark"] .ts-origine--masque { background: #334155; color: #e2e8f0; }
+[data-theme="dark"] .ts-perso li { border-color: #334155; }

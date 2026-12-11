@@ -862,6 +862,30 @@ service cloud.firestore {
     }
 
     // ══════════════════════════════════════════════════════════
+    // PHASE 66 — TYPES DE SÉANCE DU PROFESSEUR (Premium)
+    //   Un document par professeur, identifiant = son uid :
+    //   types communs masqués dans SON menu + ses types personnels.
+    //   • lecture / suppression : le propriétaire (ou un admin) ;
+    //   • écriture : le propriétaire, professeur validé ET Premium (ou admin) ;
+    //   • champs limités, listes plafonnées (80 masquages, 30 types).
+    //   Le catalogue COMMUN vit dans settings/types_seance (écriture
+    //   déjà réservée aux admins par le bloc `settings`).
+    // ══════════════════════════════════════════════════════════
+    match /types_seance_prof/{uid} {
+      function typesProfValides(d) {
+        return d.keys().hasOnly(['profId', 'masques', 'perso', 'updatedAt']) &&
+               d.profId == uid &&
+               d.masques is list && d.masques.size() <= 80 &&
+               d.perso is list && d.perso.size() <= 30;
+      }
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
+                               ((isProf() && isPremium()) || isAdmin()) &&
+                               typesProfValides(request.resource.data);
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
     // SÉANCES DU CAHIER DE TEXTES — PHASE 47 (lecture restreinte)
     //   AVANT : toute personne connectée lisait TOUTES les séances
     //           (y compris celles des cahiers non partagés).

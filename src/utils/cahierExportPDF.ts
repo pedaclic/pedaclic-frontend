@@ -6,6 +6,7 @@
 
 import type { CahierTextes, EntreeCahier } from '../types/cahierTextes.types';
 import { TYPE_CONTENU_CONFIG, STATUT_CONFIG } from '../types/cahierTextes.types';
+import { lireInfoType } from './typesSeanceStore'; // Phase 66
 
 export type PeriodeExport = 'tout' | 'mois' | 'trimestre' | 'semestre';
 
@@ -96,7 +97,8 @@ export async function exportCahierPDF(
   const rows = entrees
     .sort((a, b) => toDate(a.date).getTime() - toDate(b.date).getTime())
     .map((e) => {
-      const cfg = TYPE_CONTENU_CONFIG[e.typeContenu as keyof typeof TYPE_CONTENU_CONFIG] || { label: e.typeContenu };
+      // Phase 66 — libellé du catalogue (ou copie enregistrée, ou valeur d'origine)
+      const cfg = lireInfoType(e.typeContenu, e.typeInfo);
       const statutCfg = STATUT_CONFIG[e.statut as keyof typeof STATUT_CONFIG] || { label: e.statut };
       return [
         toDate(e.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
