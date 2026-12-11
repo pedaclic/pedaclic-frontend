@@ -64,7 +64,11 @@ import { emploiPersonnelExiste } from '../services/emploiDuTempsService';
 import EmploiDuTempsDrawer, { type OuvrirCahierInfo, type VueEmploi } from '../components/prof/EmploiDuTempsDrawer';
 import EdtAujourdhui from '../components/prof/EdtAujourdhui';
 // Phase 64 — badge « N à saisir » par cahier + filtre « À mettre à jour »
-import { useCompteursASaisir } from '../hooks/useSeancesASaisir';
+import { useCompteursASaisir, useJoursSansCours } from '../hooks/useSeancesASaisir';
+// Phase 65 — jours sans cours (calendriers) + rappel de la semaine précédente
+import JoursSansCoursModal from '../components/prof/JoursSansCoursModal';
+import RappelHebdo from '../components/prof/RappelHebdo';
+import { motifSansCours } from '../utils/joursSansCours';
 import '../styles/SeancesASaisir.css';
 // Phase 52 — résolution « créneau → cahier » partagée avec le bandeau Aujourd'hui
 import { trouverCahierPourCreneau } from '../utils/liensSeances';
@@ -216,10 +220,13 @@ const CahierTextesPage: React.FC = () => {
   // (déclaré AVANT le contrôle Premium : ordre des hooks constant)
   // Lecture seule, limitée aux cahiers du professeur connecté
   // (année en cours, non archivés). Le bandeau « Aujourd'hui » est inchangé.
-  const { compteurs: compteursASaisir } = useCompteursASaisir({
+  const { compteurs: compteursASaisir, semainePrecedente } = useCompteursASaisir({
     profId: currentUser?.uid, annee: anneeCourante, cahiers,
   });
   const [seulementASaisir, setSeulementASaisir] = useState(false);
+  // Phase 65 — calendriers (national + jours du professeur) pour le bandeau
+  const joursSansCours = useJoursSansCours(currentUser?.uid, anneeCourante);
+  const [showJoursSansCours, setShowJoursSansCours] = useState(false);
 
   // ── Vérification Premium (les admins sont toujours exemptés) ─
   if (!currentUser?.isPremium && currentUser?.role !== 'admin') {
@@ -620,6 +627,25 @@ const CahierTextesPage: React.FC = () => {
         </div>
       </div>
 
+      {/* ── Phase 65 — Rappel : séances non saisies de la semaine précédente ── */}
+      {currentUser?.uid && (
+        <RappelHebdo
+          profId={currentUser.uid}
+          cahiers={cahiers}
+          semainePrecedente={semainePrecedente}
+          onMettreAJour={() => { setFiltreArchive('actif'); setSeulementASaisir(true); }}
+        />
+      )}
+      {showJoursSansCours && currentUser?.uid && (
+        <JoursSansCoursModal
+          profId={currentUser.uid}
+          annee={anneeCourante}
+          etablissements={etablissements}
+          cahiers={cahiers}
+          onClose={() => setShowJoursSansCours(false)}
+        />
+      )}
+
       {/* ── Phase 48 — Mes cours d'aujourd'hui (tous établissements) ── */}
       {currentUser?.uid && (
         <EdtAujourdhui
@@ -628,6 +654,8 @@ const CahierTextesPage: React.FC = () => {
           etablissements={etablissements}
           cahiers={cahiers} /* Phase 52 — séance saisie ou à saisir */
           onOuvrirCahier={handleOuvrirCahierDepuisCreneau}
+          /* Phase 65 — jours fériés / sans cours barrés, jamais « en retard » */
+          motifSansCours={(cle, ctx) => motifSansCours(cle, ctx, joursSansCours.national, joursSansCours.perso)}
           onVoirSemaine={() => { setEdtClasse(undefined); setEdtEtab(undefined); setEdtVue('ma-semaine'); setEdtOpen(true); }}
         />
       )}
@@ -679,6 +707,10 @@ const CahierTextesPage: React.FC = () => {
               À mettre à jour ({nbCahiersASaisir})
             </button>
           )}
+          {/* Phase 65 — calendriers : établissements, classes, jours personnels */}
+          <button type="button" className="filtre-btn" onClick={() => setShowJoursSansCours(true)}>
+            Jours sans cours
+          </button>
         </div>
         {/* Toggle grille / liste */}
         <div className="cahier-vue-toggle">

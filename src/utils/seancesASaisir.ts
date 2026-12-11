@@ -95,6 +95,8 @@ export function calculerSeancesASaisir(params: {
   entrees: EntreeCahier[];       // séances du cahier (au moins sur la période)
   debut: string;
   maintenant?: Date;
+  /** Phase 65 — true si la date est sans cours (férié, vacances, grève…) */
+  estSansCours?: (cle: string) => boolean;
 }): ResultatASaisir {
   const { creneaux, entrees, debut } = params;
   const maintenant = params.maintenant ?? new Date();
@@ -118,7 +120,8 @@ export function calculerSeancesASaisir(params: {
       const cle = cleDate(jourCourant);
       if (cle > aujourdhui) break;
       const idx = jourCourant.getDay(); // 0 = dimanche (aucun cours)
-      if (idx >= 1 && idx <= 6) {
+      // Phase 65 : jour férié, vacances ou jour sans cours → rien n'est réclamé
+      if (idx >= 1 && idx <= 6 && !(params.estSansCours?.(cle))) {
         const jour = JOURS_SEMAINE[idx - 1].valeur;
         // Cours de ce jour, valables à cette date, et TERMINÉS
         const duJour = creneaux.filter(c =>

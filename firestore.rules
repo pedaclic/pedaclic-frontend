@@ -797,6 +797,45 @@ service cloud.firestore {
     }
 
     // ══════════════════════════════════════════════════════════
+    // PHASE 65 — JOURS SANS COURS DU PROFESSEUR
+    //   Calendrier PERSONNEL (tous ses cours), d'un ÉTABLISSEMENT ou
+    //   d'une CLASSE : ces jours ne sont pas réclamés dans « À saisir ».
+    //   • lecture / suppression : le propriétaire (ou un admin) ;
+    //   • création : un professeur validé (ou un admin), pour lui-même ;
+    //   • le profId ne peut pas être réattribué ;
+    //   • champs limités et vérifiés (dates « AAAA-MM-JJ », du <= au).
+    //   Le calendrier NATIONAL vit dans settings/calendrier_<annee>
+    //   (écriture déjà réservée aux admins par le bloc `settings`).
+    // ══════════════════════════════════════════════════════════
+    match /jours_sans_cours_prof/{jourId} {
+      function jourSansCoursValide(d) {
+        return d.keys().hasOnly(['profId', 'du', 'au', 'motif', 'libelle',
+                                 'portee', 'etablissementId', 'cahierId', 'createdAt']) &&
+               d.du is string && d.du.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               d.au is string && d.au.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               d.du <= d.au &&
+               d.motif is string && d.motif.size() > 0 && d.motif.size() <= 40 &&
+               (!('libelle' in d) || (d.libelle is string && d.libelle.size() <= 120)) &&
+               d.portee in ['tous', 'etablissement', 'cahier'] &&
+               (d.portee != 'etablissement' ||
+                  (d.etablissementId is string && d.etablissementId.size() > 0 && d.etablissementId.size() <= 128)) &&
+               (d.portee != 'cahier' ||
+                  (d.cahierId is string && d.cahierId.size() > 0 && d.cahierId.size() <= 128));
+      }
+      allow read: if isSignedIn() &&
+                     (resource.data.profId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (isProf() || isAdmin()) &&
+                       request.resource.data.profId == request.auth.uid &&
+                       jourSansCoursValide(request.resource.data);
+      allow update: if isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == request.auth.uid &&
+                       jourSansCoursValide(request.resource.data);
+      allow delete: if isSignedIn() &&
+                       (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
     // SÉANCES DU CAHIER DE TEXTES — PHASE 47 (lecture restreinte)
     //   AVANT : toute personne connectée lisait TOUTES les séances
     //           (y compris celles des cahiers non partagés).

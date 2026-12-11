@@ -37,6 +37,7 @@ import {
   saveAnneesScolairesConfig,
 } from '../../services/anneesScolairesService';
 import '../../styles/AnneesScolaires.css';
+import CalendrierNationalAdmin from './CalendrierNationalAdmin'; // Phase 65
 
 const AnneesScolairesManager: React.FC = () => {
   const { currentUser } = useAuth();
@@ -356,6 +357,12 @@ const AnneesScolairesManager: React.FC = () => {
           N'oubliez pas de cliquer sur « Sauvegarder » pour appliquer les changements.
         </p>
       </div>
+
+      {/* Phase 65 — calendrier national (jours fériés et vacances communs) */}
+      <CalendrierNationalAdmin
+        anneeParDefaut={anneeEffective}
+        annees={config.annees.filter(a => a.active).map(a => a.libelle)}
+      />
     </div>
   );
 };

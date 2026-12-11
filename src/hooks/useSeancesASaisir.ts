@@ -27,6 +27,12 @@ import {
   calculerSeancesASaisir, creneauxDuCahier, debutSuivi,
   RESULTAT_VIDE, type ResultatASaisir,
 } from '../utils/seancesASaisir';
+// Phase 65 — jours fériés, vacances et jours sans cours exclus du calcul
+import { subscribeCalendrierNational, subscribeJoursSansCoursProf } from '../services/joursSansCoursService';
+import type { JourNational, JourSansCours } from '../types/joursSansCours.types';
+import { filtreSansCours } from '../utils/joursSansCours';
+import { cleJourEntree, lundiDeSemaine } from '../utils/liensSeances';
+import { cleDate } from '../utils/emploiDuTempsUtils';
 
 /** Rafraîchit « maintenant » toutes les 5 min (un cours qui se termine entre dans la liste) */
 function useMaintenant(actif: boolean): Date {
@@ -52,6 +58,29 @@ function useEmploisProf(profId: string | undefined, annee: string | undefined, a
 }
 
 // ─────────────────────────────────────────────────────────────
+// 0. JOURS SANS COURS (Phase 65)
+//    Calendrier national de l'année + jours déclarés par le professeur.
+//    `charge` passe à true quand les deux sources ont répondu.
+// ─────────────────────────────────────────────────────────────
+export function useJoursSansCours(profId: string | undefined, annee: string | undefined, actif = true) {
+  const [national, setNational] = useState<JourNational[] | null>(null);
+  const [perso, setPerso] = useState<JourSansCours[] | null>(null);
+  useEffect(() => {
+    if (!actif || !annee) { setNational(null); return; }
+    return subscribeCalendrierNational(annee, setNational);
+  }, [annee, actif]);
+  useEffect(() => {
+    if (!actif || !profId) { setPerso(null); return; }
+    return subscribeJoursSansCoursProf(profId, setPerso);
+  }, [profId, actif]);
+  return {
+    national: national ?? [],
+    perso: perso ?? [],
+    charge: national !== null && perso !== null,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
 // 1. DÉTAIL D'UN CAHIER
 //    Les séances sont celles DÉJÀ chargées par la page (temps réel) :
 //    aucune requête supplémentaire sur entrees_cahier.
@@ -68,6 +97,7 @@ export function useSeancesASaisir(params: {
   const annee = cahier?.anneeScolaire;
 
   const emplois = useEmploisProf(profId, annee, actif);
+  const jours = useJoursSansCours(profId, annee, actif);
 
   // Cahiers du professeur (même année) : appariement identique au bandeau
   const [cahiersProf, setCahiersProf] = useState<CahierTextes[] | null>(null);
@@ -78,14 +108,18 @@ export function useSeancesASaisir(params: {
   }, [profId, annee, actif]);
 
   const resultat = useMemo(() => {
-    if (!actif || !cahier || !emplois || !cahiersProf) return RESULTAT_VIDE;
+    if (!actif || !cahier || !emplois || !cahiersProf || !jours.charge) return RESULTAT_VIDE;
     const creneaux = creneauxDuCahier(cahier, cahiersProf, aplatirCreneaux(emplois));
     return calculerSeancesASaisir({
       creneaux, entrees, debut: debutSuivi(cahier, config.moisRentree), maintenant,
+      estSansCours: filtreSansCours(
+        { cahierId: cahier.id, etablissementId: cahier.etablissementId ?? null },
+        jours.national, jours.perso,
+      ),
     });
-  }, [actif, cahier, emplois, cahiersProf, entrees, config.moisRentree, maintenant]);
+  }, [actif, cahier, emplois, cahiersProf, entrees, config.moisRentree, maintenant, jours.charge, jours.national, jours.perso]);
 
-  return { resultat, chargement: actif && (!emplois || !cahiersProf) };
+  return { resultat, chargement: actif && (!emplois || !cahiersProf || !jours.charge) };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -97,12 +131,18 @@ export function useCompteursASaisir(params: {
   profId: string | undefined;
   annee: string;
   cahiers: CahierTextes[];
-}): { compteurs: Map<string, number>; chargement: boolean } {
+}): {
+  compteurs: Map<string, number>;
+  /** Phase 65 — séances non saisies de la SEMAINE PRÉCÉDENTE, par cahier (rappel) */
+  semainePrecedente: Map<string, number>;
+  chargement: boolean;
+} {
   const { profId, annee, cahiers } = params;
   const { config } = useAnneesScolaires();
   const actif = !!profId && !!annee;
   const maintenant = useMaintenant(actif);
   const emplois = useEmploisProf(profId, annee, actif);
+  const jours = useJoursSansCours(profId, annee, actif);
 
   // Cahiers concernés : les MIENS, de l'année en cours, non archivés
   const cahiersAnnee = useMemo(
@@ -113,16 +153,22 @@ export function useCompteursASaisir(params: {
   const cleCahiers = cahiersAnnee.map(c => c.id).sort().join('|');
 
   const [compteurs, setCompteurs] = useState<Map<string, number>>(new Map());
+  const [semainePrecedente, setSemainePrecedente] = useState<Map<string, number>>(new Map());
   const [chargement, setChargement] = useState(false);
 
   useEffect(() => {
-    if (!actif || !emplois) return;
+    if (!actif || !emplois || !jours.charge) return;
     const creneaux = aplatirCreneaux(emplois);
     // Cahier → ses créneaux (les cahiers sans cours ne sont pas interrogés)
     const cibles = cahiersAnnee
       .map(c => ({ cahier: c, creneaux: creneauxDuCahier(c, cahiersAnnee, creneaux) }))
       .filter(x => x.creneaux.length > 0);
-    if (cibles.length === 0) { setCompteurs(new Map()); return; }
+    if (cibles.length === 0) { setCompteurs(new Map()); setSemainePrecedente(new Map()); return; }
+
+    // Phase 65 — bornes de la semaine précédente (lundi → samedi soir)
+    const lundiPrec = lundiDeSemaine(-1, maintenant);
+    const finPrec = new Date(lundiPrec); finPrec.setDate(finPrec.getDate() + 5); finPrec.setHours(23, 59, 0, 0);
+    const cleLundiPrec = cleDate(lundiPrec);
 
     let annule = false;
     setChargement(true);
@@ -134,18 +180,31 @@ export function useCompteursASaisir(params: {
       const a2 = new Date(maintenant); a2.setDate(a2.getDate() + 1);
       try {
         const entrees = await getEntreesCahierPeriode(cahier.id, cahier.profId, de, a2);
-        return [cahier.id, calculerSeancesASaisir({ creneaux: crx, entrees, debut, maintenant }).total] as const;
+        const estSansCours = filtreSansCours(
+          { cahierId: cahier.id, etablissementId: cahier.etablissementId ?? null },
+          jours.national, jours.perso,
+        );
+        const total = calculerSeancesASaisir({ creneaux: crx, entrees, debut, maintenant, estSansCours }).total;
+        // Semaine précédente : même calcul, arrêté au samedi soir et démarré au lundi
+        const prec = calculerSeancesASaisir({
+          creneaux: crx, entrees, maintenant: finPrec, estSansCours,
+          debut: debut > cleLundiPrec ? debut : cleLundiPrec,
+        });
+        const nbPrec = prec.creneauxManquants.length +
+          prec.planifieesEchues.filter(e => cleJourEntree(e) >= cleLundiPrec).length;
+        return [cahier.id, total, nbPrec] as const;
       } catch {
-        return [cahier.id, 0] as const; // un cahier en erreur ne bloque pas les autres
+        return [cahier.id, 0, 0] as const; // un cahier en erreur ne bloque pas les autres
       }
-    })).then(paires => {
+    })).then(res => {
       if (annule) return;
-      setCompteurs(new Map(paires));
+      setCompteurs(new Map(res.map(([id, n]) => [id, n])));
+      setSemainePrecedente(new Map(res.map(([id, , p]) => [id, p])));
       setChargement(false);
     });
     return () => { annule = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actif, emplois, cleCahiers, config.moisRentree, maintenant]);
+  }, [actif, emplois, cleCahiers, config.moisRentree, maintenant, jours.charge, jours.national, jours.perso]);
 
-  return { compteurs, chargement };
+  return { compteurs, semainePrecedente, chargement };
 }

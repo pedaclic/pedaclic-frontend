@@ -46,6 +46,12 @@ interface EdtAujourdhuiProps {
   cahiers: CahierTextes[];
   onOuvrirCahier: (info: OuvrirCahierInfo) => void;
   onVoirSemaine: () => void;
+  /**
+   * Phase 65 (optionnel) — motif si la date est sans cours pour ce cours
+   * (jour férié, vacances, congé de l'établissement…), sinon null.
+   * Absent : comportement identique aux phases précédentes.
+   */
+  motifSansCours?: (cle: string, ctx: { cahierId: string; etablissementId: string | null }) => string | null;
 }
 
 /* Formats d'affichage (français) */
@@ -53,7 +59,7 @@ const fmtJourMois = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric',
 const fmtJourComplet = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
-  profId, annee, etablissements, cahiers, onOuvrirCahier, onVoirSemaine,
+  profId, annee, etablissements, cahiers, onOuvrirCahier, onVoirSemaine, motifSansCours,
 }) => {
   const [emplois, setEmplois] = useState<EmploiDuTempsProf[]>([]);
 
@@ -211,15 +217,17 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
             const nb = nbParJour.get(j.valeur) ?? 0;
             const actif = j.valeur === jourSel;
             const auj = cleJourLocal(d) === cleAujourdhui;
+            // Phase 65 — jour sans cours pour TOUS les cours (férié, vacances, « tous mes cours »)
+            const motifJour = motifSansCours?.(cleJourLocal(d), { cahierId: '', etablissementId: null }) ?? null;
             return (
               <button
                 key={j.valeur}
                 type="button"
                 role="tab"
                 aria-selected={actif}
-                className={`edt-semaine-jour${actif ? ' edt-semaine-jour--actif' : ''}${auj ? ' edt-semaine-jour--auj' : ''}`}
+                className={`edt-semaine-jour${actif ? ' edt-semaine-jour--actif' : ''}${auj ? ' edt-semaine-jour--auj' : ''}${motifJour ? ' edt-semaine-jour--off' : ''}`}
                 onClick={() => setJourSel(j.valeur)}
-                title={`${j.label} ${fmtJourMois(d)} — ${nb} cours`}
+                title={motifJour ? `${j.label} ${fmtJourMois(d)} — pas de cours (${motifJour})` : `${j.label} ${fmtJourMois(d)} — ${nb} cours`}
               >
                 {j.court} {d.getDate()}
                 {nb > 0 && <span className="edt-semaine-jour-nb">{nb}</span>}
@@ -242,6 +250,10 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
               ? (maintenant >= fin ? 'passe' : maintenant >= debut ? 'maintenant' : 'avenir')
               : (estPasse ? 'passe' : 'avenir');
             const seance = seanceParCreneau.get(c.cle);
+            // Phase 65 — ce cours tombe-t-il un jour sans cours ?
+            const motif = cahier && motifSansCours
+              ? motifSansCours(cleSel, { cahierId: cahier.id, etablissementId: c.etablissementId ?? null })
+              : null;
 
             // Libellé de statut de la séance (Phase 52 + Phase 54)
             //   Phase 54 — code couleur :
@@ -257,6 +269,8 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
                   ? seance.statut === 'planifie'
                     ? { cls: 'planifiee', txt: `🕒 ${seance.chapitre || 'Séance planifiée'}`, aide: `Séance planifiée « ${seance.chapitre} » — l'ouvrir pour la valider` }
                     : { cls: 'saisie', txt: `✓ ${seance.chapitre || 'Séance saisie'}`, aide: `Ouvrir la séance « ${seance.chapitre} »` }
+                  : motif
+                    ? { cls: 'sans-cours', txt: `Pas de cours — ${motif}`, aide: `Jour sans cours (${motif}) : aucune séance n'est réclamée` }
                   : etat === 'passe'
                     ? { cls: 'en-retard', txt: '＋ Séance à saisir', aide: 'Séance passée non saisie — la saisir maintenant' }
                     : { cls: 'a-saisir', txt: '＋ Séance à saisir', aide: 'Créer la séance de ce cours' };
