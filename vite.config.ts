@@ -163,6 +163,36 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     host: true,
+
+    // ============================================
+    // PROXY DE DÉVELOPPEMENT — API Railway (11/12/2026)
+    // ============================================
+    // Le backend api.pedaclic.sn n'autorise (CORS) que l'origine
+    // https://pedaclic.sn : depuis http://localhost:5173, toutes les
+    // requêtes (/api/health, /api/generate, /api/ia/extraire-texte-pdf…)
+    // étaient refusées (403, « Load failed »).
+    //
+    // En local uniquement, .env.development.local fixe
+    //   VITE_API_BASE_URL=/pedaclic-api
+    // → le navigateur appelle /pedaclic-api/... sur le serveur Vite (même
+    //   origine, donc pas de CORS), et Vite relaie vers api.pedaclic.sn.
+    //
+    // Ce bloc `server` n'existe qu'avec `npm run dev` : le build de
+    // production (npm run build / deploy) n'est PAS concerné.
+    proxy: {
+      '/pedaclic-api': {
+        target: 'https://api.pedaclic.sn',
+        changeOrigin: true, // en-tête Host = api.pedaclic.sn
+        secure: true,       // vérifie le certificat HTTPS du backend
+        // Retire le préfixe : /pedaclic-api/api/generate → /api/generate
+        rewrite: (p) => p.replace(/^\/pedaclic-api/, ''),
+        // Présente l'origine autorisée du site au lieu de localhost:5173
+        headers: { origin: 'https://pedaclic.sn' },
+        // Génération IA longue : même délai que le front (240 s)
+        timeout: 240_000,
+        proxyTimeout: 240_000,
+      },
+    },
   },
   build: {
     outDir: 'dist',

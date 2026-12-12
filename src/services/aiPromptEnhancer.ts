@@ -263,13 +263,16 @@ Inclus systématiquement un exercice d'application directe + un exercice d'appro
 
   correction_sujet: `
 [TYPE : CORRECTION DE SUJET]
-Reprends CHAQUE question du document fourni dans l'ordre.
+Tu CORRIGES le sujet fourni par l'enseignant. Tu ne crées RIEN de nouveau.
+Reprends CHAQUE question du document fourni, dans l'ordre et avec sa numérotation d'origine.
 Pour chaque question :
-  • Rappel bref de l'énoncé
+  • Rappel de l'énoncé en UNE ligne (ne recopie pas l'énoncé complet)
   • Démarche détaillée (étapes intermédiaires visibles)
   • Réponse finale claire
-  • Vérification de cohérence
-N'invente pas de questions absentes du document. Si une question est ambiguë, indique-le et propose ta meilleure interprétation.
+INTERDIT : ajouter des exercices complémentaires, des exercices de remédiation ou des questions absentes du document.
+Vérification BRÈVE à la fin de chaque question (une ligne). Si une erreur apparaît, corrige seulement l'étape fautive : ne recommence JAMAIS un exercice entier.
+Si l'énoncé contient une erreur ou une ambiguïté, signale-la en une phrase et propose ta meilleure interprétation, puis continue.
+Ne réfléchis pas longuement avant d'écrire : rédige la correction directement, question après question, jusqu'à la DERNIÈRE question du document.
 `.trim(),
 
   sujet_avec_corrige: `
@@ -330,6 +333,20 @@ function buildFastModeDirective(
     // Pour les types légers (fiche, quiz…), on ne touche à rien :
     // ils ne provoquent pas le timeout.
     return '';
+  }
+
+  // Cas particulier : la CORRECTION d'un sujet fourni. On ne peut pas
+  // « réduire le nombre d'exercices » (ils sont imposés par le sujet) :
+  // on réduit la longueur de rédaction, toutes les questions restent traitées.
+  if (type === 'correction_sujet') {
+    return [
+      '[MODE RAPIDE — LA TENTATIVE PRÉCÉDENTE N\'A PRODUIT AUCUN TEXTE EXPLOITABLE]',
+      'Corrige TOUTES les questions du document, mais de façon CONCISE : étapes essentielles et résultat.',
+      liteLevel === 2
+        ? 'Mode minimal : une à trois lignes de calcul par question, aucune vérification rédigée.'
+        : 'Vérification en quelques mots seulement, sans reprise de calcul.',
+      'Commence à écrire immédiatement, sans réflexion préalable longue.',
+    ].join('\n');
   }
 
   // Bornes de volume selon le niveau d'allègement.

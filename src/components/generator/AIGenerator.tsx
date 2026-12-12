@@ -20,13 +20,14 @@
  * ============================================================
  */
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   generateContent,
+  generateCorrectionParParties,
   saveGeneratedContent,
   saveGeneratedQuiz,
   getGeneratedHistory,
@@ -64,6 +65,8 @@ import { CLASSES } from '../../types/cahierTextes.types';
 import { extractTextFromFile } from '../../utils/extractTextFromFile';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
+// Convertisseur Markdown → HTML partagé (avec échappement HTML)
+import { markdownToHtml } from '../../utils/markdownToHtml';
 
 // ==================== CONSTANTES ====================
 
@@ -142,6 +145,8 @@ const AIGenerator: React.FC = () => {
 
   // ---- États de génération ----
   const [isGenerating, setIsGenerating] = useState(false);
+  /** Progression d'une correction découpée (partie en cours / total) */
+  const [progressionParties, setProgressionParties] = useState<{ partie: number; total: number } | null>(null);
   const [generationResult, setGenerationResult] = useState<GenerationResponse | null>(null);
   // Issues détectées par l'audit qualité post-génération (LaTeX manquant,
   // contenu tronqué, exercice sans corrigé, etc.). Affichées en bandeau
@@ -357,7 +362,14 @@ const AIGenerator: React.FC = () => {
         options: Object.keys(mergedOptions).length > 0 ? mergedOptions : undefined,
       };
 
-      const result = await generateContent(request);
+      // Correction de sujet : découpage automatique par exercices
+      // (le backend ne peut pas corriger un devoir entier en un seul appel).
+      const result =
+        selectedType === 'correction_sujet'
+          ? await generateCorrectionParParties(request, (partie, total) =>
+              setProgressionParties({ partie, total })
+            )
+          : await generateContent(request);
       setGenerationResult(result);
 
       // ─── Audit qualité post-génération ────────────────────────
@@ -365,9 +377,11 @@ const AIGenerator: React.FC = () => {
       // leur propre structure, audit ad-hoc géré par le backend).
       // Le but n'est pas de bloquer la sauvegarde mais d'alerter le
       // prof sur des défauts probables avant qu'il ne valide.
-      if (result.type !== 'quiz' && result.data.content) {
+      // NB : on audite aussi un contenu VIDE (l'audit renvoie alors
+      // l'alerte « EMPTY ») — auparavant ce cas passait sous silence.
+      if (result.type !== 'quiz') {
         const issues = auditGeneratedContent(
-          result.data.content,
+          result.data.content || '',
           selectedType,
           selectedDiscipline.nom
         );
@@ -385,6 +399,7 @@ const AIGenerator: React.FC = () => {
       setError(message);
     } finally {
       setIsGenerating(false);
+      setProgressionParties(null);
     }
   };
 
@@ -789,40 +804,11 @@ const AIGenerator: React.FC = () => {
 
   // ==================== UTILITAIRES ====================
 
-  /** Convertit le Markdown basique en HTML pour la prévisualisation */
-  const markdownToHtml = useCallback((md: string): string => {
-    if (!md) return '';
-    
-    let html = md
-      // Titres
-      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-      // Gras et italique
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      // Listes à puces
-      .replace(/^- (.+)$/gm, '<li>$1</li>')
-      // Listes numérotées
-      .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
-      // Séparateurs
-      .replace(/^---$/gm, '<hr />')
-      // Blocs de code
-      .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
-      // Code inline
-      .replace(/`(.+?)`/g, '<code>$1</code>')
-      // Paragraphes (lignes vides)
-      .replace(/\n\n/g, '</p><p>')
-      // Retours à la ligne
-      .replace(/\n/g, '<br />');
-
-    // Entourer les <li> dans des <ul>
-    html = html.replace(/(<li>.*?<\/li>(\s*<br \/>)?)+/g, (match) => {
-      return '<ul>' + match.replace(/<br \/>/g, '') + '</ul>';
-    });
-
-    return `<p>${html}</p>`;
-  }, []);
+  // NB : la conversion Markdown → HTML utilise désormais l'utilitaire
+  // partagé `utils/markdownToHtml` (importé en tête de fichier), qui
+  // échappe les caractères < > & avant conversion. L'ancienne copie
+  // locale n'échappait rien : un corrigé de maths contenant « 0<u_n<1 »
+  // faisait disparaître tout le texte de l'aperçu et des exports.
 
   // ==================== GATE PREMIUM ====================
 
@@ -1476,6 +1462,31 @@ const AIGenerator: React.FC = () => {
                 </div>
               </div>
 
+              {/* ── Nombre de questions (quiz_auto uniquement) — 12/12/2026 ──
+                  Transmis au serveur dans options.nombreQuestions (borné 3 à 30
+                  côté serveur). Sans choix explicite : 10 questions, comme avant. */}
+              {selectedType === 'quiz_auto' && (
+                <div className="ai-generator__field">
+                  <label className="ai-generator__label">Nombre de questions</label>
+                  <div className="ai-generator__radio-group">
+                    {[5, 10, 15, 20, 25, 30].map((nb) => (
+                      <label key={nb} className="ai-generator__radio">
+                        <input
+                          type="radio"
+                          name="nombreQuestions"
+                          value={nb}
+                          checked={(options.nombreQuestions ?? 10) === nb}
+                          onChange={() =>
+                            setOptions((prev) => ({ ...prev, nombreQuestions: nb }))
+                          }
+                        />
+                        <span className="ai-generator__radio-label">{nb}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Type d'examen (sujet_examen uniquement) */}
               {selectedType === 'sujet_examen' && (
                 <div className="ai-generator__field">
@@ -1643,9 +1654,16 @@ const AIGenerator: React.FC = () => {
                   L'IA rédige votre{' '}
                   {selectedType && GENERATION_TYPE_LABELS[selectedType].toLowerCase()}...
                 </p>
-                <p className="ai-generator__generating-hint">
-                  Cela peut prendre 15 à 30 secondes.
-                </p>
+                {/* Correction découpée : affichage de la partie en cours */}
+                {progressionParties && progressionParties.total > 1 ? (
+                  <p className="ai-generator__generating-hint">
+                    Partie {progressionParties.partie} sur {progressionParties.total} — environ 1 minute par partie.
+                  </p>
+                ) : (
+                  <p className="ai-generator__generating-hint">
+                    Cela peut prendre 15 à 30 secondes.
+                  </p>
+                )}
               </div>
             )}
           </div>

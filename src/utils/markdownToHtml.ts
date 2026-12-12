@@ -20,6 +20,22 @@
 // ============================================================
 
 /**
+ * Neutralise les caractères spéciaux HTML (& < > ").
+ *
+ * INDISPENSABLE pour les contenus mathématiques : sans cet échappement,
+ * une inégalité comme « 0<u_n<1 » est lue par le navigateur comme une
+ * balise <u_n<1 ...> et TOUT le texte qui suit disparaît de l'aperçu.
+ * Protège aussi contre l'injection de HTML/JS dans dangerouslySetInnerHTML.
+ */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
  * Convertit un texte Markdown simple en HTML.
  *
  * Couvre :
@@ -36,7 +52,9 @@
 export function markdownToHtml(md: string): string {
   if (!md) return '';
 
-  let html = md
+  let html = escapeHtml(md)
+    // Citations / remarques (`> texte`) — le `>` est déjà échappé en &gt;
+    .replace(/^&gt; ?(.+)$/gm, '<blockquote>$1</blockquote>')
     // Titres (ordre important : ### avant ## avant #)
     .replace(/^### (.+)$/gm, '<h3>$1</h3>')
     .replace(/^## (.+)$/gm, '<h2>$1</h2>')

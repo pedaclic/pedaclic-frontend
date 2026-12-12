@@ -102,6 +102,12 @@ export interface GenerationResponse {
     generatedAt: string;
     tokensUsed?: number;
     note?: string;
+    /** true si le backend signale une réponse coupée par max_tokens (depuis le 11/12/2026) */
+    tronque?: boolean;
+    /** Raison d'arrêt renvoyée par l'API Anthropic (end_turn, max_tokens…) */
+    stopReason?: string | null;
+    /** Quiz : nombre de questions demandé à l'IA (renvoyé par le serveur depuis le 12/12/2026) */
+    nombreQuestionsDemande?: number | null;
   };
   error?: string;
 }
@@ -193,6 +199,14 @@ function finalizeGenerationRequest(
   // ── Mapping des types frontend non supportés par le backend Railway ────────
   // 'correction_sujet' et 'sujet_avec_corrige' sont des types frontend uniquement.
   // On les convertit vers les types backend acceptés et on enrichit les consignes.
+  // Type choisi par le prof AVANT conversion vers un type backend.
+  // ⚠️ Correctif 11/12/2026 : auparavant, les consignes étaient construites
+  // APRÈS la conversion correction_sujet → exercices_corriges. L'IA recevait
+  // donc les consignes de GÉNÉRATION d'exercices (« commence par un exercice
+  // d'application », « recommence l'exercice entièrement »…) : elle ajoutait
+  // des exercices et épuisait son budget → corrigé tronqué ou vide.
+  const frontendType: GenerationType = req.type;
+
   if (req.type === 'correction_sujet' || req.type === 'sujet_avec_corrige') {
     const existingConsignes = req.options?.consignesSpeciales?.trim() || '';
     const [backendType, instruction] =
@@ -237,7 +251,7 @@ function finalizeGenerationRequest(
   // backend nécessaire.
   // ──────────────────────────────────────────────────────────
   const consignesEnrichies = buildEnhancedConsignes({
-    type: req.type,
+    type: frontendType, // ← consignes du type RÉELLEMENT demandé par le prof
     discipline: req.discipline,
     classe: req.classe,
     existing: o.consignesSpeciales,
@@ -267,15 +281,20 @@ function finalizeGenerationRequest(
         st.slice(st.length - keepEnd);
     }
 
+    // Pour une correction, le sujet ne doit être ni réorganisé ni enrichi.
+    const enteteSource =
+      frontendType === 'correction_sujet'
+        ? "[SUJET À CORRIGER — FOURNI PAR L'ENSEIGNANT — NE PAS MODIFIER, NE RIEN AJOUTER]"
+        : "[CONTENU SOURCE FOURNI PAR L'ENSEIGNANT — À RÉORGANISER, ENRICHIR ET ADAPTER AU PROGRAMME SÉNÉGALAIS]";
     parts.push(
-      `[CONTENU SOURCE FOURNI PAR L'ENSEIGNANT — À RÉORGANISER, ENRICHIR ET ADAPTER AU PROGRAMME SÉNÉGALAIS]\n${cap}` +
+      `${enteteSource}\n${cap}` +
         (truncated
           ? `\n\n[Texte source : ${st.length} caractères au total, tronqué intelligemment — début et fin conservés.]`
           : '')
     );
   }
 
-  if (o.includeExercices === false) {
+  if (o.includeExercices === false && frontendType !== 'correction_sujet') {
     parts.push(
       "Ne pas inclure d'exercices, de problèmes à résoudre ni de corrigés détaillés dans le document généré."
     );
@@ -326,7 +345,7 @@ export const GENERATION_TYPE_DESCRIPTIONS: Record<GenerationType, string> = {
   exercices_corriges:
     "Série d'exercices progressifs avec corrections détaillées étape par étape.",
   quiz_auto:
-    '10 questions QCM avec 4 options, corrections et explications. Sauvegardé directement comme quiz jouable.',
+    'De 5 à 30 questions QCM (10 par défaut) avec 4 options, corrections et explications. Sauvegardé directement comme quiz jouable.',
   sujet_examen:
     'Sujet conforme au format officiel BFEM ou BAC avec barème.',
   evaluation_personnalisee:
@@ -528,6 +547,43 @@ export async function generateContent(
         throw new Error(data.error || 'La génération a échoué.');
       }
 
+      // ── Quiz demandé mais renvoyé en TEXTE (JSON illisible côté serveur) ──
+      // Constat 12/12/2026 : le prof voyait le JSON brut dans l'aperçu.
+      // Le backend répare désormais la plupart des JSON abîmés ; si l'un
+      // passe encore, on relance UNE fois (l'erreur est aléatoire), puis on
+      // affiche un message clair au lieu d'un faux « contenu » illisible.
+      if (request.type === 'quiz_auto' && data.type !== 'quiz') {
+        console.warn('[aiGeneratorService] Quiz reçu en texte (JSON non lu par le serveur) :', data.meta?.note);
+        if (t === 0) { // une seule relance : préserve le quota IA (20 / heure)
+          console.warn('[aiGeneratorService] Nouvelle génération du quiz (relance unique)…');
+          continue;
+        }
+        throw new Error(
+          "Le quiz généré était mal formé et n'a pas pu être lu. Relancez la génération dans un instant."
+        );
+      }
+
+      // ── Contrôle d'intégrité d'un contenu texte ──
+      // Constat (déc. 2026, corrections de sujets) : le backend peut répondre
+      // `success: true` avec un contenu vide quand le modèle a consommé tout
+      // son budget de tokens. Sans ce contrôle, l'étape 5 affichait un
+      // aperçu vide sans aucun message d'erreur.
+      if (data.type !== 'quiz' && !(data.data?.content || '').trim()) {
+        console.error('[aiGeneratorService] Réponse « succès » sans contenu :', data.meta);
+        // Nouvelle tentative en mode allégé (liteLevel 1 puis 2) : consignes
+        // plus courtes → le modèle écrit plus tôt et consomme moins de budget.
+        if (t < MAX_TENTATIVES - 1) {
+          console.warn(
+            `[aiGeneratorService] Contenu vide — nouvelle tentative allégée ${t + 2}/${MAX_TENTATIVES}…`
+          );
+          continue;
+        }
+        throw new Error(
+          "Le serveur a renvoyé un contenu vide (budget de génération épuisé). " +
+            'Raccourcissez le texte source ou corrigez le sujet en plusieurs fois.'
+        );
+      }
+
       // ── Contrôle d'intégrité d'un quiz (quiz_auto) ──
       // On n'écarte que les questions inexploitables (énoncé vide, moins de
       // 2 options, index de bonne réponse hors bornes) pour éviter qu'un quiz
@@ -556,6 +612,13 @@ export async function generateContent(
           );
         }
         data.data = { ...data.data, questions: valides };
+        // Information : l'IA a produit moins de questions que demandé
+        const demande = data.meta?.nombreQuestionsDemande;
+        if (demande && valides.length < demande) {
+          console.warn(
+            `[aiGeneratorService] Quiz : ${valides.length} question(s) exploitables sur ${demande} demandées.`
+          );
+        }
       }
 
       return data;
@@ -582,6 +645,243 @@ export async function generateContent(
   }
 
   throw lastError;
+}
+
+// ==================== CORRECTION DÉCOUPÉE PAR EXERCICES ====================
+
+/**
+ * Taille maximale (en caractères de sujet) d'une partie envoyée à l'IA :
+ * les exercices consécutifs sont regroupés tant que ce seuil n'est pas dépassé.
+ *
+ * Depuis le 11/12/2026, le backend accorde 12 000 tokens par réponse pour
+ * les corrections (contre 4 096 avant) : deux ou trois exercices tiennent
+ * dans un appel. Regrouper limite le nombre d'appels (le backend autorise
+ * 20 générations IA par heure). Si une réponse est malgré tout coupée,
+ * la reprise automatique demande la suite.
+ */
+const TAILLE_PARTIE_CORRECTION = 2_000;
+
+/**
+ * Découpe le texte d'un sujet en parties de taille raisonnable, en coupant
+ * de préférence au début d'un exercice (« Exercice 2 », « EXERCICE II »,
+ * « Problème », « Partie B »…).
+ *
+ * - L'en-tête (texte avant le premier exercice : établissement, classe,
+ *   durée, données générales) est répété en contexte dans chaque partie.
+ * - Seuls les blocs très courts sont regroupés (TAILLE_PARTIE_CORRECTION).
+ * - Un sujet sans marqueur d'exercice reste en UNE seule partie.
+ *
+ * @param source - Texte brut du sujet (PDF/DOCX/TXT importé ou collé)
+ * @returns { entete, parties } — `parties` contient au moins un élément
+ */
+export function decouperSujetEnParties(source: string): {
+  entete: string;
+  parties: string[];
+} {
+  const texte = source.trim();
+  // Début de ligne + mot-clé d'exercice + numéro/lettre facultatif
+  const marqueur =
+    /^[ \t]*(?:#+\s*)?(?:\*\*)?(?:exercice|exo|problème|probleme|partie|situation(?:\s+d['’]évaluation)?)\b[^\n]{0,40}$/gim;
+
+  const debuts: number[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = marqueur.exec(texte)) !== null) debuts.push(m.index);
+
+  if (debuts.length <= 1) {
+    return { entete: '', parties: [texte] };
+  }
+
+  const entete = texte.slice(0, debuts[0]).trim();
+  const blocs = debuts.map((d, i) =>
+    texte.slice(d, i + 1 < debuts.length ? debuts[i + 1] : undefined).trim()
+  );
+
+  // Regroupement des blocs courts (ex. « Partie A » + « Partie B » d'un même exercice)
+  const parties: string[] = [];
+  let courant = '';
+  for (const bloc of blocs) {
+    if (courant && courant.length + bloc.length > TAILLE_PARTIE_CORRECTION) {
+      parties.push(courant);
+      courant = bloc;
+    } else {
+      courant = courant ? `${courant}\n\n${bloc}` : bloc;
+    }
+  }
+  if (courant) parties.push(courant);
+
+  return { entete, parties };
+}
+
+/**
+ * Repli pour un backend ANCIEN (sans meta.tronque) plafonné à 4096 tokens :
+ * une réponse dont `meta.tokensUsed` atteint ce seuil est considérée COUPÉE.
+ * Le backend à jour (11/12/2026) renvoie meta.tronque et ce seuil n'est
+ * plus utilisé.
+ */
+const SEUIL_REPONSE_COUPEE_TOKENS = 4_000;
+
+/** Nombre maximal d'appels (premier + reprises) pour corriger UNE partie */
+const MAX_APPELS_PAR_PARTIE = 4;
+
+/**
+ * Corrige une partie du sujet, avec REPRISE AUTOMATIQUE si la réponse est
+ * coupée par le plafond du backend :
+ *   1. on retire la dernière question (inachevée) du texte reçu ;
+ *   2. on redemande la correction à partir de cette question ;
+ *   3. on recolle les morceaux, jusqu'à MAX_APPELS_PAR_PARTIE appels.
+ *
+ * @param request       - Requête de base (type 'correction_sujet')
+ * @param sourcePartie  - Texte du sujet à corriger pour cette partie
+ * @param consigneTete  - Consigne de positionnement (« partie i sur n »), vide si sujet entier
+ * @returns contenu Markdown de la partie + tokens consommés
+ */
+async function corrigerPartieAvecReprise(
+  request: GenerationRequest,
+  sourcePartie: string,
+  consigneTete: string
+): Promise<{ content: string; tokens: number; derniere: GenerationResponse }> {
+  const consigneProf = request.options?.consignesSpeciales?.trim();
+  let cumul = '';
+  let tokens = 0;
+  let repriseA = ''; // titre de la question à partir de laquelle reprendre
+  let derniere: GenerationResponse | null = null;
+
+  for (let appel = 1; appel <= MAX_APPELS_PAR_PARTIE; appel++) {
+    const consigneReprise = repriseA
+      ? 'SUITE DE LA CORRECTION : les questions précédentes de cette partie sont DÉJÀ corrigées. ' +
+        `Reprends la correction EXACTEMENT à partir de « ${repriseA} » (incluse) et continue jusqu'à ` +
+        'la DERNIÈRE question de cette partie. Ne répète rien de ce qui précède : ni introduction, ni titre d\'exercice, ni barème.'
+      : '';
+
+    const rep = await generateContent({
+      ...request,
+      options: {
+        ...request.options,
+        sourceText: sourcePartie,
+        consignesSpeciales: [consigneReprise, consigneTete, consigneProf]
+          .filter(Boolean)
+          .join('\n\n'),
+      },
+    });
+    derniere = rep;
+    tokens += rep.meta?.tokensUsed || 0;
+    const texte = (rep.data.content || '').trim();
+    // Le backend indique désormais explicitement la coupure (meta.tronque).
+    // Repli sur le seuil de tokens si le backend n'est pas encore à jour.
+    const coupee =
+      rep.meta?.tronque === true ||
+      (rep.meta?.tronque === undefined &&
+        (rep.meta?.tokensUsed || 0) >= SEUIL_REPONSE_COUPEE_TOKENS);
+
+    if (!coupee) {
+      cumul = cumul ? `${cumul}\n\n${texte}` : texte;
+      return { content: cumul, tokens, derniere: rep };
+    }
+
+    // Réponse coupée : on repère le DERNIER titre de question (### …) pour
+    // écarter la question inachevée et la redemander à l'appel suivant.
+    const titres = [...texte.matchAll(/^#{2,4}[ \t]+(.+)$/gm)];
+    const dernierTitre = titres[titres.length - 1];
+    if (!dernierTitre || dernierTitre.index === undefined || dernierTitre.index === 0) {
+      // Aucun point de reprise fiable : on garde le texte tel quel et on signale.
+      cumul = cumul ? `${cumul}\n\n${texte}` : texte;
+      break;
+    }
+    const complet = texte.slice(0, dernierTitre.index).trim();
+    cumul = cumul ? `${cumul}\n\n${complet}` : complet;
+    repriseA = dernierTitre[1].replace(/[*_]/g, '').trim();
+    console.warn(
+      `[aiGeneratorService] Réponse coupée (${rep.meta?.tokensUsed} tokens) — reprise à « ${repriseA} » (appel ${appel + 1}/${MAX_APPELS_PAR_PARTIE})`
+    );
+  }
+
+  // Sortie de boucle sans réponse complète : avertissement visible pour le prof
+  cumul +=
+    '\n\n> ⚠️ **Correction incomplète** : la fin de cette partie n\'a pas pu être générée' +
+    (repriseA ? ` (à partir de « ${repriseA} »)` : '') +
+    '. Relancez la génération en collant uniquement les questions manquantes.';
+  return { content: cumul, tokens, derniere: derniere! };
+}
+
+/**
+ * Génère la CORRECTION d'un sujet partie par partie (un exercice par
+ * partie), avec reprise automatique des réponses coupées, puis assemble
+ * un corrigé unique. Contourne le plafond de génération du backend.
+ *
+ * - Les parties sont traitées l'une après l'autre (pas en parallèle) pour
+ *   ménager le serveur Railway et la limite d'appels IA.
+ * - Si une partie échoue, un encadré d'avertissement la remplace et la
+ *   correction continue ; une erreur n'est levée que si TOUT échoue.
+ *
+ * @param request    - Requête de type 'correction_sujet' avec options.sourceText
+ * @param onProgress - Rappel (partie en cours, nombre total) pour l'affichage
+ */
+export async function generateCorrectionParParties(
+  request: GenerationRequest,
+  onProgress?: (partie: number, total: number) => void
+): Promise<GenerationResponse> {
+  const source = request.options?.sourceText?.trim() || '';
+  const { entete, parties } = decouperSujetEnParties(source);
+  const total = parties.length;
+
+  const morceaux: string[] = [];
+  let derniereReponse: GenerationResponse | null = null;
+  let tokensTotal = 0;
+  let echecs = 0;
+
+  for (let i = 0; i < total; i++) {
+    onProgress?.(i + 1, total);
+
+    // Contexte du sujet (en-tête) + la partie à corriger uniquement
+    const sourcePartie =
+      total === 1
+        ? parties[0]
+        : [entete && `[EN-TÊTE DU SUJET — CONTEXTE UNIQUEMENT]\n${entete}`, parties[i]]
+            .filter(Boolean)
+            .join('\n\n');
+    const consigneTete =
+      total === 1
+        ? ''
+        : `Ceci est la partie ${i + 1} sur ${total} du sujet. ` +
+          'Corrige UNIQUEMENT les questions de cette partie, sans titre général ni introduction, ' +
+          "en commençant directement par le titre de l'exercice (## …), puis un titre ### par question.";
+
+    try {
+      const r = await corrigerPartieAvecReprise(request, sourcePartie, consigneTete);
+      morceaux.push(r.content);
+      tokensTotal += r.tokens;
+      derniereReponse = r.derniere;
+    } catch (err) {
+      echecs++;
+      const premiereLigne = parties[i].split('\n')[0].slice(0, 80);
+      console.error(`[aiGeneratorService] Partie ${i + 1}/${total} en échec :`, err);
+      morceaux.push(
+        `> ⚠️ **La correction de « ${premiereLigne} » n'a pas pu être générée.** ` +
+          'Relancez la génération pour cette partie (collez uniquement cet exercice comme texte source).'
+      );
+    }
+  }
+
+  if (!derniereReponse || echecs === total) {
+    throw new Error(
+      "Aucune partie du sujet n'a pu être corrigée. Le service IA est peut-être surchargé : réessayez dans quelques minutes."
+    );
+  }
+
+  return {
+    ...derniereReponse,
+    data: {
+      content:
+        total === 1
+          ? morceaux[0]
+          : [`# Corrigé — ${request.chapitre}`, ...morceaux].join('\n\n---\n\n'),
+    },
+    meta: {
+      ...derniereReponse.meta,
+      tokensUsed: tokensTotal,
+      note: `Correction générée en ${total} partie(s)${echecs ? ` (${echecs} en échec)` : ''}.`,
+    },
+  };
 }
 
 /**
