@@ -12,4 +12,4 @@
 //    En local (npm run dev), vous pouvez le passer à true pour tester.
 // ============================================================
 
-export const IMPORT_QUIZ_EXTERNE_ACTIF = false;
+export const IMPORT_QUIZ_EXTERNE_ACTIF = true;

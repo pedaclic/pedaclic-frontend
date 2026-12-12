@@ -1,19 +1,4 @@
 // ============================================================
-// ÉTAT DE CE FICHIER (source de vérité des règles déployées)
-//   Phase 61 ÉTAPE 1 + correctif codes_parent — déployé le 28/11/2026
-//   (commit 807a187). Lecture des quiz : règle historique (étape 1).
-//   • Étape 3 : ne JAMAIS modifier ce fichier à la main pour durcir les
-//     quiz ; suivre INTEGRATION-PHASE61.md § 5 (copie du fichier étape 3).
-//   • Garde-fou automatique : scripts/verifier-regles-firestore.cjs
-//     (lancé par firebase.json → predeploy et par les scripts npm deploy:*)
-//     refuse tout déploiement qui retirerait un correctif de sécurité,
-//     ouvrirait une écriture publique, appliquerait l'étape 3 avant
-//     l'étape 2, ou si firestore-rules-phase61-etape3.txt est désynchronisé.
-//   • Toute modification de ce fichier doit être reportée À L'IDENTIQUE
-//     dans firestore-rules-phase61-etape3.txt (hors blocs quizzes / quizzes_v2).
-// ============================================================
-
-// ============================================================
 // CORRECTIF FIRESTORE RULES — PedaClic
 // Problème : erreurs 400 + WebChannelConnection dans la console
 // Cause    : trop d'appels getUserData() chaînés dans les règles
@@ -345,7 +330,31 @@ service cloud.firestore {
     }
 
     match /quizzes/{quizId} {
-      allow read: if !resource.data.isPremium || isPremium() || isAdmin() || isProf();
+      // ★ Phase 61 — LECTURE DURCIE. Un quiz est lisible :
+      //   (0) s'il n'existe pas (aucune donnée exposée ; évite une erreur
+      //       « permission-denied » à la place de « introuvable ») ;
+      //   (1) publié + global (groupeId == null) : règle Premium historique,
+      //       visiteurs non connectés compris pour les quiz gratuits ;
+      //   (2) publié + lié à une classe : membres du groupe, quel que soit
+      //       leur abonnement ; ou membres d'une classe du cahier de la séance ;
+      //   (3) publié : tout professeur ;
+      //   (4) son auteur (profId / auteurId), brouillons compris ;
+      //   (5) l'admin.
+      // Les brouillons ne sont donc lisibles que par leur auteur et l'admin.
+      allow read: if resource == null ||
+                     (resource.data.status == 'published' &&
+                      resource.data.groupeId == null &&
+                      (!resource.data.isPremium || isPremium())) ||
+                     (isSignedIn() && (
+                        (resource.data.status == 'published' && (
+                           (resource.data.groupeId != null && membreDe(resource.data.groupeId)) ||
+                           (resource.data.cahierId != null && membreDuCahier(resource.data.cahierId)) ||
+                           isProf()
+                        )) ||
+                        resource.data.profId == request.auth.uid ||
+                        resource.data.auteurId == request.auth.uid ||
+                        isAdmin()
+                     ));
       allow create: if isAdmin() ||
                        (isProfPremiumActif() &&
                         request.resource.data.get('profId', null) == request.auth.uid &&
@@ -359,10 +368,27 @@ service cloud.firestore {
     }
 
     match /quizzes_v2/{quizId} {
-      // Admin / Prof : lecture de tous les quiz (y compris brouillons)
-      // Élève / Parent : lecture des quiz publiés uniquement
-      allow read: if isAdmin() || isProf()
-                  || (isSignedIn() && resource.data.status == 'published');
+      // ★ Phase 61 — LECTURE DURCIE (utilisateurs connectés uniquement, comme
+      // avant). Un quiz avancé est lisible :
+      //   (0) s'il n'existe pas (recherche v2 puis v1 côté prof) ;
+      //   (1) publié + global (groupeId == null) ;
+      //   (2) publié + lié à une classe : membres du groupe ; ou membres
+      //       d'une classe du cahier de la séance ;
+      //   (3) publié : tout professeur ;
+      //   (4) son auteur (auteurId), brouillons compris ;
+      //   (5) l'admin.
+      // Premium : toujours contrôlé par l'application (inchangé).
+      allow read: if isSignedIn() && (
+                     resource == null ||
+                     (resource.data.status == 'published' && (
+                        resource.data.groupeId == null ||
+                        (resource.data.groupeId != null && membreDe(resource.data.groupeId)) ||
+                        (resource.data.cahierId != null && membreDuCahier(resource.data.cahierId)) ||
+                        isProf()
+                     )) ||
+                     resource.data.auteurId == request.auth.uid ||
+                     isAdmin()
+                   );
       allow create: if isAdmin() ||
                        (isProfPremiumActif() &&
                         request.resource.data.get('auteurId', null) == request.auth.uid &&

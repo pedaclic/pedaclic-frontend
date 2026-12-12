@@ -57,8 +57,22 @@ service cloud.firestore {
       return hasRole('admin');
     }
 
+    // ★ Audit sécurité 09/12/2026 — un professeur n'a ses droits qu'une fois
+    //   son compte VALIDÉ par l'admin. Compte EN ATTENTE :
+    //     • profValide == false (écrit par l'application à l'inscription) ;
+    //     • OU profValide absent ET compte créé à partir du 09/12/2026
+    //       (inscription faite avec une ANCIENNE version de l'application,
+    //        restée en cache PWA, qui n'écrit pas le champ).
+    //   Comptes antérieurs (champ absent, créés avant cette date) : validés.
+    function profEnAttente(u) {
+      return u.get('profValide', null) == false ||
+             (u.get('profValide', null) == null &&
+              u.get('createdAt', null) is timestamp &&
+              u.createdAt >= timestamp.date(2026, 12, 9));
+    }
+
     function isProf() {
-      return hasRole('prof');
+      return hasRole('prof') && !profEnAttente(getUserData());
     }
 
     function isEleve() {
@@ -81,7 +95,8 @@ service cloud.firestore {
     // OU date de fin dans le futur). Un seul get() du profil.
     function isProfPremiumActif() {
       let u = getUserData();
-      return isSignedIn() && u.role == 'prof' && u.isPremium == true &&
+      return isSignedIn() && u.role == 'prof' && !profEnAttente(u) &&
+             u.isPremium == true &&
              (u.get('subscriptionEnd', null) == null ||
               u.subscriptionEnd > request.time);
     }
@@ -101,7 +116,9 @@ service cloud.firestore {
     // ──────────────────────────────────────────────────────────
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin() || isParent() || isProf();
+      // ★ Audit 09/12/2026 (étape 3, C1) : un parent ne lit plus que le profil
+      //   de SES enfants (avant : tous les profils, e-mails et codes parent).
+      allow get: if isOwner(userId) || isAdmin() || isProf() || estParentDe(userId);
       allow list: if isAdmin() || isProf();
       // Phase 57 : l'admin peut aussi créer le profil d'un compte qu'il inscrit
       // ★ Phase 60 — CORRECTIF SÉCURITÉ (auto-promotion) :
@@ -122,6 +139,12 @@ service cloud.firestore {
                         request.resource.data.keys().hasAll(['email', 'role', 'isPremium']) &&
                         request.resource.data.role in ['eleve', 'prof', 'parent'] &&
                         request.resource.data.isPremium == false &&
+                        // ★ Audit 09/12/2026 : un professeur inscrit seul ne peut
+                        //   JAMAIS se valider lui-même, et sa date de création est
+                        //   l'heure du serveur (pas d'antidatage : cf. profEnAttente).
+                        request.resource.data.get('profValide', false) == false &&
+                        (request.resource.data.role != 'prof' ||
+                         request.resource.data.get('createdAt', null) == request.time) &&
                         !request.resource.data.keys().hasAny(['subscriptionEnd', 'subscriptionPlan', 'isActive'])) ||
                        (isAdmin() &&
                         request.resource.data.keys().hasAll(['email', 'role', 'isPremium']));
@@ -130,7 +153,8 @@ service cloud.firestore {
       allow update: if (isOwner(userId) &&
                         !request.resource.data.diff(resource.data).affectedKeys()
                            .hasAny(['role', 'isPremium', 'subscriptionEnd', 'subscriptionPlan',
-                                    'isActive', 'emailVerificationRequired', 'createdAt'])) ||
+                                    'isActive', 'emailVerificationRequired', 'createdAt',
+                                    'profValide', 'profValideLe', 'profValidePar'])) ||
                        isAdmin();
       allow delete: if isAdmin();
     }
@@ -200,23 +224,23 @@ service cloud.firestore {
 
     match /matieres/{matiereId} {
       allow read: if true;
-      allow create: if isAdmin() || isProf();
-      allow update: if isAdmin() || isProf();
-      allow delete: if isAdmin();
+      // ★ Audit 09/12/2026 (E4) : catalogue commun géré dans l'espace admin
+      //   uniquement — avant, TOUT prof (inscription libre) pouvait le modifier.
+      allow create, update, delete: if isAdmin();
     }
 
     match /disciplines/{disciplineId} {
       allow read: if true;
-      allow create: if isAdmin() || isProf();
-      allow update: if isAdmin() || isProf();
-      allow delete: if isAdmin();
+      // ★ Audit 09/12/2026 (E4) : catalogue commun géré dans l'espace admin
+      //   uniquement — avant, TOUT prof (inscription libre) pouvait le modifier.
+      allow create, update, delete: if isAdmin();
     }
 
     match /chapitres/{chapitreId} {
       allow read: if true;
-      allow create: if isAdmin() || isProf();
-      allow update: if isAdmin() || isProf();
-      allow delete: if isAdmin();
+      // ★ Audit 09/12/2026 (E4) : catalogue commun géré dans l'espace admin
+      //   uniquement — avant, TOUT prof (inscription libre) pouvait le modifier.
+      allow create, update, delete: if isAdmin();
     }
 
     // ──────────────────────────────────────────────────────────
@@ -284,6 +308,24 @@ service cloud.firestore {
              (g.size() > 2 && membreDe(g[2]));
     }
 
+    // ★ Audit sécurité 09/12/2026 (étape 3) — ACCÈS PARENT VÉRIFIABLE
+    //   parents_eleves/{parentId}_{eleveId}   : ce parent suit cet élève ;
+    //   parents_groupes/{parentId}_{groupeId} : un enfant du parent est membre
+    //   du groupe. Identifiants déterministes → vérifiables par exists().
+    function estParentDe(eleveId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/parents_eleves/$(request.auth.uid + '_' + eleveId));
+    }
+    function parentDuGroupe(gid) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/parents_groupes/$(request.auth.uid + '_' + gid));
+    }
+    // Prof propriétaire du groupe gid
+    function profDuGroupe(gid) {
+      return isSignedIn() &&
+             get(/databases/$(database)/documents/groupes_prof/$(gid)).data.profId == request.auth.uid;
+    }
+
     // Collection TÉMOIN (étape 3a) : même règle de lecture que celle prévue
     // pour `quizzes_v2` à l'étape 3. Sert à vérifier, sans risque, que
     // Firestore sait prouver les requêtes de liste par groupe / par cahier.
@@ -338,15 +380,25 @@ service cloud.firestore {
     // ──────────────────────────────────────────────────────────
 
     match /quiz_results/{resultId} {
-      allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || isParent();
+      // ★ Audit 09/12/2026 (étape 3) : un parent ne lit que les résultats de SES enfants.
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || estParentDe(resource.data.userId);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isAdmin();
     }
 
     match /quiz_results_v2/{resultId} {
-      allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || isParent();
+      // ★ Audit 09/12/2026 (étape 3) : un parent ne lit que les résultats de SES enfants.
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || estParentDe(resource.data.userId);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAdmin() || isProf();
+      // ★ Audit 09/12/2026 (C3) : seul l'AUTEUR du quiz corrige un résultat
+      //   (corrigerEssai), et uniquement les champs de correction. Avant :
+      //   tout prof pouvait modifier n'importe quelle note de n'importe quel élève.
+      allow update: if isAdmin() || (
+                       isProf() &&
+                       get(/databases/$(database)/documents/quizzes_v2/$(resource.data.quizId)).data.get('auteurId', null) == request.auth.uid &&
+                       request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['detailsParQuestion', 'score', 'note20', 'correctionManuelle', 'updatedAt'])
+                     );
       allow delete: if isAdmin();
     }
 
@@ -380,14 +432,76 @@ service cloud.firestore {
                        resource.data.enfantId == request.auth.uid ||
                        isAdmin()
                      );
+      // ★ Audit 09/12/2026 (E2) : le lien n'est accepté que si le code parent
+      //   saisi (codeInvitation) existe dans codes_parent ET désigne bien cet
+      //   élève. Avant, le code n'était vérifié que par l'application : un
+      //   compte parent pouvait se rattacher à N'IMPORTE QUEL élève.
       allow create: if isSignedIn() &&
                        isParent() &&
-                       request.resource.data.parentId == request.auth.uid;
+                       request.resource.data.parentId == request.auth.uid &&
+                       request.resource.data.codeInvitation is string &&
+                       exists(/databases/$(database)/documents/codes_parent/$(request.resource.data.codeInvitation)) &&
+                       get(/databases/$(database)/documents/codes_parent/$(request.resource.data.codeInvitation)).data.eleveId
+                         == request.resource.data.enfantId &&
+                       // Étape 3 : le code est le code ACTUEL d'un compte élève
+                       // (un code régénéré par l'élève ne fonctionne plus).
+                       get(/databases/$(database)/documents/users/$(request.resource.data.enfantId)).data.get('role', '') == 'eleve' &&
+                       get(/databases/$(database)/documents/users/$(request.resource.data.enfantId)).data.get('codeParent', '')
+                         == request.resource.data.codeInvitation;
+      // Le parent ne peut ni changer d'enfant ni céder le lien (Audit E2).
       allow update: if isSignedIn() && (
-                       (resource.data.parentId == request.auth.uid) ||
+                       (resource.data.parentId == request.auth.uid &&
+                        request.resource.data.parentId == resource.data.parentId &&
+                        request.resource.data.enfantId == resource.data.enfantId &&
+                        // un lien révoqué ne peut pas être réactivé par le parent
+                        (request.resource.data.get('statut', '') == resource.data.get('statut', '') ||
+                         request.resource.data.get('statut', '') == 'revoque')) ||
                        isAdmin()
                      );
       allow delete: if isAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ Audit sécurité 09/12/2026 (étape 3) — ACCÈS PARENT VÉRIFIABLE
+    //   Créés par le parent lui-même (accesParentService.ts), sous contrôle :
+    //   • parents_eleves  : un lien ACTIF relie ce parent à cet élève ;
+    //   • parents_groupes : le parent suit un élève MEMBRE de ce groupe.
+    //   Lecture d'un document absent autorisée au parent (identifiant
+    //   préfixé par son uid) : nécessaire pour tester l'existence.
+    // ══════════════════════════════════════════════════════════
+    match /parents_eleves/{peId} {
+      allow get: if isSignedIn() && (
+                    peId.matches(request.auth.uid + '_.+') ||
+                    resource.data.eleveId == request.auth.uid ||
+                    isAdmin()
+                  );
+      allow list: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isParent() &&
+                       request.resource.data.keys().hasOnly(['parentId', 'eleveId', 'lienId', 'dateCreation']) &&
+                       request.resource.data.parentId == request.auth.uid &&
+                       request.resource.data.eleveId is string &&
+                       peId == request.auth.uid + '_' + request.resource.data.eleveId &&
+                       request.resource.data.lienId is string &&
+                       get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.parentId == request.auth.uid &&
+                       get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.enfantId == request.resource.data.eleveId &&
+                       get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.get('statut', '') == 'actif';
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+    }
+
+    match /parents_groupes/{pgId} {
+      allow get: if isSignedIn() && (pgId.matches(request.auth.uid + '_.+') || isAdmin());
+      allow list: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isParent() &&
+                       request.resource.data.keys().hasOnly(['parentId', 'groupeId', 'eleveId', 'dateCreation']) &&
+                       request.resource.data.parentId == request.auth.uid &&
+                       request.resource.data.groupeId is string &&
+                       request.resource.data.eleveId is string &&
+                       pgId == request.auth.uid + '_' + request.resource.data.groupeId &&
+                       estParentDe(request.resource.data.eleveId) &&
+                       exists(/databases/$(database)/documents/membres_groupe/$(request.resource.data.groupeId + '_' + request.resource.data.eleveId));
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
     }
 
     match /alertes_parent/{alerteId} {
@@ -406,7 +520,18 @@ service cloud.firestore {
     }
 
     match /groupes_prof/{groupeId} {
-      allow read: if isSignedIn();
+      // ★ Audit sécurité 09/12/2026 (lot 2, E1) : la fiche d'une classe (qui
+      //   contient son CODE D'INVITATION) n'est plus lisible que par les profs,
+      //   l'admin, les MEMBRES de la classe et leurs parents. Avant : par tout
+      //   utilisateur connecté → n'importe quel élève pouvait rejoindre
+      //   n'importe quelle classe. Les élèves retrouvent désormais leur classe
+      //   via codes_invitation (code exact).
+      allow read: if isSignedIn() && (
+                     isAdmin() || isProf() ||
+                     resource.data.profId == request.auth.uid ||
+                     membreDe(groupeId) ||
+                     parentDuGroupe(groupeId)
+                   );
       allow create: if isSignedIn() && (
                        (isProf() && request.resource.data.profId == request.auth.uid) ||
                        isAdmin()
@@ -424,10 +549,13 @@ service cloud.firestore {
       allow update: if isSignedIn() && (
                        (isProf() && resource.data.profId == request.auth.uid) ||
                        isAdmin() ||
+                       // ★ Audit 09/12/2026 (E3) : liste BLANCHE — l'élève ne
+                       //   modifie que le compteur d'inscrits (rejoindre / quitter).
+                       //   Avant (liste noire), il pouvait renommer ou archiver
+                       //   n'importe quelle classe.
                        (isEleve() &&
-                        !request.resource.data.diff(resource.data).affectedKeys()
-                           .hasAny(['profId', 'createdAt', 'createdBy',
-                                    'codeInvitation', 'codeValidite', 'codeExpireLe']))
+                        request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['nombreInscrits', 'dateMiseAJour']))
                      );
       allow delete: if isSignedIn() && (
                        (isProf() && resource.data.profId == request.auth.uid) ||
@@ -485,7 +613,16 @@ service cloud.firestore {
     }
 
     match /feuilles_notes/{feuilleId} {
-      allow read: if isSignedIn();
+      // ★ Audit 09/12/2026 (étape 3, C2) : notes et absences lisibles par le
+      //   prof (auteur ou propriétaire du groupe), les MEMBRES du groupe et les
+      //   parents d'un membre. Avant : par tout utilisateur connecté.
+      allow read: if isSignedIn() && (
+                     isAdmin() ||
+                     resource.data.profId == request.auth.uid ||
+                     profDuGroupe(resource.data.groupeId) ||
+                     membreDe(resource.data.groupeId) ||
+                     parentDuGroupe(resource.data.groupeId)
+                   );
       allow create: if isSignedIn() && (
         (isProf() && request.resource.data.profId == request.auth.uid) ||
         isAdmin()
@@ -497,18 +634,59 @@ service cloud.firestore {
     }
 
     match /inscriptions_groupe/{inscriptionId} {
-      allow read: if isSignedIn() && (isProf() || isEleve() || isParent() || isAdmin());
+      // ★ Audit 09/12/2026 (étape 3) : un élève ne lit que SES inscriptions, un
+      //   parent celles de SES enfants (avant : noms et e-mails de tous les
+      //   élèves de toutes les classes).
+      allow read: if isSignedIn() && (
+                     isAdmin() || isProf() ||
+                     resource.data.eleveId == request.auth.uid ||
+                     estParentDe(resource.data.eleveId)
+                   );
       allow create: if isSignedIn() && (
-        (isEleve() && request.resource.data.eleveId == request.auth.uid) ||
+        // ★ Audit 09/12/2026 (lot 2) : l'élève doit être MEMBRE de la classe
+        //   (appartenance obtenue avec le code en cours) pour s'y inscrire.
+        (isEleve() && request.resource.data.eleveId == request.auth.uid &&
+         membreDe(request.resource.data.groupeId)) ||
         isAdmin() ||
         (isProf() &&
          get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.groupeId)).data.profId == request.auth.uid)
       );
-      allow update: if isSignedIn() && (isProf() || isAdmin());
+      // ★ Audit 09/12/2026 (E4) : seul le prof PROPRIÉTAIRE du groupe
+      //   (avant : tout prof) modifie une inscription (retrait, suspension).
+      allow update: if isAdmin() ||
+              (isSignedIn() && isProf() &&
+               get(/databases/$(database)/documents/groupes_prof/$(resource.data.groupeId))
+                 .data.profId == request.auth.uid &&
+               request.resource.data.groupeId == resource.data.groupeId &&
+               request.resource.data.eleveId == resource.data.eleveId);
       allow delete: if isAdmin() ||
               (isSignedIn() && isProf() &&
                get(/databases/$(database)/documents/groupes_prof/$(resource.data.groupeId))
                  .data.profId == request.auth.uid);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ Audit sécurité 09/12/2026 (lot 2, E1) — CODES D'INVITATION
+    //   codes_invitation/{CODE} = { groupeId, profId, dateCreation }
+    //   • lecture UNITAIRE par tout utilisateur connecté (il faut connaître le
+    //     code exact) ; aucune liste hors admin ;
+    //   • écriture : prof propriétaire de la classe ou admin, et uniquement
+    //     pour le code ACTUEL de cette classe ;
+    //   • la validité réelle (statut, échéance) reste contrôlée par la règle
+    //     de membres_groupe au moment de l'adhésion.
+    // ══════════════════════════════════════════════════════════
+    match /codes_invitation/{code} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       request.resource.data.keys().hasOnly(['groupeId', 'profId', 'dateCreation']) &&
+                       request.resource.data.groupeId is string &&
+                       get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.groupeId)).data.get('codeInvitation', '') == code &&
+                       (isAdmin() ||
+                        (request.resource.data.profId == request.auth.uid &&
+                         profDuGroupe(request.resource.data.groupeId)));
+      allow update: if false;
+      allow delete: if isSignedIn() && (isAdmin() || resource.data.profId == request.auth.uid);
     }
 
     // ══════════════════════════════════════════════════════════
@@ -568,9 +746,16 @@ service cloud.firestore {
     }
 
     match /progressions/{progressionId} {
+      // ★ 06/12/2026 — L'identifiant est déterministe : {uid}_{disciplineId}.
+      // L'élève peut lire SON document même s'il n'existe pas encore
+      // (resource == null : sans ce test, la toute première lecture était
+      // refusée → la progression n'était jamais créée et « Avancement
+      // global » restait à 0 malgré des quiz réussis). Aucune donnée d'autrui
+      // n'est exposée : l'identifiant doit commencer par l'uid du demandeur.
       allow read: if isSignedIn() && (
+                       progressionId.matches(request.auth.uid + '_[^/]+') ||
                        resource.data.userId == request.auth.uid ||
-                       isAdmin() || isProf() || isParent()
+                       isAdmin() || isProf() || estParentDe(resource.data.userId)
                      );
       allow create: if isSignedIn() &&
                        request.resource.data.userId == request.auth.uid;
@@ -609,6 +794,69 @@ service cloud.firestore {
                        request.resource.data.profId == request.auth.uid;
       allow delete: if isSignedIn() &&
                        (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 65 — JOURS SANS COURS DU PROFESSEUR
+    //   Calendrier PERSONNEL (tous ses cours), d'un ÉTABLISSEMENT ou
+    //   d'une CLASSE : ces jours ne sont pas réclamés dans « À saisir ».
+    //   • lecture / suppression : le propriétaire (ou un admin) ;
+    //   • création : un professeur validé (ou un admin), pour lui-même ;
+    //   • le profId ne peut pas être réattribué ;
+    //   • champs limités et vérifiés (dates « AAAA-MM-JJ », du <= au).
+    //   Le calendrier NATIONAL vit dans settings/calendrier_<annee>
+    //   (écriture déjà réservée aux admins par le bloc `settings`).
+    // ══════════════════════════════════════════════════════════
+    match /jours_sans_cours_prof/{jourId} {
+      function jourSansCoursValide(d) {
+        return d.keys().hasOnly(['profId', 'du', 'au', 'motif', 'libelle',
+                                 'portee', 'etablissementId', 'cahierId', 'createdAt']) &&
+               d.du is string && d.du.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               d.au is string && d.au.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               d.du <= d.au &&
+               d.motif is string && d.motif.size() > 0 && d.motif.size() <= 40 &&
+               (!('libelle' in d) || (d.libelle is string && d.libelle.size() <= 120)) &&
+               d.portee in ['tous', 'etablissement', 'cahier'] &&
+               (d.portee != 'etablissement' ||
+                  (d.etablissementId is string && d.etablissementId.size() > 0 && d.etablissementId.size() <= 128)) &&
+               (d.portee != 'cahier' ||
+                  (d.cahierId is string && d.cahierId.size() > 0 && d.cahierId.size() <= 128));
+      }
+      allow read: if isSignedIn() &&
+                     (resource.data.profId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (isProf() || isAdmin()) &&
+                       request.resource.data.profId == request.auth.uid &&
+                       jourSansCoursValide(request.resource.data);
+      allow update: if isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == request.auth.uid &&
+                       jourSansCoursValide(request.resource.data);
+      allow delete: if isSignedIn() &&
+                       (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 66 — TYPES DE SÉANCE DU PROFESSEUR (Premium)
+    //   Un document par professeur, identifiant = son uid :
+    //   types communs masqués dans SON menu + ses types personnels.
+    //   • lecture / suppression : le propriétaire (ou un admin) ;
+    //   • écriture : le propriétaire, professeur validé ET Premium (ou admin) ;
+    //   • champs limités, listes plafonnées (80 masquages, 30 types).
+    //   Le catalogue COMMUN vit dans settings/types_seance (écriture
+    //   déjà réservée aux admins par le bloc `settings`).
+    // ══════════════════════════════════════════════════════════
+    match /types_seance_prof/{uid} {
+      function typesProfValides(d) {
+        return d.keys().hasOnly(['profId', 'masques', 'perso', 'updatedAt']) &&
+               d.profId == uid &&
+               d.masques is list && d.masques.size() <= 80 &&
+               d.perso is list && d.perso.size() <= 30;
+      }
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
+                               ((isProf() && isPremium()) || isAdmin()) &&
+                               typesProfValides(request.resource.data);
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
     }
 
     // ══════════════════════════════════════════════════════════
@@ -751,6 +999,29 @@ service cloud.firestore {
     }
 
     // ══════════════════════════════════════════════════════════
+    // ★ 06/12/2026 — NOTIFICATIONS PUSH : un document par APPAREIL
+    //   push_tokens/{SHA-256 du jeton FCM} = { userId, token, plateforme,
+    //   createdAt, updatedAt }.
+    //   • Lecture / suppression : uniquement par son propriétaire.
+    //   • Création / mise à jour : uniquement pour SOI-MÊME (userId = uid),
+    //     champs limités, identifiant = empreinte de 64 caractères.
+    //     Un appareil partagé passe au dernier compte connecté (il faut
+    //     détenir le jeton, secret propre à l'appareil).
+    //   • L'envoi se fait côté serveur (SDK Admin) : aucun client ne peut
+    //     lister les appareils des autres.
+    // ══════════════════════════════════════════════════════════
+    match /push_tokens/{tokenId} {
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn()
+                            && tokenId.size() == 64
+                            && request.resource.data.userId == request.auth.uid
+                            && request.resource.data.keys().hasOnly(['userId', 'token', 'plateforme', 'createdAt', 'updatedAt'])
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() > 20
+                            && request.resource.data.token.size() < 4096;
+    }
+
+    // ══════════════════════════════════════════════════════════
     // CORRECTIF 1 — notifications (PRIORITÉ MAXIMALE)
     //
     // AVANT (problème) :
@@ -786,7 +1057,14 @@ service cloud.firestore {
         // Le filtrage par rôle est délégué à notificationService.ts.
       );
 
-      allow create: if isProf() || isAdmin()
+      // ★ Audit 09/12/2026 (C4) : un prof notifie des destinataires
+      //   INDIVIDUELS, en son propre nom ; la diffusion « tous » est réservée
+      //   à l'admin.
+      allow create: if isAdmin()
+                    || (isProf()
+                        && request.resource.data.destinataireId is string
+                        && request.resource.data.destinataireRole != 'tous'
+                        && request.resource.data.get('emetteurId', null) == request.auth.uid)
                     // Phase 54 — un élève qui écrit dans le forum de classe
                     // prévient UNIQUEMENT le professeur propriétaire du groupe
                     // (entiteId = groupeId). Aucune autre notification élève.
@@ -797,14 +1075,21 @@ service cloud.firestore {
                         && request.resource.data.destinataireId ==
                            get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.entiteId)).data.profId);
 
+      // ★ Audit 09/12/2026 (C4) : un destinataire ne change QUE le statut de
+      //   lecture (lue / archivée). Avant, n'importe quel utilisateur pouvait
+      //   réécrire le titre et le message d'une annonce globale.
       allow update: if isAdmin()
-                    || (isSignedIn() && resource.data.emetteurId == request.auth.uid)
+                    || (isSignedIn() && resource.data.emetteurId == request.auth.uid
+                        && request.resource.data.emetteurId == resource.data.emetteurId
+                        && request.resource.data.destinataireId == resource.data.destinataireId)
                     || (isSignedIn() && (
                           resource.data.destinataireId == request.auth.uid
                           || resource.data.destinataireRole == 'tous'
                           || (resource.data.destinataireIds != null
                               && request.auth.uid in resource.data.destinataireIds)
-                        ));
+                        )
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['statut', 'luAt']));
 
       allow delete: if isAdmin();
 
@@ -867,7 +1152,7 @@ service cloud.firestore {
       // CORRIGÉ : 1 seul get() via variable locale
       allow create: if request.auth != null
         && request.resource.data.profId == request.auth.uid
-        && getUserData().role == 'prof'
+        && isProf()                      // ★ Audit 09/12/2026 : compte validé
         && getUserData().isPremium == true;
         // Note : Firestore met en cache les get() identiques au sein d'une même
         // évaluation — les deux getUserData() ci-dessus ne comptent donc que
@@ -1022,7 +1307,7 @@ service cloud.firestore {
                   || (request.auth != null && isAdmin());
 
       allow create: if request.auth != null
-        && getUserData().role in ['admin', 'prof']
+        && (isAdmin() || isProf())       // ★ Audit 09/12/2026 : prof validé
         && request.resource.data.auteurId == request.auth.uid
         && request.resource.data.keys().hasAll([
           'titre', 'description', 'type', 'url', 'duree',
@@ -1131,14 +1416,25 @@ service cloud.firestore {
                      );
     }
 
+    // ★ Audit 09/12/2026 (C5) : seuls l'admin et l'AUTEUR du cours parent
+    //   (cours_en_ligne.profId) écrivent une section, sans pouvoir la
+    //   déplacer vers un autre cours. Avant : tout prof pouvait réécrire
+    //   n'importe quel cours, y compris ceux de la plateforme.
+    //   (Lecture : inchangée pour l'instant — à restreindre à l'étape 3,
+    //    avec adaptation du code d'affichage des sections gratuites.)
+    function auteurDuCours(coursId) {
+      return get(/databases/$(database)/documents/cours_en_ligne/$(coursId)).data.get('profId', null) == request.auth.uid;
+    }
+
     match /cours_sections/{sectionId} {
       allow read: if true;
-      // CORRECTIF SÉCURITÉ : auparavant « if request.auth != null » autorisait
-      // N'IMPORTE QUEL utilisateur connecté (élève, parent inclus) à créer,
-      // modifier ou supprimer une section de cours. On aligne désormais
-      // l'écriture sur la collection cours_en_ligne (contenu pédagogique géré
-      // par le staff). Retirez « || isProf() » si seuls les admins éditent.
-      allow write: if isAdmin() || isProf();
+      allow create: if isAdmin() ||
+                       (isSignedIn() && auteurDuCours(request.resource.data.coursId));
+      allow update: if isAdmin() ||
+                       (isSignedIn() && auteurDuCours(resource.data.coursId) &&
+                        request.resource.data.coursId == resource.data.coursId);
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && auteurDuCours(resource.data.coursId));
     }
 
     match /progression_cours/{progressionId} {
@@ -1197,7 +1493,9 @@ service cloud.firestore {
     // ══════════════════════════════════════════════════════════
     match /emploi_du_temps/{edtId} {
       allow read: if isSignedIn();
-      allow create, update: if isProf() || isAdmin();
+      // ★ Audit 09/12/2026 (E4) : emploi du temps commun réservé à l'admin
+      //   (les profs ont leur propre collection emplois_du_temps_prof).
+      allow create, update: if isAdmin();
       allow delete: if isAdmin();
     }
 
