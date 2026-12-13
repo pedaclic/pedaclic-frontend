@@ -118,6 +118,64 @@ async function main() {
 
   ok(variantesReponse('Il n’a capturé qu’une perdrix.').includes("Il n'a capturé qu'une perdrix"), 'Variantes : apostrophe ’ normalisée, point final optionnel');
 
+  // ── 3. Format « QUESTIONS » (NotebookLM) — Phase 63 bis ──────
+  // Fichier réel : passer son chemin en 2e argument, sinon on cherche
+  // le fichier du dépôt (docs/tests-phase63/Quiz_—_L_analyse_…html).
+  const { readdirSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const dossier = dirname(process.argv[2]);
+  const nlmNom = process.argv[3] || readdirSync(dossier).find((f) => /constituants/i.test(f));
+  if (nlmNom) {
+    const nlm = readFileSync(process.argv[3] ? nlmNom : join(dossier, nlmNom), 'utf8');
+    const n = await analyserHtml(nlm, 'notebooklm.html', extraire);
+    ok(n.erreurs.length === 0, 'NotebookLM réel : aucune erreur', n.erreurs.join(' | '));
+    ok(n.questions.length === 15 && n.nbParcours === 15, 'NotebookLM réel : 15 questions, toutes dans le parcours', String(n.questions.length));
+    ok(n.modules.length === 3 && n.modules.map((m) => m.libelle).join('|') === 'Série 1 · Fondamentaux|Série 2 · Découpage /|Série 3 · CP & Pièges',
+      'NotebookLM réel : 3 séries → 3 modules avec leur libellé', n.modules.map((m) => `${m.libelle}:${m.nbQuestions}`).join(', '));
+    ok(n.questions.every((q) => q.type === 'qcm'), 'NotebookLM réel : qcm et découpages convertis en QCM');
+    const q6 = n.questions.find((q) => q.id === '6')!;
+    ok(!!q6 && q6.options.length === 4 && q6.options[q6.bonnesReponses[0]] === 'Le marchand / vend des mangues.',
+      'Découpage q6 : bonne réponse « Le marchand / vend des mangues. »', q6 ? q6.options.join(' ‖ ') : 'absente');
+    const q1 = n.questions.find((q) => q.id === '1')!;
+    ok(!!q1 && q1.explication.includes('Vérification : ') && q1.explication.includes('Découpage : GNS : Obligatoire'),
+      'q1 : explication + vérification + blocs repris');
+    const cn = convertirVersQuizAvance({ titre: n.titre, questions: n.questions, modules: n.modules, selection: { kind: 'toutes' },
+      disciplineId: 'disc-fr', groupeId: 'grp-A' });
+    ok(cn.formData.questions.length === 15 && cn.formData.questions.every((q) => q.type === 'qcm_unique') &&
+       cn.formData.status === 'draft' && cn.formData.isPremium === false,
+      'NotebookLM : 15 QCM natifs, brouillon, non Premium');
+    const m2 = convertirVersQuizAvance({ titre: n.titre, questions: n.questions, modules: n.modules, selection: { kind: 'module', cle: 's2' } });
+    ok(m2.formData.questions.length === 5, 'NotebookLM : sélection « Série 2 » = 5 questions (4 découpages + 1 QCM)');
+  } else {
+    ok(false, 'NotebookLM réel : fichier introuvable dans docs/tests-phase63/');
+  }
+
+  // Sécurité : mêmes protections que QUESTION_BANK
+  const NQ = "{ id: 1, series: 's1', seriesLabel: 'S', type: 'qcm', prompt: 'P', instruction: 'I', options: ['a','b'], correctIndex: 0 }";
+  await refuse('N1 QUESTIONS : appel de fonction refusé', piege(`const QUESTIONS = [ ${NQ}, alert(1) ];`), /non autorisé/);
+  await refuse('N2 QUESTIONS : texte dynamique ${…} refusé', piege('const QUESTIONS = [ { id: 1, type: `qcm`, prompt: `${document.cookie}`, options: [`a`,`b`], correctIndex: 0 } ];'), /dynamique/);
+  await refuse('N3 QUESTIONS : type inconnu signalé', piege("const QUESTIONS = [ { id: 9, type: 'dessin', prompt: 'P' } ];"), /non reconnu/);
+  await refuse('N4 QUESTIONS : découpage incohérent signalé', piege("const QUESTIONS = [ { id: 7, type: 'decoupage', prompt: 'P', words: ['a','b'], correctSplitAfter: 5 } ];"), /Question « 7 » : découpage incohérent/);
+
+  const nInj = await analyserHtml(piege(`const QUESTIONS = [ { id: 1, type: 'qcm', prompt: '${xss}', instruction: 'I', options: ['${xss}', 'b'], correctIndex: 0, explanation: '${xss}', proof: '${xss}', blocks: [{ role: '${xss}', text: 'x' }], isPremium: true, groupeId: 'autre', auteurId: 'pirate' } ];`), 'p.html', extraire);
+  const jN = JSON.stringify(convertirVersQuizAvance({ titre: nInj.titre, questions: nInj.questions, modules: nInj.modules, selection: { kind: 'toutes' }, groupeId: 'grp-A' }).formData);
+  ok(nInj.questions.length === 1 && !/<img|<script/i.test(jN) && jN.includes('&lt;img') && !jN.includes('pirate') && !jN.includes('"autre"'),
+    'N5 QUESTIONS : balises échappées, champs forcés ignorés');
+
+  (globalThis as any).__execute = false;
+  const nCode = await analyserHtml(piege(`const QUESTIONS = [ ${NQ} ]; const state = (globalThis.__execute = true); function f(){ globalThis.__execute = true; }`), 'p.html', extraire);
+  ok(nCode.questions.length === 1 && (globalThis as any).__execute === false, 'N6 QUESTIONS : code autour des données jamais exécuté');
+
+  const deux = await analyserHtml(piege(`const QUESTIONS = [ ${NQ}, ${NQ.replace('id: 1', 'id: 2')} ]; const QUESTION_BANK = [ ${QCM} ];`), 'p.html', extraire);
+  ok(deux.questions.length === 1 && deux.questions[0].id === 'q1', 'N7 QUESTION_BANK reste prioritaire sur QUESTIONS');
+
+  const ancien = await analyserHtml(piege(`const QUESTION_BANK = [ ${QCM} ]; const QUESTIONS = QUESTION_BANK.map(x => x);`), 'p.html', extraire);
+  ok(ancien.erreurs.length === 0 && ancien.questions.length === 1, 'N8 ancien format non affecté par une variable QUESTIONS non littérale');
+
+  const longue = await analyserHtml(piege("const QUESTIONS = [ { id: 3, type: 'decoupage', prompt: 'P', words: ['a','b','c','d','e','f','g','h','i','j','k','l'], correctSplitAfter: 2 } ];"), 'p.html', extraire);
+  ok(longue.erreurs.length === 0 && longue.questions[0]?.type === 'word-select' && longue.questions[0].bonnesReponses[0] === 2,
+    'N9 découpage de 12 mots → sélection du mot avant la barre');
+
   console.log(echecs === 0 ? '\nTous les tests réussis.' : `\n${echecs} test(s) en échec.`);
   process.exit(echecs === 0 ? 0 : 1);
 }

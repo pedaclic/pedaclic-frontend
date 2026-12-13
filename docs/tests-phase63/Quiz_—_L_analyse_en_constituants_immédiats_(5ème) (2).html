@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="riso">
+  <title>Quiz interactif — L'analyse en constituants immédiats (Français 5ème)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Work+Sans:ital,wght@0,100..900;1,100..900&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Riso) */
+      --background: #f7f3ea;
+      --surface-container-low: #ffffff;
+      --surface-container: #efe8d8;
+      --surface-container-high: #fff8b3;
+
+      /* Ink */
+      --on-surface: #1d2a5a;
+      --on-surface-variant: #3d4775;
+
+      /* Rules */
+      --outline: #1d2a5a;
+      --outline-variant: #c3c6d9;
+
+      /* Accents */
+      --primary: #006aa8;
+      --on-primary: #ffffff;
+      --primary-container: #ffe800;
+      --on-primary-container: #1d2a5a;
+      --secondary: #ff52b4;
+      --tertiary: #d00074;
+      --error: #c0262d;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #0a663b;
+      --on-positive: #ffffff;
+      --positive-bg: #e4f7ec;
+      --error-bg: #fdeaea;
+      --warning: #8c5200;
+
+      /* Data series */
+      --data-1: #0078bf;
+      --data-2: #d00074;
+      --data-3: #1d2a5a;
+      --data-4: #d9531e;
+      --data-context: #b4b8cc;
+
+      /* Focus */
+      --focus: #006aa8;
+
+      /* Fonts */
+      --font-headline: 'Archivo', sans-serif;
+      --font-body: 'Work Sans', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.5rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --misregister: 3px 2px 0 rgb(255 82 180 / 0.85);
+      --ink-border: 2px solid var(--outline);
+      --offset-pink: 5px 5px 0 var(--secondary);
+      --offset-blue: 5px 5px 0 var(--primary);
+      --offset-sm: 3px 3px 0 var(--primary);
+      --offset-sm-pink: 3px 3px 0 var(--secondary);
+      --halftone: radial-gradient(rgb(29 42 90 / 0.07) 1px, transparent 1.2px);
+      --halftone-size: 6px 6px;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      background-image: var(--halftone);
+      background-size: var(--halftone-size);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Masthead */
+    .masthead {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--ink-border);
+    }
+
+    .stamp-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--primary);
+      color: var(--on-primary);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .stamp--outline {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--ink-border);
+    }
+
+    .stamp--magenta {
+      background: var(--surface-container-low);
+      color: var(--tertiary);
+      border: 2px solid var(--tertiary);
+    }
+
+    .misregister {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: var(--display-size);
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 1.04;
+      color: var(--primary);
+      text-shadow: var(--misregister);
+      margin: 0;
+    }
+
+    .lede {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+    }
+
+    .highlight-mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 0 var(--space-xs);
+      font-weight: 600;
+    }
+
+    /* Rappel express */
+    .memo-details {
+      background: var(--surface-container-high);
+      border: var(--ink-border);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--offset-sm);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .memo-summary {
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      list-style: none;
+      min-height: 36px;
+    }
+    .memo-summary::-webkit-details-marker { display: none; }
+
+    .memo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    .memo-item strong {
+      display: block;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      color: var(--on-surface);
+      margin-bottom: var(--space-xs);
+    }
+    .memo-item p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Key figures row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .ink-block {
+      background: var(--surface-container-low);
+      border: var(--ink-border);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--offset-pink);
+      padding: var(--space-lg);
+    }
+
+    .ink-block--yellow {
+      background: var(--surface-container-high);
+      box-shadow: var(--offset-blue);
+    }
+
+    .ink-block--sm {
+      box-shadow: var(--offset-sm);
+      padding: var(--space-md);
+    }
+
+    .kpi-card {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+      line-height: 1.05;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-container);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+      margin-top: var(--space-xs);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Main workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .quiz-column, .export-column {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Series filter bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .filter-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .filter-btn:hover {
+      background: var(--surface-container);
+    }
+
+    .filter-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--offset-sm-pink);
+    }
+
+    /* Question pills navigator */
+    .q-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .q-pill {
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .q-pill:hover {
+      background: var(--surface-container);
+      transform: translateY(-1px);
+    }
+
+    .q-pill.is-correct {
+      background: var(--positive-bg);
+      color: var(--positive);
+      border-color: var(--positive);
+    }
+
+    .q-pill.is-wrong {
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    .q-pill.is-current {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--offset-sm);
+      border-color: var(--outline);
+    }
+
+    .q-pill.is-dimmed {
+      opacity: 0.45;
+    }
+
+    /* Question stage card */
+    .quiz-card {
+      display: grid;
+      gap: var(--space-lg);
+      box-shadow: var(--offset-blue);
+    }
+
+    .question-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .question-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .question-instruction {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* QCM Options */
+    .options-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      width: 100%;
+      text-align: left;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 48px;
+      cursor: pointer;
+      font-size: var(--body-size);
+      line-height: 1.45;
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      box-shadow: var(--offset-sm);
+      transform: translate(-1px, -1px);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-key {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .option-btn.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      box-shadow: 3px 3px 0 var(--positive);
+    }
+    .option-btn.is-correct .option-key {
+      background: var(--positive);
+      color: var(--on-positive);
+      border-color: var(--positive);
+    }
+
+    .option-btn.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      box-shadow: 3px 3px 0 var(--error);
+    }
+    .option-btn.is-wrong .option-key {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+
+    /* Interactive Découpage GNS / GV */
+    .split-workspace {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .sentence-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-lg) var(--space-md);
+      background: var(--surface-container);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+    }
+
+    .word-token {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .word-token.is-gns {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .word-token.is-gv {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--outline);
+    }
+
+    .slash-btn {
+      min-width: 36px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 1.125rem;
+      background: transparent;
+      color: var(--on-surface-variant);
+      border: 2px dashed var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .slash-btn:hover:not(:disabled) {
+      background: var(--surface-container-low);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .slash-btn.is-selected {
+      background: var(--secondary);
+      color: var(--on-surface);
+      border: 2px solid var(--outline);
+      box-shadow: var(--offset-sm);
+    }
+
+    .slash-btn:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+
+    .split-preview {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    .constituent-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--ink-border);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .constituent-tag--gns {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .constituent-tag--gv {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .constituent-tag--cp {
+      background: var(--surface-container-low);
+      color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+
+    .constituent-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    /* Feedback panel */
+    .feedback-box {
+      display: grid;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      animation: slideFade var(--dur-short) var(--ease-out);
+    }
+
+    .feedback-box.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+    }
+
+    .feedback-box.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+    }
+
+    .feedback-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--subhead-size);
+    }
+    .feedback-box.is-correct .feedback-head { color: var(--positive); }
+    .feedback-box.is-wrong .feedback-head { color: var(--error); }
+
+    .feedback-proof {
+      background: var(--surface-container-low);
+      border-left: 4px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.9375rem;
+    }
+
+    .feedback-blocks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn--primary {
+      background: var(--secondary);
+      color: var(--on-surface);
+      box-shadow: var(--offset-sm);
+    }
+    .btn--primary:hover:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0 var(--primary);
+    }
+    .btn--primary:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .btn--yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--offset-sm);
+    }
+    .btn--yellow:hover:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0 var(--primary);
+    }
+
+    .btn--blue {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--offset-sm-pink);
+    }
+    .btn--blue:hover:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0 var(--secondary);
+    }
+
+    .btn--secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+    .btn--secondary:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    .btn--danger-outline {
+      background: var(--surface-container-low);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .btn--danger-outline[data-armed="true"] {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    .quiz-nav-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Summary banner */
+    .summary-card {
+      display: grid;
+      gap: var(--space-md);
+      background: var(--surface-container-high);
+      box-shadow: var(--offset-pink);
+    }
+
+    .summary-breakdown {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .breakdown-tile {
+      background: var(--surface-container-low);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    /* Export panel */
+    .export-panel {
+      display: grid;
+      gap: var(--space-md);
+      box-shadow: var(--offset-pink);
+    }
+
+    .export-panel h2 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .export-desc {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+
+    .mode-option {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .mode-option.is-active {
+      background: var(--surface-container-high);
+      box-shadow: var(--offset-sm);
+    }
+
+    .mode-option input {
+      margin-top: 3px;
+      accent-color: var(--primary);
+    }
+
+    .mode-title {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9375rem;
+    }
+
+    .mode-sub {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+
+    .export-actions {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .status-msg {
+      min-height: 1.5em;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--positive);
+    }
+    .status-msg.is-warn {
+      color: var(--warning);
+    }
+
+    .code-preview-wrap {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .code-textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      background: var(--surface-container-low);
+      border: var(--ink-border);
+      border-radius: var(--rounded);
+      resize: vertical;
+    }
+
+    /* Full Corrigé section */
+    .corrige-section {
+      display: grid;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--ink-border);
+    }
+
+    .corrige-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .corrige-title {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: var(--headline-size);
+      text-transform: uppercase;
+      color: var(--primary);
+      text-shadow: var(--misregister);
+      margin: 0;
+    }
+
+    .corrige-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .corrige-item {
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .corrige-item:nth-child(even) {
+      background: var(--surface-container-high);
+      box-shadow: var(--offset-blue);
+    }
+
+    .corrige-q {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    .corrige-ans {
+      font-weight: 600;
+      color: var(--positive);
+      margin: 0;
+    }
+
+    .corrige-exp {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--ink-border);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-lg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 920px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .ink-block {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <header class="masthead">
+      <div class="stamp-row">
+        <span class="stamp">Français 5ème</span>
+        <span class="stamp stamp--outline">PedaClic · AbdoulKader SOW</span>
+        <span class="stamp stamp--magenta">15 Questions · Exportable</span>
+      </div>
+      <h1 class="misregister">L'analyse en constituants immédiats</h1>
+      <p class="lede">
+        Teste ta maîtrise du découpage de la phrase en <span class="highlight-mark">GNS, GV et CP</span> à travers 15 questions progressives (QCM et découpage interactif), avec preuves par manipulation, corrigé détaillé et exportation autonome pour rejouer ou intégrer ce quiz sur le Web.
+      </p>
+
+      <details class="memo-details">
+        <summary class="memo-summary">
+          <span>Rappel de cours express — P = GNS + GV (+ CP)</span>
+          <span>Afficher / masquer le mémo</span>
+        </summary>
+        <div class="memo-grid">
+          <div class="memo-item">
+            <strong>GNS — Groupe Nominal Sujet</strong>
+            <p>Indique de qui ou de quoi on parle. On le repère par encadrement (« c'est… qui ») ou par pronominalisation (<em>il, elle, ils, elles</em>).</p>
+          </div>
+          <div class="memo-item">
+            <strong>GV — Groupe Verbal</strong>
+            <p>Contient le verbe conjugué et ses compléments essentiels (COD, COI, attribut du sujet). Non supprimable et non déplaçable librement.</p>
+          </div>
+          <div class="memo-item">
+            <strong>CP — Complément de Phrase</strong>
+            <p>Précise les circonstances (temps, lieu, but…). Il est <strong>facultatif</strong> (supprimable) et <strong>mobile</strong> (déplaçable).</p>
+          </div>
+        </div>
+      </details>
+    </header>
+
+    <!-- Key Figures -->
+    <section class="kpi-grid" aria-label="Tableau de bord de progression">
+      <div class="ink-block kpi-card">
+        <span class="kpi-label">Progression</span>
+        <span class="kpi-value" id="kpi-progress">0 / 15</span>
+        <span class="kpi-note" id="kpi-progress-note">0 % complété</span>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="ink-block ink-block--yellow kpi-card">
+        <span class="kpi-label">Score actuel</span>
+        <span class="kpi-value" id="kpi-score">0 / 15</span>
+        <span class="kpi-note" id="kpi-score-note">Réponds à une première question</span>
+      </div>
+
+      <div class="ink-block kpi-card">
+        <span class="kpi-label">Série active</span>
+        <span class="kpi-value" id="kpi-series-title">Toutes (1–15)</span>
+        <span class="kpi-note" id="kpi-series-note">3 niveaux · QCM &amp; découpage /</span>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace-grid">
+      <section class="quiz-column" aria-label="Espace interactif du quiz">
+        <!-- Series Filters -->
+        <div class="filter-bar" role="group" aria-label="Filtrer par série d'exercices">
+          <button type="button" class="filter-btn is-active" id="filter-all" onclick="setSeries('all')">Toutes (15)</button>
+          <button type="button" class="filter-btn" id="filter-s1" onclick="setSeries('s1')">1 · Fondamentaux (1–5)</button>
+          <button type="button" class="filter-btn" id="filter-s2" onclick="setSeries('s2')">2 · Découpage / (6–10)</button>
+          <button type="button" class="filter-btn" id="filter-s3" onclick="setSeries('s3')">3 · CP &amp; Pièges (11–15)</button>
+        </div>
+
+        <!-- Question Pills Navigator -->
+        <div class="ink-block ink-block--sm" aria-label="Accès rapide aux 15 questions">
+          <div class="q-nav-grid" id="q-nav-grid"></div>
+        </div>
+
+        <!-- Active Question Card -->
+        <article class="ink-block quiz-card" id="quiz-card" aria-live="polite">
+          <div class="question-meta">
+            <div class="stamp-row">
+              <span class="stamp" id="q-number-badge">Question 01 / 15</span>
+              <span class="stamp stamp--outline" id="q-series-badge">Série 1 · Fondamentaux</span>
+            </div>
+            <span class="stamp stamp--magenta" id="q-difficulty-badge">Niveau : Facile</span>
+          </div>
+
+          <div>
+            <h2 class="question-title" id="q-prompt">Chargement de la question…</h2>
+            <p class="question-instruction" id="q-instruction"></p>
+          </div>
+
+          <!-- Dynamic interactive area (QCM or Découpage) -->
+          <div id="q-interactive-area"></div>
+
+          <!-- Immediate feedback & proof -->
+          <div id="q-feedback-area" hidden></div>
+
+          <div class="quiz-footer">
+            <div class="quiz-nav-group">
+              <button type="button" class="btn btn--secondary" id="btn-prev" onclick="prevQuestion()">← Précédente</button>
+              <button type="button" class="btn btn--primary" id="btn-next" onclick="nextQuestion()">Question suivante →</button>
+            </div>
+            <button type="button" class="btn btn--danger-outline" id="btn-reset" onclick="handleResetQuiz(this)">Réinitialiser</button>
+          </div>
+        </article>
+
+        <!-- Final Summary Card (shown once all 15 questions are answered) -->
+        <section class="ink-block summary-card" id="summary-card" hidden>
+          <div class="stamp-row">
+            <span class="stamp">Bilan final · 15 / 15</span>
+            <span class="stamp stamp--magenta" id="summary-mention">Mention</span>
+          </div>
+          <h2 class="question-title" id="summary-headline">Tu as terminé les 15 questions !</h2>
+          <p class="question-instruction" id="summary-text"></p>
+          <div class="summary-breakdown" id="summary-breakdown"></div>
+          <div class="quiz-nav-group">
+            <button type="button" class="btn btn--blue" onclick="toggleCorrige(true)">Consulter le corrigé détaillé</button>
+            <button type="button" class="btn btn--yellow" onclick="downloadCsvReport()">Exporter mon bilan (.csv)</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- Export & Web Integration Studio -->
+      <aside class="export-column" aria-label="Outil d'exportation Web">
+        <div class="ink-block export-panel">
+          <div class="stamp-row">
+            <span class="stamp">Exportation Web</span>
+          </div>
+          <h2>Intégrer ou rejouer ailleurs</h2>
+          <p class="export-desc">
+            Exporte ce quiz complet (15 questions, découpage interactif, corrigé et explications) sans aucune dépendance externe pour le rejouer hors ligne ou l'intégrer sur une page Web (ENT, Moodle, blog).
+          </p>
+
+          <div class="field-group">
+            <span class="field-label" id="export-mode-label">Format d'exportation HTML</span>
+            <div class="mode-switch" role="radiogroup" aria-labelledby="export-mode-label">
+              <label class="mode-option is-active" id="mode-label-full" for="export-mode-full">
+                <input type="radio" name="export-mode" id="export-mode-full" value="full" checked onchange="setExportMode('full')">
+                <span>
+                  <span class="mode-title">Page HTML autonome complète</span>
+                  <span class="mode-sub">Document complet prêt à enregistrer en <code>.html</code> et à ouvrir dans tout navigateur.</span>
+                </span>
+              </label>
+              <label class="mode-option" id="mode-label-embed" for="export-mode-embed">
+                <input type="radio" name="export-mode" id="export-mode-embed" value="embed" onchange="setExportMode('embed')">
+                <span>
+                  <span class="mode-title">Bloc intégrable (&lt;div&gt; + &lt;script&gt;)</span>
+                  <span class="mode-sub">Extrait isolé à coller dans une page Web, un article HTML ou une plateforme de cours.</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" class="btn btn--primary" onclick="copyExportCode()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span>Copier le code HTML</span>
+            </button>
+            <button type="button" class="btn btn--yellow" onclick="downloadExportFile()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Télécharger le code (.txt)</span>
+            </button>
+            <button type="button" class="btn btn--blue" onclick="downloadCsvReport()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+              <span>Télécharger le corrigé / bilan (.csv)</span>
+            </button>
+            <button type="button" class="btn btn--secondary" id="btn-toggle-code" onclick="toggleCodePreview()">
+              Afficher l'aperçu du code
+            </button>
+          </div>
+
+          <div class="status-msg" id="export-status" role="status" aria-live="polite"></div>
+
+          <div class="code-preview-wrap" id="code-preview-wrap" hidden>
+            <label class="field-label" for="export-code-textarea">Code source prêt à copier</label>
+            <textarea class="code-textarea" id="export-code-textarea" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Full Corrigé Section -->
+    <section class="corrige-section" aria-label="Corrigé complet des 15 questions">
+      <div class="corrige-header">
+        <div>
+          <span class="stamp">Corrigé &amp; Explications</span>
+          <h2 class="corrige-title" style="margin-top: var(--space-sm);">Corrigé complet des 15 questions</h2>
+        </div>
+        <div class="quiz-nav-group">
+          <button type="button" class="btn btn--secondary" id="btn-toggle-corrige" onclick="toggleCorrige()">Afficher le corrigé complet</button>
+        </div>
+      </div>
+
+      <div id="corrige-container" hidden>
+        <div class="filter-bar" style="margin-bottom: var(--space-md);">
+          <button type="button" class="filter-btn is-active" id="corrige-filter-all" onclick="setCorrigeFilter('all')">Toutes les questions (15)</button>
+          <button type="button" class="filter-btn" id="corrige-filter-errors" onclick="setCorrigeFilter('errors')">Mes erreurs uniquement</button>
+        </div>
+        <div class="corrige-grid" id="corrige-grid"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>Sources pédagogiques : PedaClic — Cours complet &amp; Exercices corrigés « L'analyse en constituants immédiats » (Français 5ème).</span>
+      <span>Concepteur : AbdoulKader SOW · Outil interactif autonome</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1,
+        series: `s1`,
+        seriesLabel: `Série 1 · Fondamentaux`,
+        difficulty: `Facile`,
+        type: `qcm`,
+        prompt: `Quels sont les deux constituants obligatoires de la phrase de base ?`,
+        instruction: `Choisis la bonne réponse selon la règle P = GNS + GV (+ CP).`,
+        options: [
+          `Le nom et le verbe`,
+          `Le groupe nominal sujet (GNS) et le groupe verbal (GV)`,
+          `Le sujet et le complément de phrase (CP)`,
+          `Le déterminant et l'adjectif épithète`
+        ],
+        correctIndex: 1,
+        proof: `Formule de la phrase de base : P = GNS + GV (+ CP facultatif).`,
+        blocks: [
+          { role: `GNS`, text: `Obligatoire` },
+          { role: `GV`, text: `Obligatoire` },
+          { role: `CP`, text: `Facultatif` }
+        ],
+        explanation: `La phrase de base se compose toujours d'un groupe nominal sujet (de qui on parle) et d'un groupe verbal (ce qu'on en dit). Le complément de phrase (CP) peut s'ajouter, mais reste facultatif.`
+      },
+      {
+        id: 2,
+        series: `s1`,
+        seriesLabel: `Série 1 · Fondamentaux`,
+        difficulty: `Facile`,
+        type: `qcm`,
+        prompt: `Un complément de phrase (CP) est toujours :`,
+        instruction: `Identifie les deux propriétés qui distinguent le CP des compléments du verbe.`,
+        options: [
+          `obligatoire et fixe dans la phrase`,
+          `facultatif (supprimable) et mobile (déplaçable)`,
+          `placé uniquement en début de phrase`,
+          `un complément essentiel du verbe (COD ou COI)`
+        ],
+        correctIndex: 1,
+        proof: `Tests du CP : suppression et déplacement sans rendre la phrase incorrecte.`,
+        blocks: [
+          { role: `CP`, text: `Ex. : « Pour la Tabaski » (supprimable et déplaçable)` }
+        ],
+        explanation: `Le complément de phrase donne une précision de circonstance (temps, lieu, but, manière). On peut le supprimer et le déplacer, alors que le COD, le COI et l'attribut font partie du GV.`
+      },
+      {
+        id: 3,
+        series: `s1`,
+        seriesLabel: `Série 1 · Fondamentaux`,
+        difficulty: `Facile`,
+        type: `qcm`,
+        prompt: `Quelle manipulation permet d'identifier avec certitude le GNS ?`,
+        instruction: `Pense aux tests vus dans la méthode d'analyse en 4 étapes.`,
+        options: [
+          `L'encadrement par « c'est… qui » ou « ce sont… qui »`,
+          `La suppression complète du groupe`,
+          `Le déplacement à la fin de la phrase`,
+          `La mise au pluriel du complément de phrase`
+        ],
+        correctIndex: 0,
+        proof: `Test sur « Ma sœur répare son vélo » : « C'est ma sœur qui répare son vélo. »`,
+        blocks: [
+          { role: `GNS`, text: `C'est [GNS] qui… / il, elle, ils, elles` }
+        ],
+        explanation: `L'encadrement par « c'est… qui » (ou « ce sont… qui ») et le remplacement par un pronom sujet (il, elle, ils, elles) isolent exactement le bloc GNS.`
+      },
+      {
+        id: 4,
+        series: `s1`,
+        seriesLabel: `Série 1 · Fondamentaux`,
+        difficulty: `Facile`,
+        type: `qcm`,
+        prompt: `Dans la phrase « Les élèves de la classe de 5ème chantent », par quel pronom remplace-t-on le GNS ?`,
+        instruction: `Applique le test de pronominalisation du sujet (Exercice 1.c).`,
+        options: [
+          `Elle`,
+          `Il`,
+          `Ils`,
+          `Leur`
+        ],
+        correctIndex: 2,
+        proof: `Test : « Ils chantent. » — La phrase reste correcte.`,
+        blocks: [
+          { role: `GNS`, text: `Les élèves de la classe de 5ème` },
+          { role: `GV`, text: `chantent` }
+        ],
+        explanation: `Le groupe nominal sujet est au masculin pluriel (« Les élèves… »). Le complément du nom « de la classe de 5ème » reste soudé au noyau « élèves » dans un seul bloc GNS, remplacé par « Ils ».`
+      },
+      {
+        id: 5,
+        series: `s1`,
+        seriesLabel: `Série 1 · Fondamentaux`,
+        difficulty: `Moyen`,
+        type: `qcm`,
+        prompt: `Combien de constituants immédiats comporte la phrase « Ma sœur répare son vélo devant la maison » ?`,
+        instruction: `Décompose la phrase en ses grands blocs directs.`,
+        options: [
+          `2 constituants (GNS + GV)`,
+          `3 constituants (GNS + GV + CP)`,
+          `4 constituants`,
+          `5 constituants`
+        ],
+        correctIndex: 1,
+        proof: `Suppression : « Ma sœur répare son vélo. » / Déplacement : « Devant la maison, ma sœur répare son vélo. »`,
+        blocks: [
+          { role: `GNS`, text: `Ma sœur` },
+          { role: `GV`, text: `répare son vélo` },
+          { role: `CP`, text: `devant la maison` }
+        ],
+        explanation: `La phrase compte 3 constituants immédiats : le GNS (« Ma sœur »), le GV (« répare son vélo », incluant le COD essentiel) et le CP de lieu (« devant la maison »).`
+      },
+      {
+        id: 6,
+        series: `s2`,
+        seriesLabel: `Série 2 · Découpage /`,
+        difficulty: `Facile`,
+        type: `decoupage`,
+        prompt: `Sépare le GNS du GV par une barre oblique ( / ) :`,
+        instruction: `Clique sur l'espace pointillé entre deux mots pour placer la coupure entre le GNS et le GV, puis valide.`,
+        words: [`Le`, `marchand`, `vend`, `des`, `mangues.`],
+        correctSplitAfter: 1,
+        proof: `Test de pronominalisation : « Il vend des mangues. »`,
+        blocks: [
+          { role: `GNS`, text: `Le marchand` },
+          { role: `GV`, text: `vend des mangues` }
+        ],
+        explanation: `Ce qui est remplacé par « Il » forme le GNS (« Le marchand » : déterminant + nom). Le reste forme le GV (« vend des mangues » : verbe + GN COD).`
+      },
+      {
+        id: 7,
+        series: `s2`,
+        seriesLabel: `Série 2 · Découpage /`,
+        difficulty: `Facile`,
+        type: `decoupage`,
+        prompt: `Sépare le GNS du GV par une barre oblique ( / ) :`,
+        instruction: `Clique entre deux mots pour placer la barre oblique, puis clique sur « Valider le découpage ».`,
+        words: [`Awa`, `prépare`, `le`, `thiéboudiène.`],
+        correctSplitAfter: 0,
+        proof: `Test de pronominalisation : « Elle prépare le thiéboudiène. »`,
+        blocks: [
+          { role: `GNS`, text: `Awa` },
+          { role: `GV`, text: `prépare le thiéboudiène` }
+        ],
+        explanation: `Le GNS est réduit au nom propre « Awa » (remplacé par « Elle »). Le GV regroupe le verbe conjugué « prépare » et son COD « le thiéboudiène ».`
+      },
+      {
+        id: 8,
+        series: `s2`,
+        seriesLabel: `Série 2 · Découpage /`,
+        difficulty: `Moyen`,
+        type: `decoupage`,
+        prompt: `Sépare le GNS du GV par une barre oblique ( / ) :`,
+        instruction: `Attention à l'expansion du nom dans le GNS (Exercice 1.d) !`,
+        words: [`Les`, `pêcheurs`, `de`, `Soumbédioune`, `sortent`, `leurs`, `pirogues.`],
+        correctSplitAfter: 3,
+        proof: `Test de pronominalisation : « Ils sortent leurs pirogues. »`,
+        blocks: [
+          { role: `GNS`, text: `Les pêcheurs de Soumbédioune` },
+          { role: `GV`, text: `sortent leurs pirogues` }
+        ],
+        explanation: `On ne coupe pas après « pêcheurs » : le complément du nom « de Soumbédioune » appartient au GNS. Tout le bloc « Les pêcheurs de Soumbédioune » se remplace par « Ils ».`
+      },
+      {
+        id: 9,
+        series: `s2`,
+        seriesLabel: `Série 2 · Découpage /`,
+        difficulty: `Moyen`,
+        type: `decoupage`,
+        prompt: `Sépare le GNS du GV par une barre oblique ( / ) :`,
+        instruction: `Place la barre oblique sur la phrase d'introduction du cours.`,
+        words: [`Le`, `petit`, `pêcheur`, `de`, `Joal`, `répare`, `son`, `filet.`],
+        correctSplitAfter: 4,
+        proof: `Encadrement : « C'est le petit pêcheur de Joal qui répare son filet. »`,
+        blocks: [
+          { role: `GNS`, text: `Le petit pêcheur de Joal` },
+          { role: `GV`, text: `répare son filet` }
+        ],
+        explanation: `Un GNS peut être long : il reste un seul bloc immédiat même lorsqu'il contient un adjectif épithète (« petit ») et un complément du nom (« de Joal »).`
+      },
+      {
+        id: 10,
+        series: `s2`,
+        seriesLabel: `Série 2 · Découpage /`,
+        difficulty: `Moyen`,
+        type: `qcm`,
+        prompt: `Dans la phrase « Le pêcheur est fatigué », quelle est la structure du groupe verbal « est fatigué » ?`,
+        instruction: `Identifie le type de complément essentiel contenu dans ce GV.`,
+        options: [
+          `Verbe + COD`,
+          `Verbe + COI`,
+          `Verbe + attribut du sujet`,
+          `Verbe + complément de phrase (CP)`
+        ],
+        correctIndex: 2,
+        proof: `« fatigué » qualifie le sujet « Le pêcheur » par l'intermédiaire du verbe d'état « être ».`,
+        blocks: [
+          { role: `GNS`, text: `Le pêcheur` },
+          { role: `GV`, text: `est fatigué (verbe + attribut)` }
+        ],
+        explanation: `Le GV contient le verbe conjugué et ses compléments essentiels : COD (« protège les enfants »), COI (« téléphone à sa cousine ») ou attribut du sujet (« est fatigué »).`
+      },
+      {
+        id: 11,
+        series: `s3`,
+        seriesLabel: `Série 3 · CP & Pièges`,
+        difficulty: `Facile à moyen`,
+        type: `qcm`,
+        prompt: `Dans la phrase « Hier, Ibrahima a visité Gorée », quel groupe est le complément de phrase (CP) ?`,
+        instruction: `Applique les tests de suppression et de déplacement (Exercice 2.a).`,
+        options: [
+          `Hier`,
+          `Ibrahima`,
+          `Gorée`,
+          `Hier et Gorée`
+        ],
+        correctIndex: 0,
+        proof: `Suppression : « Ibrahima a visité Gorée. » / Déplacement : « Ibrahima a visité Gorée hier. »`,
+        blocks: [
+          { role: `CP`, text: `Hier` },
+          { role: `GNS`, text: `Ibrahima` },
+          { role: `GV`, text: `a visité Gorée` }
+        ],
+        explanation: `Seul « Hier » est supprimable et déplaçable librement. « Gorée » est un COD du verbe : on ne peut pas dire « Ibrahima a Gorée visité hier » ; il appartient donc au GV.`
+      },
+      {
+        id: 12,
+        series: `s3`,
+        seriesLabel: `Série 3 · CP & Pièges`,
+        difficulty: `Moyen`,
+        type: `qcm`,
+        prompt: `Combien de compléments de phrase (CP) contient la phrase « Les touristes se promènent sur la plage au coucher du soleil » ?`,
+        instruction: `Teste la suppression et le déplacement de chaque groupe circonstanciel (Exercice 2.b).`,
+        options: [
+          `Aucun CP`,
+          `1 seul CP`,
+          `2 CP : « sur la plage » et « au coucher du soleil »`,
+          `3 CP`
+        ],
+        correctIndex: 2,
+        proof: `Suppressions : « Les touristes se promènent. » / « …se promènent sur la plage. » Déplacement : « Au coucher du soleil, les touristes se promènent sur la plage. »`,
+        blocks: [
+          { role: `GNS`, text: `Les touristes` },
+          { role: `GV`, text: `se promènent` },
+          { role: `CP`, text: `sur la plage` },
+          { role: `CP`, text: `au coucher du soleil` }
+        ],
+        explanation: `Une phrase peut contenir plusieurs CP. Ici, « sur la plage » (lieu) et « au coucher du soleil » (temps) sont tous deux supprimables et déplaçables indépendamment.`
+      },
+      {
+        id: 13,
+        series: `s3`,
+        seriesLabel: `Série 3 · CP & Pièges`,
+        difficulty: `Moyen`,
+        type: `qcm`,
+        prompt: `Dans « Le boulanger prépare le pain avant l'aube », pourquoi « le pain » n'est-il PAS un complément de phrase ?`,
+        instruction: `Distingue le complément du verbe du complément de phrase (Exercice 2.c).`,
+        options: [
+          `Parce que c'est un nom propre`,
+          `Parce que c'est un COD essentiel qui appartient au GV`,
+          `Parce qu'il indique une circonstance de temps`,
+          `Parce qu'il fait partie du groupe nominal sujet`
+        ],
+        correctIndex: 1,
+        proof: `CP = « avant l'aube » (« Avant l'aube, le boulanger prépare le pain. »). « Le pain » ne se déplace pas librement.`,
+        blocks: [
+          { role: `GNS`, text: `Le boulanger` },
+          { role: `GV`, text: `prépare le pain` },
+          { role: `CP`, text: `avant l'aube` }
+        ],
+        explanation: `« Le pain » est le COD du verbe « prépare » : il fait partie du groupe verbal (GV) et n'est ni déplaçable librement ni facultatif comme un CP. Seul « avant l'aube » est CP.`
+      },
+      {
+        id: 14,
+        series: `s3`,
+        seriesLabel: `Série 3 · CP & Pièges`,
+        difficulty: `Piège`,
+        type: `qcm`,
+        prompt: `La phrase « Ma sœur range sa chambre » contient-elle un complément de phrase (CP) ?`,
+        instruction: `Vérifie si le groupe « sa chambre » est déplaçable et supprimable (Exercice 2.d).`,
+        options: [
+          `Oui : « sa chambre » (CP de lieu)`,
+          `Oui : « Ma sœur »`,
+          `Non, aucun CP : elle comporte uniquement un GNS et un GV`,
+          `Oui : « range sa chambre »`
+        ],
+        correctIndex: 2,
+        proof: `Test de déplacement impossible : *« Sa chambre, ma sœur range » est incorrect.`,
+        blocks: [
+          { role: `GNS`, text: `Ma sœur` },
+          { role: `GV`, text: `range sa chambre` }
+        ],
+        explanation: `Aucun CP ! Attention au piège : « sa chambre » ne situe pas l'action dans un lieu extérieur, c'est ce que range ma sœur (COD essentiel rattaché au GV).`
+      },
+      {
+        id: 15,
+        series: `s3`,
+        seriesLabel: `Série 3 · CP & Pièges`,
+        difficulty: `Moyen`,
+        type: `qcm`,
+        prompt: `Quel découpage analyse correctement la phrase « Pendant l'hivernage, les paysans sèment le mil » ?`,
+        instruction: `Applique les 4 étapes de la méthode complète sur cette phrase du cours.`,
+        options: [
+          `[Pendant l'hivernage] CP + [les paysans] GNS + [sèment le mil] GV`,
+          `[Pendant l'hivernage, les paysans] GNS + [sèment le mil] GV`,
+          `[Pendant l'hivernage] GNS + [les paysans sèment] GV + [le mil] CP`,
+          `[Pendant] CP + [l'hivernage, les paysans] GNS + [sèment le mil] GV`
+        ],
+        correctIndex: 0,
+        proof: `Pronominalisation : « Pendant l'hivernage, ils sèment le mil. » / Déplacement : « Les paysans sèment le mil pendant l'hivernage. »`,
+        blocks: [
+          { role: `CP`, text: `Pendant l'hivernage` },
+          { role: `GNS`, text: `les paysans` },
+          { role: `GV`, text: `sèment le mil` }
+        ],
+        explanation: `« Pendant l'hivernage » est supprimable et déplaçable (CP de temps). « Les paysans » est encadrable par « ce sont… qui » (GNS). « Sèment le mil » rassemble le verbe et son COD (GV).`
+      }
+    ];
+
+    const state = {
+      currentIndex: 0,
+      activeSeries: `all`,
+      answers: {},       // { [id]: { value: number, isCorrect: boolean } }
+      pendingSplits: {}, // { [id]: number }
+      showCorrige: false,
+      corrigeFilter: `all`,
+      exportMode: `full`,
+      showCodePreview: false
+    };
+
+    function getFilteredQuestions() {
+      if (state.activeSeries === `all`) return QUESTIONS;
+      return QUESTIONS.filter(function(q) { return q.series === state.activeSeries; });
+    }
+
+    function getCurrentQuestion() {
+      return QUESTIONS[state.currentIndex] || QUESTIONS[0];
+    }
+
+    function isAnswered(id) {
+      return Object.prototype.hasOwnProperty.call(state.answers, id);
+    }
+
+    function saveState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        window.notebookAppApi.setAppState({
+          currentIndex: state.currentIndex,
+          activeSeries: state.activeSeries,
+          answers: state.answers,
+          pendingSplits: state.pendingSplits,
+          showCorrige: state.showCorrige,
+          corrigeFilter: state.corrigeFilter,
+          exportMode: state.exportMode
+        }).catch(function() {});
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderFilterButtons();
+      renderNavGrid();
+      renderQuestionCard();
+      renderSummaryCard();
+      renderCorrige();
+      if (state.showCodePreview) {
+        updateCodePreview();
+      }
+    }
+
+    function renderKPIs() {
+      const answeredCount = Object.keys(state.answers).length;
+      const correctCount = Object.keys(state.answers).reduce(function(acc, key) {
+        return acc + (state.answers[key] && state.answers[key].isCorrect ? 1 : 0);
+      }, 0);
+      const pctDone = Math.round((answeredCount / QUESTIONS.length) * 100);
+
+      const elProg = document.getElementById(`kpi-progress`);
+      const elProgNote = document.getElementById(`kpi-progress-note`);
+      const elFill = document.getElementById(`progress-fill`);
+      if (elProg) elProg.textContent = `${answeredCount} / ${QUESTIONS.length}`;
+      if (elProgNote) elProgNote.textContent = `${pctDone} % complété`;
+      if (elFill) elFill.style.width = `${pctDone}%`;
+
+      const elScore = document.getElementById(`kpi-score`);
+      const elScoreNote = document.getElementById(`kpi-score-note`);
+      if (elScore) elScore.textContent = `${correctCount} / ${QUESTIONS.length}`;
+      if (elScoreNote) {
+        if (answeredCount === 0) {
+          elScoreNote.textContent = `Réponds à une première question`;
+        } else {
+          const pctScore = Math.round((correctCount / answeredCount) * 100);
+          elScoreNote.textContent = `${pctScore} % de réussite sur les réponses validées`;
+        }
+      }
+
+      const seriesNames = {
+        all: { title: `Toutes (1–15)`, note: `3 niveaux · QCM & découpage /` },
+        s1: { title: `Série 1 (1–5)`, note: `Fondamentaux & tests` },
+        s2: { title: `Série 2 (6–10)`, note: `Séparer le GNS et le GV` },
+        s3: { title: `Série 3 (11–15)`, note: `Complément de phrase & pièges` }
+      };
+      const meta = seriesNames[state.activeSeries] || seriesNames.all;
+      const elST = document.getElementById(`kpi-series-title`);
+      const elSN = document.getElementById(`kpi-series-note`);
+      if (elST) elST.textContent = meta.title;
+      if (elSN) elSN.textContent = meta.note;
+    }
+
+    function renderFilterButtons() {
+      const map = { all: `filter-all`, s1: `filter-s1`, s2: `filter-s2`, s3: `filter-s3` };
+      Object.keys(map).forEach(function(k) {
+        const btn = document.getElementById(map[k]);
+        if (btn) btn.classList.toggle(`is-active`, state.activeSeries === k);
+      });
+    }
+
+    function renderNavGrid() {
+      const grid = document.getElementById(`q-nav-grid`);
+      if (!grid) return;
+      const currentQ = getCurrentQuestion();
+      grid.innerHTML = QUESTIONS.map(function(q, idx) {
+        const ans = state.answers[q.id];
+        const classes = [`q-pill`];
+        if (ans) classes.push(ans.isCorrect ? `is-correct` : `is-wrong`);
+        if (q.id === currentQ.id) classes.push(`is-current`);
+        if (state.activeSeries !== `all` && q.series !== state.activeSeries) classes.push(`is-dimmed`);
+        const num = q.id < 10 ? `0${q.id}` : `${q.id}`;
+        const label = ans ? `Question ${q.id} (${ans.isCorrect ? `correcte` : `à revoir`})` : `Question ${q.id}`;
+        return `<button type="button" class="${classes.join(` `)}" onclick="goToQuestion(${idx})" aria-label="${label}">${num}</button>`;
+      }).join(``);
+    }
+
+    function renderQuestionCard() {
+      const q = getCurrentQuestion();
+      const ans = state.answers[q.id];
+      const numStr = q.id < 10 ? `0${q.id}` : `${q.id}`;
+
+      const elNum = document.getElementById(`q-number-badge`);
+      const elSer = document.getElementById(`q-series-badge`);
+      const elDif = document.getElementById(`q-difficulty-badge`);
+      const elPrompt = document.getElementById(`q-prompt`);
+      const elInst = document.getElementById(`q-instruction`);
+      const elArea = document.getElementById(`q-interactive-area`);
+      const elFb = document.getElementById(`q-feedback-area`);
+
+      if (elNum) elNum.textContent = `Question ${numStr} / ${QUESTIONS.length}`;
+      if (elSer) elSer.textContent = q.seriesLabel;
+      if (elDif) elDif.textContent = `Niveau : ${q.difficulty}`;
+      if (elPrompt) elPrompt.textContent = q.prompt;
+      if (elInst) elInst.textContent = q.instruction;
+
+      if (elArea) {
+        if (q.type === `qcm`) {
+          const letters = [`A`, `B`, `C`, `D`];
+          elArea.innerHTML = `<div class="options-list">${q.options.map(function(opt, idx) {
+            const cls = [`option-btn`];
+            if (ans) {
+              if (idx === q.correctIndex) cls.push(`is-correct`);
+              else if (idx === ans.value && !ans.isCorrect) cls.push(`is-wrong`);
+            }
+            const disabledAttr = ans ? `disabled` : ``;
+            return `<button type="button" class="${cls.join(` `)}" ${disabledAttr} onclick="submitQcm(${q.id}, ${idx})">
+              <span class="option-key">${letters[idx]}</span>
+              <span>${escapeHtml(opt)}</span>
+            </button>`;
+          }).join(``)}</div>`;
+        } else {
+          const selectedSplit = ans ? ans.value : (Object.prototype.hasOwnProperty.call(state.pendingSplits, q.id) ? state.pendingSplits[q.id] : -1);
+          const tokensHtml = q.words.map(function(w, idx) {
+            const wordCls = [`word-token`];
+            if (selectedSplit >= 0) {
+              wordCls.push(idx <= selectedSplit ? `is-gns` : `is-gv`);
+            }
+            let html = `<span class="${wordCls.join(` `)}">${escapeHtml(w)}</span>`;
+            if (idx < q.words.length - 1) {
+              const sCls = [`slash-btn`];
+              if (selectedSplit === idx) sCls.push(`is-selected`);
+              const dis = ans ? `disabled` : ``;
+              html += `<button type="button" class="${sCls.join(` `)}" ${dis} onclick="selectSplit(${q.id}, ${idx})" aria-label="Placer la coupure après ${escapeHtml(w)}">/</button>`;
+            }
+            return html;
+          }).join(``);
+
+          let previewHtml = `<div class="split-preview"><span>Clique sur un symbole <strong>/</strong> entre deux mots pour former les deux blocs.</span></div>`;
+          if (selectedSplit >= 0) {
+            const gnsText = q.words.slice(0, selectedSplit + 1).join(` `);
+            const gvText = q.words.slice(selectedSplit + 1).join(` `);
+            previewHtml = `<div class="split-preview">
+              <span class="constituent-tag constituent-tag--gns"><span class="constituent-code">GNS</span> ${escapeHtml(gnsText)}</span>
+              <strong>/</strong>
+              <span class="constituent-tag constituent-tag--gv"><span class="constituent-code">GV</span> ${escapeHtml(gvText)}</span>
+            </div>`;
+          }
+
+          const validateBtn = ans ? `` : `<div class="quiz-nav-group">
+            <button type="button" class="btn btn--yellow" ${selectedSplit < 0 ? `disabled` : ``} onclick="submitSplit(${q.id})">Valider le découpage</button>
+          </div>`;
+
+          elArea.innerHTML = `<div class="split-workspace">
+            <div class="sentence-strip">${tokensHtml}</div>
+            ${previewHtml}
+            ${validateBtn}
+          </div>`;
+        }
+      }
+
+      if (elFb) {
+        if (!ans) {
+          elFb.hidden = true;
+          elFb.innerHTML = ``;
+        } else {
+          elFb.hidden = false;
+          const fbCls = ans.isCorrect ? `is-correct` : `is-wrong`;
+          const fbTitle = ans.isCorrect ? `Bonne réponse !` : `À revoir`;
+          const blocksHtml = q.blocks.map(function(b) {
+            const roleKey = b.role.toLowerCase();
+            return `<span class="constituent-tag constituent-tag--${roleKey}">
+              <span class="constituent-code">${escapeHtml(b.role)}</span> ${escapeHtml(b.text)}
+            </span>`;
+          }).join(``);
+
+          elFb.innerHTML = `<div class="feedback-box ${fbCls}">
+            <div class="feedback-head">${fbTitle}</div>
+            <div class="feedback-blocks">${blocksHtml}</div>
+            <div class="feedback-proof"><strong>Manipulation de preuve :</strong> ${escapeHtml(q.proof)}</div>
+            <p style="margin:0;">${escapeHtml(q.explanation)}</p>
+          </div>`;
+        }
+      }
+
+      const filtered = getFilteredQuestions();
+      const posInFiltered = filtered.findIndex(function(item) { return item.id === q.id; });
+      const btnPrev = document.getElementById(`btn-prev`);
+      const btnNext = document.getElementById(`btn-next`);
+      if (btnPrev) btnPrev.disabled = posInFiltered <= 0;
+      if (btnNext) {
+        btnNext.disabled = posInFiltered < 0 || posInFiltered >= filtered.length - 1;
+        btnNext.textContent = (posInFiltered === filtered.length - 1) ? `Fin de la série` : `Question suivante →`;
+      }
+    }
+
+    function renderSummaryCard() {
+      const card = document.getElementById(`summary-card`);
+      if (!card) return;
+      const answeredCount = Object.keys(state.answers).length;
+      if (answeredCount < QUESTIONS.length) {
+        card.hidden = true;
+        return;
+      }
+      card.hidden = false;
+
+      const totalCorrect = QUESTIONS.reduce(function(acc, q) {
+        return acc + (state.answers[q.id] && state.answers[q.id].isCorrect ? 1 : 0);
+      }, 0);
+
+      let mention = `En progrès`;
+      if (totalCorrect >= 14) mention = `Maîtrise excellente`;
+      else if (totalCorrect >= 11) mention = `Très bien maîtrisé`;
+      else if (totalCorrect >= 8) mention = `Acquis à consolider`;
+
+      const elMention = document.getElementById(`summary-mention`);
+      const elHead = document.getElementById(`summary-headline`);
+      const elText = document.getElementById(`summary-text`);
+      const elBreak = document.getElementById(`summary-breakdown`);
+
+      if (elMention) elMention.textContent = mention;
+      if (elHead) elHead.textContent = `Score final : ${totalCorrect} / ${QUESTIONS.length}`;
+      if (elText) {
+        elText.textContent = `Tu as complété l'ensemble des 15 questions. Consulte le corrigé détaillé pour revoir les manipulations (c'est… qui, pronominalisation, suppression et déplacement) ou exporte ton bilan.`;
+      }
+
+      if (elBreak) {
+        const seriesMeta = [
+          { key: `s1`, label: `1 · Fondamentaux` },
+          { key: `s2`, label: `2 · Découpage /` },
+          { key: `s3`, label: `3 · CP & Pièges` }
+        ];
+        elBreak.innerHTML = seriesMeta.map(function(s) {
+          const qs = QUESTIONS.filter(function(q) { return q.series === s.key; });
+          const ok = qs.filter(function(q) { return state.answers[q.id] && state.answers[q.id].isCorrect; }).length;
+          return `<div class="breakdown-tile">
+            <div class="kpi-label">${s.label}</div>
+            <div class="kpi-value" style="font-size:1.35rem;">${ok} / ${qs.length}</div>
+          </div>`;
+        }).join(``);
+      }
+    }
+
+    function renderCorrige() {
+      const container = document.getElementById(`corrige-container`);
+      const btn = document.getElementById(`btn-toggle-corrige`);
+      const grid = document.getElementById(`corrige-grid`);
+      if (!container || !btn || !grid) return;
+
+      container.hidden = !state.showCorrige;
+      btn.textContent = state.showCorrige ? `Masquer le corrigé complet` : `Afficher le corrigé complet`;
+
+      const btnAll = document.getElementById(`corrige-filter-all`);
+      const btnErr = document.getElementById(`corrige-filter-errors`);
+      if (btnAll) btnAll.classList.toggle(`is-active`, state.corrigeFilter === `all`);
+      if (btnErr) btnErr.classList.toggle(`is-active`, state.corrigeFilter === `errors`);
+
+      if (!state.showCorrige) return;
+
+      let list = QUESTIONS;
+      if (state.corrigeFilter === `errors`) {
+        list = QUESTIONS.filter(function(q) {
+          const a = state.answers[q.id];
+          return a && !a.isCorrect;
+        });
+      }
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="ink-block">
+          <p class="corrige-q">Aucune erreur enregistrée pour le moment.</p>
+          <p class="corrige-exp">Réponds aux questions du quiz ou affiche toutes les questions du corrigé.</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(function(q) {
+        const num = q.id < 10 ? `0${q.id}` : `${q.id}`;
+        const ansText = q.type === `qcm`
+          ? q.options[q.correctIndex]
+          : `[${q.words.slice(0, q.correctSplitAfter + 1).join(` `)}] / [${q.words.slice(q.correctSplitAfter + 1).join(` `)}]`;
+        const blocksHtml = q.blocks.map(function(b) {
+          return `<span class="constituent-tag constituent-tag--${b.role.toLowerCase()}">
+            <span class="constituent-code">${escapeHtml(b.role)}</span> ${escapeHtml(b.text)}
+          </span>`;
+        }).join(``);
+
+        return `<article class="ink-block corrige-item">
+          <div class="stamp-row">
+            <span class="stamp">Question ${num}</span>
+            <span class="stamp stamp--outline">${escapeHtml(q.seriesLabel)}</span>
+          </div>
+          <h3 class="corrige-q">${escapeHtml(q.prompt)}${q.type === `decoupage` ? ` « ${escapeHtml(q.words.join(` `))} »` : ``}</h3>
+          <p class="corrige-ans">Réponse attendue : ${escapeHtml(ansText)}</p>
+          <div class="feedback-blocks">${blocksHtml}</div>
+          <p class="corrige-exp"><strong>Preuve :</strong> ${escapeHtml(q.proof)}</p>
+          <p class="corrige-exp">${escapeHtml(q.explanation)}</p>
+        </article>`;
+      }).join(``);
+    }
+
+    /* Interactive Handlers (hoisted function declarations) */
+    function setSeries(seriesKey) {
+      state.activeSeries = seriesKey;
+      const filtered = getFilteredQuestions();
+      const currentQ = getCurrentQuestion();
+      const stillInSeries = filtered.some(function(q) { return q.id === currentQ.id; });
+      if (!stillInSeries && filtered.length > 0) {
+        state.currentIndex = QUESTIONS.findIndex(function(q) { return q.id === filtered[0].id; });
+      }
+      saveState();
+      renderAll();
+    }
+
+    function goToQuestion(idx) {
+      if (idx < 0 || idx >= QUESTIONS.length) return;
+      state.currentIndex = idx;
+      const q = QUESTIONS[idx];
+      if (state.activeSeries !== `all` && q.series !== state.activeSeries) {
+        state.activeSeries = `all`;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function prevQuestion() {
+      const filtered = getFilteredQuestions();
+      const currentQ = getCurrentQuestion();
+      const pos = filtered.findIndex(function(q) { return q.id === currentQ.id; });
+      if (pos > 0) {
+        const targetId = filtered[pos - 1].id;
+        state.currentIndex = QUESTIONS.findIndex(function(q) { return q.id === targetId; });
+        saveState();
+        renderAll();
+      }
+    }
+
+    function nextQuestion() {
+      const filtered = getFilteredQuestions();
+      const currentQ = getCurrentQuestion();
+      const pos = filtered.findIndex(function(q) { return q.id === currentQ.id; });
+      if (pos >= 0 && pos < filtered.length - 1) {
+        const targetId = filtered[pos + 1].id;
+        state.currentIndex = QUESTIONS.findIndex(function(q) { return q.id === targetId; });
+        saveState();
+        renderAll();
+      }
+    }
+
+    function submitQcm(qId, choiceIdx) {
+      if (isAnswered(qId)) return;
+      const q = QUESTIONS.find(function(item) { return item.id === qId; });
+      if (!q) return;
+      state.answers[qId] = {
+        value: choiceIdx,
+        isCorrect: choiceIdx === q.correctIndex
+      };
+      saveState();
+      renderAll();
+    }
+
+    function selectSplit(qId, splitIdx) {
+      if (isAnswered(qId)) return;
+      state.pendingSplits[qId] = splitIdx;
+      saveState();
+      renderQuestionCard();
+    }
+
+    function submitSplit(qId) {
+      if (isAnswered(qId)) return;
+      const q = QUESTIONS.find(function(item) { return item.id === qId; });
+      const chosen = state.pendingSplits[qId];
+      if (!q || typeof chosen !== `number` || chosen < 0) return;
+      state.answers[qId] = {
+        value: chosen,
+        isCorrect: chosen === q.correctSplitAfter
+      };
+      saveState();
+      renderAll();
+    }
+
+    function handleResetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmer la réinitialisation`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Réinitialiser`;
+      state.answers = {};
+      state.pendingSplits = {};
+      state.currentIndex = 0;
+      state.activeSeries = `all`;
+      saveState();
+      renderAll();
+    }
+
+    function toggleCorrige(forceOpen) {
+      state.showCorrige = typeof forceOpen === `boolean` ? forceOpen : !state.showCorrige;
+      saveState();
+      renderCorrige();
+      if (state.showCorrige) {
+        const el = document.getElementById(`corrige-container`);
+        if (el) el.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    function setCorrigeFilter(filter) {
+      state.corrigeFilter = filter;
+      saveState();
+      renderCorrige();
+    }
+
+    function setExportMode(mode) {
+      state.exportMode = mode;
+      const lblFull = document.getElementById(`mode-label-full`);
+      const lblEmbed = document.getElementById(`mode-label-embed`);
+      if (lblFull) lblFull.classList.toggle(`is-active`, mode === `full`);
+      if (lblEmbed) lblEmbed.classList.toggle(`is-active`, mode === `embed`);
+      if (state.showCodePreview) {
+        updateCodePreview();
+      }
+      saveState();
+    }
+
+    function buildExportSnippet(mode) {
+      const dataJson = JSON.stringify(QUESTIONS);
+      const openScript = `<` + `script>`;
+      const closeScript = `<` + `/script>`;
+      const openStyle = `<` + `style>`;
+      const closeStyle = `<` + `/style>`;
+
+      const widgetCss = `
+.aci-quiz-wrap{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:780px;margin:16px auto;padding:20px;background:#f7f3ea;color:#1d2a5a;border:2px solid #1d2a5a;border-radius:8px;box-shadow:5px 5px 0 #ff52b4;box-sizing:border-box}
+.aci-quiz-wrap *{box-sizing:border-box}
+.aci-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #1d2a5a;padding-bottom:12px;margin-bottom:16px}
+.aci-badge{background:#006aa8;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:4px 10px;border-radius:999px}
+.aci-title{margin:0 0 6px;font-size:22px;font-weight:900;color:#006aa8}
+.aci-sub{margin:0;font-size:14px;color:#3d4775}
+.aci-pills{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.aci-pill{min-width:36px;height:36px;border:2px solid #1d2a5a;border-radius:4px;background:#fff;color:#1d2a5a;font-weight:700;cursor:pointer}
+.aci-pill.cur{background:#ffe800}
+.aci-pill.ok{background:#e4f7ec;border-color:#0a663b;color:#0a663b}
+.aci-pill.ko{background:#fdeaea;border-color:#c0262d;color:#c0262d}
+.aci-card{background:#fff;border:2px solid #1d2a5a;border-radius:6px;padding:18px;box-shadow:4px 4px 0 #006aa8}
+.aci-q{font-size:18px;font-weight:800;margin:0 0 8px}
+.aci-inst{font-size:14px;color:#3d4775;margin:0 0 14px}
+.aci-opt{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border:2px solid #1d2a5a;border-radius:4px;background:#fff;color:#1d2a5a;font-size:15px;cursor:pointer}
+.aci-opt:hover:not(:disabled){background:#fff8b3}
+.aci-opt.ok{background:#e4f7ec;border-color:#0a663b}
+.aci-opt.ko{background:#fdeaea;border-color:#c0262d}
+.aci-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:14px;background:#efe8d8;border:2px solid #1d2a5a;border-radius:4px;margin-bottom:10px}
+.aci-word{padding:5px 9px;background:#fff;border:1px solid #c3c6d9;border-radius:4px;font-weight:700}
+.aci-word.gns{background:#006aa8;color:#fff;border-color:#006aa8}
+.aci-word.gv{background:#ffe800;color:#1d2a5a;border-color:#1d2a5a}
+.aci-slash{min-width:32px;height:36px;border:2px dashed #3d4775;background:transparent;border-radius:4px;font-weight:800;cursor:pointer}
+.aci-slash.sel{background:#ff52b4;border:2px solid #1d2a5a;color:#1d2a5a}
+.aci-fb{margin-top:14px;padding:12px;border:2px solid #1d2a5a;border-radius:4px;font-size:14px}
+.aci-fb.ok{background:#e4f7ec;border-color:#0a663b}
+.aci-fb.ko{background:#fdeaea;border-color:#c0262d}
+.aci-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:14px}
+.aci-btn{padding:10px 14px;border:2px solid #1d2a5a;border-radius:4px;font-weight:700;cursor:pointer;background:#fff;color:#1d2a5a}
+.aci-btn.pri{background:#ff52b4;box-shadow:3px 3px 0 #006aa8}
+.aci-btn.yel{background:#ffe800}
+.aci-cor{margin-top:16px;display:grid;gap:10px}
+.aci-cor-item{background:#fff;border:2px solid #1d2a5a;border-radius:4px;padding:12px;font-size:14px}
+`;
+
+      const widgetTargetId = [`pedaclic`, `aci`, `quiz`].join(`-`);
+      const widgetJs = `
+(function(){
+  var Q=${dataJson};
+  var targetId='${widgetTargetId}';
+  var root=document.getElementById(targetId);
+  if(!root)return;
+  var cur=0,ans={},splits={},showAll=false;
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function score(){return Object.keys(ans).filter(function(k){return ans[k].ok;}).length;}
+  function render(){
+    var q=Q[cur],a=ans[q.id],done=Object.keys(ans).length;
+    var pills=Q.map(function(item,i){
+      var it=ans[item.id];
+      var c='aci-pill'+(i===cur?' cur':'')+(it?(it.ok?' ok':' ko'):'');
+      return '<button type="button" class="'+c+'" data-go="'+i+'">'+(i+1)+'</button>';
+    }).join('');
+    var body='';
+    if(q.type==='qcm'){
+      body=q.options.map(function(o,i){
+        var c='aci-opt'+(a?(i===q.correctIndex?' ok':(i===a.v&&!a.ok?' ko':'')):'');
+        return '<button type="button" class="'+c+'" '+(a?'disabled':'')+' data-opt="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(o)+'</button>';
+      }).join('');
+    }else{
+      var sp=a?a.v:(typeof splits[q.id]==='number'?splits[q.id]:-1);
+      body='<div class="aci-strip">'+q.words.map(function(w,i){
+        var wc='aci-word'+(sp>=0?(i<=sp?' gns':' gv'):'');
+        var h='<span class="'+wc+'">'+esc(w)+'</span>';
+        if(i<q.words.length-1){
+          h+='<button type="button" class="aci-slash'+(sp===i?' sel':'')+'" '+(a?'disabled':'')+' data-sp="'+i+'">/</button>';
+        }
+        return h;
+      }).join('')+'</div>';
+      if(!a){
+        body+='<button type="button" class="aci-btn yel" '+(sp<0?'disabled':'')+' data-val="1">Valider le découpage</button>';
+      }
+    }
+    var fb='';
+    if(a){
+      fb='<div class="aci-fb '+(a.ok?'ok':'ko')+'"><strong>'+(a.ok?'Bonne réponse !':'À revoir')+'</strong><br><em>Preuve :</em> '+esc(q.proof)+'<br>'+esc(q.explanation)+'</div>';
+    }
+    var cor='';
+    if(showAll){
+      cor='<div class="aci-cor">'+Q.map(function(item){
+        var rep=item.type==='qcm'?item.options[item.correctIndex]:'['+item.words.slice(0,item.correctSplitAfter+1).join(' ')+'] / ['+item.words.slice(item.correctSplitAfter+1).join(' ')+']';
+        return '<div class="aci-cor-item"><strong>Q'+item.id+'. '+esc(item.prompt)+'</strong><br>Réponse : '+esc(rep)+'<br><em>'+esc(item.proof)+'</em> — '+esc(item.explanation)+'</div>';
+      }).join('')+'</div>';
+    }
+    root.innerHTML='<div class="aci-head"><div><span class="aci-badge">Français 5ème · PedaClic</span><h2 class="aci-title">Quiz : Analyse en constituants immédiats</h2><p class="aci-sub">Concepteur : AbdoulKader SOW · Score : '+score()+' / '+Q.length+' ('+done+' répondues)</p></div><button type="button" class="aci-btn" data-rst="1">Rejouer</button></div>'
+      +'<div class="aci-pills">'+pills+'</div>'
+      +'<div class="aci-card"><div class="aci-badge" style="margin-bottom:8px;">Question '+q.id+' / '+Q.length+' · '+esc(q.difficulty)+'</div>'
+      +'<h3 class="aci-q">'+esc(q.prompt)+'</h3><p class="aci-inst">'+esc(q.instruction)+'</p>'+body+fb
+      +'<div class="aci-nav"><button type="button" class="aci-btn" '+(cur===0?'disabled':'')+' data-prev="1">← Précédente</button>'
+      +'<button type="button" class="aci-btn" data-cor="1">'+(showAll?'Masquer le corrigé':'Corrigé complet')+'</button>'
+      +'<button type="button" class="aci-btn pri" '+(cur===Q.length-1?'disabled':'')+' data-next="1">Suivante →</button></div></div>'+cor;
+  }
+  root.addEventListener('click',function(e){
+    var t=e.target;if(!t||!t.dataset)return;
+    var q=Q[cur];
+    if(t.dataset.go!==undefined){cur=Number(t.dataset.go);render();}
+    else if(t.dataset.opt!==undefined&&!ans[q.id]){var v=Number(t.dataset.opt);ans[q.id]={v:v,ok:v===q.correctIndex};render();}
+    else if(t.dataset.sp!==undefined&&!ans[q.id]){splits[q.id]=Number(t.dataset.sp);render();}
+    else if(t.dataset.val&&!ans[q.id]){var sv=splits[q.id];if(typeof sv==='number'){ans[q.id]={v:sv,ok:sv===q.correctSplitAfter};render();}}
+    else if(t.dataset.prev&&cur>0){cur--;render();}
+    else if(t.dataset.next&&cur<Q.length-1){cur++;render();}
+    else if(t.dataset.cor){showAll=!showAll;render();}
+    else if(t.dataset.rst){cur=0;ans={};splits={};showAll=false;render();}
+  });
+  render();
+})();
+`;
+
+      const embedBlock = `${openStyle}${widgetCss}${closeStyle}\n<div id="${widgetTargetId}" class="aci-quiz-wrap"></div>\n${openScript}${widgetJs}${closeScript}`;
+
+      if (mode === `embed`) {
+        return embedBlock;
+      }
+
+      return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz ACI Français 5ème — PedaClic (AbdoulKader SOW)</title>
+  ${openStyle}
+    body { margin: 0; padding: 16px; background: #f7f3ea; }
+    ${widgetCss}
+  ${closeStyle}
+</head>
+<body>
+  <div id="${widgetTargetId}" class="aci-quiz-wrap"></div>
+  ${openScript}
+    ${widgetJs}
+  ${closeScript}
+</body>
+</html>`;
+    }
+
+    function setExportStatus(msg, isWarn) {
+      const el = document.getElementById(`export-status`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle(`is-warn`, Boolean(isWarn));
+    }
+
+    function updateCodePreview() {
+      const ta = document.getElementById(`export-code-textarea`);
+      if (!ta) return;
+      ta.value = buildExportSnippet(state.exportMode);
+    }
+
+    function toggleCodePreview() {
+      state.showCodePreview = !state.showCodePreview;
+      const wrap = document.getElementById(`code-preview-wrap`);
+      const btn = document.getElementById(`btn-toggle-code`);
+      if (wrap) wrap.hidden = !state.showCodePreview;
+      if (btn) btn.textContent = state.showCodePreview ? `Masquer l'aperçu du code` : `Afficher l'aperçu du code`;
+      if (state.showCodePreview) {
+        updateCodePreview();
+      }
+    }
+
+    async function copyExportCode() {
+      const code = buildExportSnippet(state.exportMode);
+      const ta = document.getElementById(`export-code-textarea`);
+      if (ta) ta.value = code;
+
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        try {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (!copied && ta) {
+        const wasHidden = !state.showCodePreview;
+        if (wasHidden) {
+          state.showCodePreview = true;
+          const wrap = document.getElementById(`code-preview-wrap`);
+          const btn = document.getElementById(`btn-toggle-code`);
+          if (wrap) wrap.hidden = false;
+          if (btn) btn.textContent = `Masquer l'aperçu du code`;
+        }
+        ta.focus();
+        ta.select();
+        try {
+          copied = document.execCommand(`copy`);
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        const label = state.exportMode === `embed` ? `Bloc intégrable` : `Page HTML complète`;
+        setExportStatus(`${label} copié dans le presse-papiers !`, false);
+      } else {
+        setExportStatus(`Copie automatique bloquée : sélectionnez le code affiché ci-dessous (Ctrl+C / Cmd+C).`, true);
+      }
+    }
+
+    function triggerDownload(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+        return true;
+      }
+      try {
+        const blob = new Blob([content], { type: `${contentType};charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function downloadExportFile() {
+      const code = buildExportSnippet(state.exportMode);
+      const filename = state.exportMode === `embed`
+        ? `quiz-aci-5eme-bloc-web.txt`
+        : `quiz-aci-5eme-page-autonome.txt`;
+      const ok = triggerDownload(code, `text/plain`, filename);
+      if (ok) {
+        setExportStatus(`Fichier ${filename} prêt (renomme-le en .html pour l'ouvrir directement).`, false);
+      } else {
+        setExportStatus(`Téléchargement indisponible dans cet aperçu : utilise « Copier le code HTML ».`, true);
+      }
+    }
+
+    function csvCell(val) {
+      const s = String(val).replace(/"/g, `""`);
+      return `"${s}"`;
+    }
+
+    function downloadCsvReport() {
+      const header = [`Numero`, `Serie`, `Question`, `Statut_eleve`, `Reponse_attendue`, `Preuve_manipulation`, `Explication`];
+      const rows = QUESTIONS.map(function(q) {
+        const a = state.answers[q.id];
+        const status = a ? (a.isCorrect ? `Correct` : `A revoir`) : `Non repondu`;
+        const expected = q.type === `qcm`
+          ? q.options[q.correctIndex]
+          : `[${q.words.slice(0, q.correctSplitAfter + 1).join(` `)}] / [${q.words.slice(q.correctSplitAfter + 1).join(` `)}]`;
+        const qText = q.type === `decoupage` ? `${q.prompt} ${q.words.join(` `)}` : q.prompt;
+        return [q.id, q.seriesLabel, qText, status, expected, q.proof, q.explanation].map(csvCell).join(`,`);
+      });
+      const csv = `\uFEFF` + [header.map(csvCell).join(`,`)].concat(rows).join(`\n`);
+      const ok = triggerDownload(csv, `text/csv`, `bilan-quiz-aci-5eme.csv`);
+      if (ok) {
+        setExportStatus(`Bilan CSV (15 questions + corrigé) téléchargé.`, false);
+      } else {
+        setExportStatus(`Téléchargement CSV indisponible dans cet aperçu.`, true);
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.currentIndex === `number` && saved.currentIndex >= 0 && saved.currentIndex < QUESTIONS.length) {
+              state.currentIndex = saved.currentIndex;
+            }
+            if (typeof saved.activeSeries === `string`) state.activeSeries = saved.activeSeries;
+            if (saved.answers && typeof saved.answers === `object`) state.answers = saved.answers;
+            if (saved.pendingSplits && typeof saved.pendingSplits === `object`) state.pendingSplits = saved.pendingSplits;
+            if (typeof saved.showCorrige === `boolean`) state.showCorrige = saved.showCorrige;
+            if (typeof saved.corrigeFilter === `string`) state.corrigeFilter = saved.corrigeFilter;
+            if (saved.exportMode === `embed` || saved.exportMode === `full`) {
+              state.exportMode = saved.exportMode;
+              const radio = document.getElementById(state.exportMode === `embed` ? `export-mode-embed` : `export-mode-full`);
+              if (radio) radio.checked = true;
+              setExportMode(state.exportMode);
+            }
+          }
+        } catch (err) {
+          // Ignore state load errors and start fresh
+        }
+      }
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

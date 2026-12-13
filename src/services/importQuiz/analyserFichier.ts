@@ -11,6 +11,8 @@
 
 import { lireDeclarations } from './lecteurLitteraux';
 import { validerQuestionBank } from './validerQuestionBank';
+// Phase 63 bis : quiz interactifs « const QUESTIONS = […] » (NotebookLM…)
+import { adapterQuestionsInteractif } from './formatQuestionsInteractif';
 import { versTexte } from './convertirVersQuizAvance';
 import { ErreurImport, type RapportImport } from './types';
 
@@ -32,9 +34,18 @@ export async function analyserHtml(
 
   const { titre, scripts } = extraireScripts(html);
 
-  // Cherche la banque dans les scripts inline, dans l'ordre du document
+  // Cherche la banque dans les scripts inline, dans l'ordre du document.
+  // Deux formats reconnus (lecture seule, aucune exécution) :
+  //   1. « QUESTION_BANK » (+ CATEGORY_META) — format d'origine. Cette
+  //      première passe est STRICTEMENT identique à l'avant-Phase 63 bis ;
+  //   2. seulement si (1) est absent : « QUESTIONS » — quiz interactifs
+  //      NotebookLM, traduits par adapterQuestionsInteractif puis validés
+  //      EXACTEMENT comme le format 1 (validerQuestionBank).
+  // Deux passes distinctes : un fichier au format 1 n'est jamais affecté
+  // par la présence éventuelle d'une variable « QUESTIONS ».
   let banque: unknown;
   let categories: unknown;
+  let erreursFormat: string[] = []; // erreurs propres au format « QUESTIONS »
   try {
     for (const code of scripts) {
       const d = await lireDeclarations(code, ['QUESTION_BANK', 'CATEGORY_META']);
@@ -44,12 +55,23 @@ export async function analyserHtml(
         break;
       }
     }
+    if (banque === undefined) {
+      for (const code of scripts) {
+        const d = await lireDeclarations(code, ['QUESTIONS']);
+        if ('QUESTIONS' in d) {
+          ({ banque, categories, erreurs: erreursFormat } = adapterQuestionsInteractif(d.QUESTIONS));
+          break;
+        }
+      }
+    }
   } catch (e) {
     if (e instanceof ErreurImport) return vide(`Fichier refusé : ${e.message}`);
     throw e;
   }
   if (banque === undefined) {
-    return vide('Format non reconnu : aucune banque de questions « QUESTION_BANK » trouvée dans ce fichier.');
+    return vide(
+      'Format non reconnu : aucune banque de questions (« QUESTION_BANK » ou « QUESTIONS ») trouvée dans ce fichier.'
+    );
   }
 
   const { questions, modules, erreurs } = validerQuestionBank(banque, categories);
@@ -59,7 +81,7 @@ export async function analyserHtml(
     questions,
     modules,
     nbParcours: questions.filter((q) => q.dansParcours).length,
-    erreurs,
+    erreurs: [...erreursFormat, ...erreurs],
   };
 }
 
