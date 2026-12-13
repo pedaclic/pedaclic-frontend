@@ -59,7 +59,13 @@ export async function analyserHtml(
       for (const code of scripts) {
         const d = await lireDeclarations(code, ['QUESTIONS']);
         if ('QUESTIONS' in d) {
-          ({ banque, categories, erreurs: erreursFormat } = adapterQuestionsInteractif(d.QUESTIONS));
+          // Phase 63 ter : libellés des domaines (DOMAINS), FACULTATIFS.
+          // Lus séparément et sans jamais bloquer : un DOMAINS absent ou
+          // non littéral est simplement ignoré (même lecteur sans exécution).
+          const domaines = await lireDeclarations(code, ['DOMAINS'])
+            .then((x) => x.DOMAINS)
+            .catch(() => undefined);
+          ({ banque, categories, erreurs: erreursFormat } = adapterQuestionsInteractif(d.QUESTIONS, domaines));
           break;
         }
       }
