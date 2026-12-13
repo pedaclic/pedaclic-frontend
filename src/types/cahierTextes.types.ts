@@ -352,6 +352,25 @@ export interface CahierFormData {
 }
 
 // ─────────────────────────────────────────────────────────────
+// ★ 13/12/2026 — ACTIVITÉ COMPLÉMENTAIRE D'UNE SÉANCE
+//   Une séance garde UN titre principal (`chapitre`, inchangé) et peut
+//   porter jusqu'à 3 activités complémentaires, chacune rattachée à son
+//   propre module (rubrique) et titre. Champ facultatif : les séances
+//   existantes, qui ne l'ont pas, restent valides telles quelles.
+// ─────────────────────────────────────────────────────────────
+export interface ActiviteSecondaire {
+  /** Module du cahier (RubriqueCahier.id) — null si titre libre */
+  rubriqueId: string | null;
+  /** Titre de la rubrique (TitreRubrique.id) — null si titre libre */
+  titreId: string | null;
+  /** Libellé affiché (copie du nom du titre au moment de l'enregistrement) */
+  titre: string;
+}
+
+/** Nombre maximal d'activités complémentaires par séance */
+export const MAX_ACTIVITES_SECONDAIRES = 3;
+
+// ─────────────────────────────────────────────────────────────
 // ENTRÉE DU CAHIER (Séance) — Phase 21 + Phase 22
 // ─────────────────────────────────────────────────────────────
 export interface EntreeCahier {
@@ -431,6 +450,8 @@ export interface EntreeCahier {
   //   maintenu par attacherQuizASeance / detacherQuizDeSeance.
   // ────────────────────────────────────────────────────────────
   quizIds?: string[];
+  /** ★ 13/12/2026 — activités complémentaires (titres secondaires), facultatif */
+  activitesSecondaires?: ActiviteSecondaire[];
 }
 
 export interface EntreeFormData {

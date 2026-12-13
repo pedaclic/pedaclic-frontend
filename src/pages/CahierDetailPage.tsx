@@ -75,6 +75,8 @@ import SeancesASaisirPanel from '../components/prof/SeancesASaisirPanel';
 import { useTypesSeance } from '../utils/typesSeanceStore'; // Phase 66
 import { useSeancesASaisir } from '../hooks/useSeancesASaisir';
 import type { CreneauManquant } from '../utils/seancesASaisir';
+// ★ 13/12/2026 — ordre chronologique d'une journée + détection des chevauchements
+import { comparerSeancesAffichage, rangsChronologiques, detecterChevauchements } from '../utils/ordreSeances';
 
 /* ─────────────────────────────────────────────────────────────
    PHASE 40 — Persistance « dernière activité »
@@ -907,11 +909,18 @@ const CahierDetailPage: React.FC = () => {
 
         return okStatut && okType && okMois && okSemaine && okRubrique;
       })
-      .sort((a, b) => {
-        const diff = a.date.toMillis() - b.date.toMillis();
-        return sortDirection === 'asc' ? diff : -diff;
-      });
+      // ★ 13/12/2026 — les jours suivent le sens choisi ; dans une même
+      // journée, les séances vont toujours de la première à la dernière heure
+      // (avant : à date égale, l'ordre de saisie l'emportait).
+      .sort((a, b) => comparerSeancesAffichage(a, b, sortDirection));
   }, [entrees, filtreStatut, filtreType, filtreRubrique, filtreMois, filtreSemaine, sortDirection, rubriques]);
+
+  // ★ 13/12/2026 — numéro affiché = rang chronologique dans la liste filtrée
+  const rangsSeances = useMemo(() => rangsChronologiques(entreesFiltrees), [entreesFiltrees]);
+
+  // ★ 13/12/2026 — séances d'un même jour dont les horaires se recouvrent
+  //   (calcul sur TOUTES les séances du cahier, indépendamment des filtres)
+  const chevauchements = useMemo(() => detecterChevauchements(entrees), [entrees]);
 
   // ─────────────────────────────────────────────────────────
   if (loadingCahier) {
@@ -2108,7 +2117,7 @@ const CahierDetailPage: React.FC = () => {
                   >
                     <div className="entree-num">
                       <span style={{ background: typeCfg.color }}>
-                        {sortDirection === 'asc' ? idx + 1 : entreesFiltrees.length - idx}
+                        {rangsSeances.get(entree.id) ?? (sortDirection === 'asc' ? idx + 1 : entreesFiltrees.length - idx)}
                       </span>
                     </div>
 
@@ -2133,6 +2142,26 @@ const CahierDetailPage: React.FC = () => {
                             </div>
                           )}
                           <h3 className="entree-chapitre">{entree.chapitre}</h3>
+                          {/* ★ 13/12/2026 — activités complémentaires (titres secondaires) */}
+                          {Array.isArray(entree.activitesSecondaires) && entree.activitesSecondaires.length > 0 && (
+                            <ul className="entree-activites-secondaires">
+                              {entree.activitesSecondaires.map((a, i) => (
+                                <li key={`${a.titreId ?? a.titre}-${i}`}>+ {a.titre}</li>
+                              ))}
+                            </ul>
+                          )}
+                          {/* ★ 13/12/2026 — alerte de chevauchement horaire (affichage seul, rien n'est bloqué) */}
+                          {chevauchements.has(entree.id) && (() => {
+                            const autres = (chevauchements.get(entree.id) ?? [])
+                              .map(id => entrees.find(e => e.id === id))
+                              .filter((e): e is EntreeCahier => Boolean(e))
+                              .map(e => `« ${e.chapitre} » (${e.heureDebut}${e.heureFin ? ` → ${e.heureFin}` : ''})`);
+                            return (
+                              <div className="entree-chevauchement" role="note">
+                                ⚠️ Horaire qui chevauche {autres.join(', ')}
+                              </div>
+                            );
+                          })()}
                           <div className="entree-badges">
                             <span className="entree-type-badge" style={{ background: typeCfg.color }}>
                               {typeCfg.emoji} {typeCfg.label}
@@ -2309,6 +2338,15 @@ const CahierDetailPage: React.FC = () => {
                           }}>
                             {nbSeances} séances
                           </span>
+                          {/* ★ 13/12/2026 — pastille si des séances de ce jour se chevauchent */}
+                          {(() => {
+                            const nb = groupe.entrees.filter(({ entree }) => chevauchements.has(entree.id)).length;
+                            return nb > 0 ? (
+                              <span className="entrees-jour-alerte" title="Des séances de ce jour ont des horaires qui se chevauchent">
+                                ⚠️ Horaires à vérifier
+                              </span>
+                            ) : null;
+                          })()}
                         </button>
                         {!estReplie && (
                           <div style={{ borderLeft: '2px solid #cbd5e1', marginLeft: '0.75rem', paddingLeft: '0.75rem', paddingTop: '0.25rem' }}>

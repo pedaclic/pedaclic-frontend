@@ -1483,6 +1483,10 @@ export async function duplicateEntree(
     ebooksLies:           entreeSource.ebooksLies ?? [],
     contenuIA:            entreeSource.contenuIA ?? [],
     rubriqueId:           entreeSource.rubriqueId ?? null,
+    // ★ 13/12/2026 — activités complémentaires (facultatif)
+    ...(Array.isArray(entreeSource.activitesSecondaires) && entreeSource.activitesSecondaires.length > 0
+      ? { activitesSecondaires: entreeSource.activitesSecondaires }
+      : {}),
     // Phase 34 — exercices liés
     exerciceJour:         entreeSource.exerciceJour ?? '',
     exerciceDomicile:     entreeSource.exerciceDomicile ?? '',

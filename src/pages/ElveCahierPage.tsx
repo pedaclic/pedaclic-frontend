@@ -31,6 +31,7 @@ import '../styles/CahierEnrichi.css';
 // Phase 58 — lien de séance (?seance=) + onglet Médias (lecture seule)
 import OngletMediasCahier from '../components/cahier/OngletMediasCahier';
 import { PARAM_SEANCE, defilerVersSeance } from '../utils/lienSeance';
+import { comparerSeancesAffichage } from '../utils/ordreSeances'; // ★ 13/12/2026
 import '../styles/Phase58.css';
 import '../styles/ElveCahierFiltres.css';
 import '../styles/Phase32.css';
@@ -170,6 +171,9 @@ function grouperParMois(entrees: EntreeCahier[]): GroupeMois[] {
     map.get(cle)!.entrees.push(e);
   });
 
+  // ★ 13/12/2026 — dans chaque mois : jours du plus récent au plus ancien,
+  // et séances d'un même jour dans l'ordre des heures
+  map.forEach((g) => g.entrees.sort((a, b) => comparerSeancesAffichage(a, b, 'desc')));
   return [...map.values()].sort((a, b) => b.cle.localeCompare(a.cle));
 }
 
@@ -354,6 +358,12 @@ const ElveCahierPage: React.FC = () => {
           >
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3 style={{ margin: 0 }}>{entree.chapitre}</h3>
+              {/* ★ 13/12/2026 — activités complémentaires de la séance */}
+              {Array.isArray(entree.activitesSecondaires) && entree.activitesSecondaires.length > 0 && (
+                <ul style={{ listStyle: 'none', margin: '0.2rem 0 0', padding: 0, fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.35 }}>
+                  {entree.activitesSecondaires.map((a, i) => <li key={i}>+ {a.titre}</li>)}
+                </ul>
+              )}
 
               {rubrique && (
                 <span

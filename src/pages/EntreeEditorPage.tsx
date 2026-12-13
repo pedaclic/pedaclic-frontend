@@ -40,7 +40,10 @@ import type {
   EntreeCahier, PieceJointe,
   LienExterne, LienEbook, LienContenuIA, RubriqueCahier, StatutTitre,
 } from '../types/cahierTextes.types';
-import { STATUT_TITRE_CONFIG } from '../types/cahierTextes.types';
+import { STATUT_TITRE_CONFIG, MAX_ACTIVITES_SECONDAIRES } from '../types/cahierTextes.types';
+import type { ActiviteSecondaire } from '../types/cahierTextes.types'; // ★ 13/12/2026
+// ★ 13/12/2026 — ordre chronologique + chevauchements horaires
+import { comparerSeancesAffichage, comparerSeancesChrono, seChevauchent, cleJourSeance } from '../utils/ordreSeances';
 // Phase 22 — composants enrichis
 import LienExterneEditor from '../components/prof/LienExterneEditor';
 import EbookSelector from '../components/prof/EbookSelector';
@@ -183,6 +186,8 @@ const EntreeEditorPage: React.FC = () => {
   const [rubriqueId, setRubriqueId] = useState<string>('');
   // Phase 33 — titre sélectionné dans la rubrique
   const [titreId, setTitreId] = useState<string>('');
+  // ★ 13/12/2026 — activités complémentaires (0 à 3), chacune avec son module et son titre
+  const [activitesSec, setActivitesSec] = useState<ActiviteSecondaire[]>([]);
 
   // Feature 3 — Séances existantes (consultation sans quitter l'éditeur)
   const [autresEntrees, setAutresEntrees] = useState<EntreeCahier[]>([]);
@@ -274,6 +279,8 @@ const EntreeEditorPage: React.FC = () => {
               if (resolu) ridPhase29 = resolu;
             }
             setRubriqueId(ridPhase29);
+            // ★ 13/12/2026 — activités complémentaires (absentes sur les anciennes séances)
+            setActivitesSec(Array.isArray(entreeData.activitesSecondaires) ? entreeData.activitesSecondaires : []);
             setForm({
               date: entreeData.date.toDate().toISOString().slice(0, 10),
               heureDebut: entreeData.heureDebut || '',
@@ -349,11 +356,8 @@ const EntreeEditorPage: React.FC = () => {
     if (!cahierId || !profIdCahier) return;
     getEntreesByCahier(cahierId, profIdCahier).then(entries => {
       // Trier par date décroissante
-      const sorted = [...entries].sort((a, b) => {
-        const da = a.date?.toDate?.() ?? new Date(0);
-        const db = b.date?.toDate?.() ?? new Date(0);
-        return db.getTime() - da.getTime();
-      });
+      // ★ 13/12/2026 — jours du plus récent au plus ancien, heures croissantes dans un jour
+      const sorted = [...entries].sort((a, b) => comparerSeancesAffichage(a, b, 'desc'));
       setAutresEntrees(sorted);
     }).catch(() => setAutresEntrees([]));
   }, [cahierId, profIdCahier]);
@@ -430,6 +434,20 @@ const EntreeEditorPage: React.FC = () => {
     }
   };
 
+  // ★ 13/12/2026 — Cohérence chronologique de la journée saisie :
+  //   séances du même jour (hors séance en cours d'édition, hors annulées/reportées),
+  //   rang de la séance dans la journée et chevauchements éventuels.
+  const infoJournee = useMemo(() => {
+    if (!form.date) return null;
+    const ici = { id: entreeId || '__nouvelle__', date: form.date, heureDebut: form.heureDebut, heureFin: form.heureFin, ordre: Number.MAX_SAFE_INTEGER };
+    const jour = cleJourSeance(form.date);
+    const memeJour = autresEntrees.filter((e) =>
+      e.id !== entreeId && e.statut !== 'annule' && e.statut !== 'reporte' && cleJourSeance(e.date) === jour);
+    const conflits = form.heureDebut ? memeJour.filter((e) => seChevauchent(ici, e)) : [];
+    const triee = [...memeJour, ici].sort(comparerSeancesChrono);
+    return { conflits, rang: triee.findIndex((x) => x.id === ici.id) + 1, total: triee.length };
+  }, [form.date, form.heureDebut, form.heureFin, autresEntrees, entreeId]);
+
   // ── Soumettre ─────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -451,6 +469,19 @@ const EntreeEditorPage: React.FC = () => {
         cahier.rubriques ?? []
       );
 
+      // ★ 13/12/2026 — activités complémentaires : on ne garde que les lignes
+      // dont un titre est choisi, sans doublon ni répétition du titre principal,
+      // et au plus MAX_ACTIVITES_SECONDAIRES.
+      const activitesNettoyees: ActiviteSecondaire[] = [];
+      activitesSec.forEach((a) => {
+        const titre = (a.titre ?? '').trim().slice(0, 200);
+        if (!titre) return;
+        if (titre.toLowerCase() === form.chapitre.trim().toLowerCase()) return;
+        if (activitesNettoyees.some((x) => x.titre.toLowerCase() === titre.toLowerCase())) return;
+        if (activitesNettoyees.length >= MAX_ACTIVITES_SECONDAIRES) return;
+        activitesNettoyees.push({ rubriqueId: a.rubriqueId || null, titreId: a.titreId || null, titre });
+      });
+
       // Phase 54 — ID de la séance enregistrée (pour notifier les élèves)
       let idSeanceNotif: string | null = isEdit && entreeId ? entreeId : null;
 
@@ -467,6 +498,7 @@ const EntreeEditorPage: React.FC = () => {
           ebooksLies,
           contenuIA,
           rubriqueId: rubriqueIdFirestore,
+          activitesSecondaires: activitesNettoyees, // ★ 13/12/2026 (tableau vide = aucune)
         });
       } else {
         const newId = await createEntree(cahierId, currentUser.uid, formAvecType);
@@ -475,8 +507,13 @@ const EntreeEditorPage: React.FC = () => {
         if (piecesJointes.length > 0) {
           await addPiecesJointes(newId, [], piecesJointes);
         }
-        const extras = { liens, ebooksLies, contenuIA, rubriqueId: rubriqueIdFirestore };
+        const extras = {
+          liens, ebooksLies, contenuIA, rubriqueId: rubriqueIdFirestore,
+          // ★ 13/12/2026 — écrit seulement s'il y a au moins une activité
+          ...(activitesNettoyees.length > 0 ? { activitesSecondaires: activitesNettoyees } : {}),
+        };
         const hasExtras =
+          activitesNettoyees.length > 0 ||
           liens.length > 0 ||
           ebooksLies.length > 0 ||
           contenuIA.length > 0 ||
@@ -530,17 +567,35 @@ const EntreeEditorPage: React.FC = () => {
       }
 
       // Phase 33 — Mettre à jour le statut du titre sélectionné
-      if (titreId && rubriqueId && cahier.rubriques) {
-        const rubrique = cahier.rubriques.find(r => r.id === rubriqueId);
-        if (rubrique?.titres) {
-          const nouveauStatut: import('../types/cahierTextes.types').StatutTitre =
-            form.statut === 'realise' ? 'acheve' : form.statut === 'planifie' ? 'en_cours' : 'non_commence';
-          const titreActuel = rubrique.titres.find(t => t.id === titreId);
-          if (titreActuel && titreActuel.statut !== nouveauStatut) {
-            const titresMaj = rubrique.titres.map(t =>
-              t.id === titreId ? { ...t, statut: nouveauStatut } : t
-            );
-            await modifierRubrique(cahierId, cahier.rubriques, rubriqueId, { titres: titresMaj });
+      // ★ 13/12/2026 — étendu aux activités complémentaires. Toutes les
+      // modifications partent en UNE seule écriture du cahier : des appels
+      // successifs à modifierRubrique() avec la même liste de départ
+      // écraseraient les changements précédents.
+      if (cahier.rubriques && cahier.rubriques.length > 0) {
+        const nouveauStatut: StatutTitre =
+          form.statut === 'realise' ? 'acheve' : form.statut === 'planifie' ? 'en_cours' : 'non_commence';
+        const cibles: { rubriqueId: string; titreId: string }[] = [];
+        if (titreId && rubriqueId) cibles.push({ rubriqueId, titreId });
+        activitesNettoyees.forEach((a) => {
+          if (a.rubriqueId && a.titreId) cibles.push({ rubriqueId: a.rubriqueId, titreId: a.titreId });
+        });
+        let aChange = false;
+        const rubriquesMaj = cahier.rubriques.map((r) => {
+          const ids = cibles.filter((c) => c.rubriqueId === r.id).map((c) => c.titreId);
+          if (ids.length === 0 || !r.titres) return r;
+          const titresMaj = r.titres.map((t) => {
+            if (ids.includes(t.id) && t.statut !== nouveauStatut) { aChange = true; return { ...t, statut: nouveauStatut }; }
+            return t;
+          });
+          return { ...r, titres: titresMaj };
+        });
+        if (aChange) {
+          if (cibles.length === 1) {
+            // Cas historique (un seul titre) : même appel qu'avant
+            const r = rubriquesMaj.find((x) => x.id === cibles[0].rubriqueId);
+            if (r?.titres) await modifierRubrique(cahierId, cahier.rubriques, r.id, { titres: r.titres });
+          } else {
+            await updateCahier(cahierId, { rubriques: rubriquesMaj });
           }
         }
       }
@@ -618,6 +673,20 @@ const EntreeEditorPage: React.FC = () => {
                 onChange={e => setForm(f => ({ ...f, heureFin: e.target.value }))} />
             </div>
           </div>
+
+          {/* ★ 13/12/2026 — Cohérence chronologique (information seulement, n'empêche pas l'enregistrement) */}
+          {infoJournee && infoJournee.conflits.length > 0 && (
+            <div className="editor-alerte-horaire" role="status">
+              ⚠️ <strong>Chevauchement :</strong>{' '}
+              {infoJournee.conflits.map(e => `« ${e.chapitre} » (${e.heureDebut}${e.heureFin ? ` → ${e.heureFin}` : ''})`).join(', ')}
+              {' '}est déjà prévue ce jour-là. Vous pouvez enregistrer quand même.
+            </div>
+          )}
+          {infoJournee && infoJournee.total > 1 && form.heureDebut && infoJournee.conflits.length === 0 && (
+            <p className="editor-info-horaire">
+              Cette séance sera la {infoJournee.rang}<sup>{infoJournee.rang === 1 ? 're' : 'e'}</sup> sur {infoJournee.total} de la journée.
+            </p>
+          )}
 
           <div className="form-group">
             <label className="form-label">Chapitre / Titre de la séance *</label>
@@ -700,6 +769,89 @@ const EntreeEditorPage: React.FC = () => {
               <p className="entree-rubrique-progression-hint">
                 Ce choix compte pour les barres « par rubrique ». Si vous aviez renseigné une sous-rubrique (liste admin)
                 dont le libellé est identique au nom d’un module, elle est reconnue automatiquement pour la progression.
+              </p>
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════
+              ★ 13/12/2026 — ACTIVITÉS COMPLÉMENTAIRES
+              Une séance peut dérouler plusieurs activités : le titre
+              principal ci-dessus reste le « chapitre » de la séance ;
+              chaque activité ajoutée ici a son propre module et son titre.
+              Affiché seulement si le cahier possède des modules avec titres.
+              ══════════════════════════════════════════════════════ */}
+          {(cahier?.rubriques ?? []).some(r => (r.titres?.length ?? 0) > 0) && (
+            <div className="activites-sec">
+              <div className="activites-sec__titre">
+                Activités complémentaires <small>(facultatif, {MAX_ACTIVITES_SECONDAIRES} au plus)</small>
+              </div>
+
+              {activitesSec.map((a, idx) => {
+                const rub = cahier?.rubriques?.find(r => r.id === a.rubriqueId);
+                const titres = rub?.titres ?? [];
+                return (
+                  <div className="activites-sec__ligne" key={idx}>
+                    {/* Module de l'activité */}
+                    <select
+                      className="form-select"
+                      aria-label={`Module de l'activité ${idx + 1}`}
+                      value={a.rubriqueId ?? ''}
+                      onChange={e => {
+                        const rid = e.target.value || null;
+                        setActivitesSec(l => l.map((x, i) => i === idx ? { rubriqueId: rid, titreId: null, titre: '' } : x));
+                      }}
+                    >
+                      <option value="">— Module —</option>
+                      {(cahier?.rubriques ?? []).filter(r => (r.titres?.length ?? 0) > 0).map(r => (
+                        <option key={r.id} value={r.id}>{r.nom}</option>
+                      ))}
+                    </select>
+
+                    {/* Titre de l'activité (dans le module choisi) */}
+                    <select
+                      className="form-select"
+                      aria-label={`Titre de l'activité ${idx + 1}`}
+                      value={a.titreId ?? ''}
+                      disabled={!rub}
+                      onChange={e => {
+                        const t = titres.find(x => x.id === e.target.value);
+                        setActivitesSec(l => l.map((x, i) => i === idx
+                          ? { ...x, titreId: t?.id ?? null, titre: t?.nom ?? '' } : x));
+                      }}
+                    >
+                      <option value="">— Titre —</option>
+                      {titres.map(t => (
+                        <option key={t.id} value={t.id}>{STATUT_TITRE_CONFIG[t.statut]?.emoji} {t.nom}</option>
+                      ))}
+                      {/* Titre enregistré qui n'existe plus dans le module : on le garde visible */}
+                      {a.titreId && !titres.some(t => t.id === a.titreId) && (
+                        <option value={a.titreId}>{a.titre}</option>
+                      )}
+                    </select>
+
+                    <button
+                      type="button"
+                      className="activites-sec__retirer"
+                      aria-label={`Retirer l'activité ${idx + 1}`}
+                      title="Retirer cette activité"
+                      onClick={() => setActivitesSec(l => l.filter((_, i) => i !== idx))}
+                    >✕</button>
+                  </div>
+                );
+              })}
+
+              {activitesSec.length < MAX_ACTIVITES_SECONDAIRES && (
+                <button
+                  type="button"
+                  className="activites-sec__ajouter"
+                  onClick={() => setActivitesSec(l => [...l, { rubriqueId: rubriqueId || null, titreId: null, titre: '' }])}
+                >
+                  + Ajouter une activité
+                </button>
+              )}
+              <p className="activites-sec__aide">
+                Le titre de chaque activité passe « En cours » ou « Achevé » comme le titre principal.
+                Seul le module principal compte dans la barre de progression.
               </p>
             </div>
           )}
@@ -1149,6 +1301,12 @@ const EntreeEditorPage: React.FC = () => {
               <h3 className="seance-preview__titre">
                 {form.chapitre || <em style={{ color: '#9ca3af' }}>Titre de la séance…</em>}
               </h3>
+              {/* ★ 13/12/2026 — activités complémentaires dans l'aperçu */}
+              {activitesSec.some(a => a.titre.trim()) && (
+                <ul className="entree-activites-secondaires">
+                  {activitesSec.filter(a => a.titre.trim()).map((a, i) => <li key={i}>+ {a.titre}</li>)}
+                </ul>
+              )}
 
               <div className="seance-preview__badges">
                 <span className="entree-type-badge" style={{ background: previewData.typeCfg.color }}>

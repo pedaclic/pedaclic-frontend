@@ -1895,3 +1895,109 @@
 .piece-jointe-item > button.piece-jointe-lien:focus-visible {
   text-decoration: underline;
 }
+
+/* ============================================================
+   ★ 13/12/2026 — Cohérence chronologique & activités complémentaires
+   ============================================================ */
+
+/* Liste « + titre » sous le titre principal d'une séance */
+.entree-activites-secondaires {
+  list-style: none;
+  margin: -0.15rem 0 0.4rem;
+  padding: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ct-gray-700, #374151);
+  line-height: 1.35;
+}
+.entree-activites-secondaires li + li { margin-top: 0.15rem; }
+
+/* Alerte « horaire qui chevauche » sur une carte de séance */
+.entree-chevauchement {
+  margin: 0.15rem 0 0.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #9a3412;              /* orange foncé : contraste ≥ 4.5:1 sur #fff7ed */
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+/* Pastille sur l'en-tête d'un jour qui contient un chevauchement */
+.entrees-jour-alerte {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #9a3412;
+  background: #ffedd5;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+/* Avertissement dans le formulaire de saisie (EntreeEditorPage) */
+.editor-alerte-horaire {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  color: #7c2d12;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+.editor-info-horaire {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+/* Bloc « Activités complémentaires » du formulaire */
+.activites-sec {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #cbd5e1;
+}
+.activites-sec__titre { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.4rem; }
+.activites-sec__titre small { font-weight: 400; color: #64748b; }
+.activites-sec__ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.activites-sec__retirer {
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #b91c1c;
+  cursor: pointer;
+}
+.activites-sec__ajouter {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px dashed #93c5fd;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.activites-sec__aide { margin: 0.35rem 0 0; font-size: 0.78rem; color: #64748b; }
+
+/* Sur téléphone : module et titre l'un sous l'autre */
+@media (max-width: 640px) {
+  .activites-sec__ligne { grid-template-columns: minmax(0, 1fr) auto; }
+  .activites-sec__ligne select:first-child { grid-column: 1 / -1; }
+}
+
+/* Thème sombre */
+[data-theme="dark"] .entree-activites-secondaires { color: #cbd5e1; }
+[data-theme="dark"] .entree-chevauchement,
+[data-theme="dark"] .editor-alerte-horaire,
+[data-theme="dark"] .entrees-jour-alerte { background: #431407; color: #fed7aa; border-color: #9a3412; }
+[data-theme="dark"] .activites-sec__retirer { background: transparent; border-color: #475569; color: #fca5a5; }
+[data-theme="dark"] .activites-sec__ajouter { background: #1e3a8a33; color: #93c5fd; }

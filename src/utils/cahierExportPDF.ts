@@ -7,6 +7,7 @@
 import type { CahierTextes, EntreeCahier } from '../types/cahierTextes.types';
 import { TYPE_CONTENU_CONFIG, STATUT_CONFIG } from '../types/cahierTextes.types';
 import { lireInfoType } from './typesSeanceStore'; // Phase 66
+import { comparerSeancesChrono } from './ordreSeances'; // ★ 13/12/2026
 
 export type PeriodeExport = 'tout' | 'mois' | 'trimestre' | 'semestre';
 
@@ -95,7 +96,8 @@ export async function exportCahierPDF(
   }
 
   const rows = entrees
-    .sort((a, b) => toDate(a.date).getTime() - toDate(b.date).getTime())
+    // ★ 13/12/2026 — date puis heure de début (avant : date seule)
+    .sort(comparerSeancesChrono)
     .map((e) => {
       // Phase 66 — libellé du catalogue (ou copie enregistrée, ou valeur d'origine)
       const cfg = lireInfoType(e.typeContenu, e.typeInfo);
@@ -103,7 +105,8 @@ export async function exportCahierPDF(
       return [
         toDate(e.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
         e.heureDebut && e.heureFin ? `${e.heureDebut}-${e.heureFin}` : '-',
-        e.chapitre || '-',
+        // ★ 13/12/2026 — titre principal + activités complémentaires (une par ligne)
+        [e.chapitre || '-', ...(e.activitesSecondaires ?? []).map((a) => `+ ${a.titre}`)].join('\n'),
         cfg?.label ?? e.typeContenu,
         e.rubrique || '-',
         statutCfg?.label ?? e.statut,

@@ -5,6 +5,7 @@ import {
 } from '../../types/cahierTextes.types';
 import type { TypeContenu, StatutSeance } from '../../types/cahierTextes.types';
 import { useTypesSeance } from '../../utils/typesSeanceStore'; // Phase 66
+import { comparerSeancesChrono } from '../../utils/ordreSeances'; // ★ 13/12/2026
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PlanificationWidget
@@ -81,7 +82,8 @@ const PlanificationWidget: React.FC<PlanificationWidgetProps> = ({
   const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   // Tri chronologique stable : on duplique le tableau pour ne pas muter la prop.
   const entreesTriees = useMemo(
-    () => [...entrees].sort((a, b) => toMillis(a) - toMillis(b)),
+    // ★ 13/12/2026 — date puis heure de début (avant : date seule)
+    () => [...entrees].sort((a, b) => comparerSeancesChrono(a, b) || toMillis(a) - toMillis(b)),
     [entrees],
   );
 
