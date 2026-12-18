@@ -15,7 +15,9 @@ import { getQuizzesByProf, deleteQuiz } from '../services/quizService';
 import { getQuizzesAvanceByProf, deleteQuizAvance } from '../services/quizAdvancedService';
 import type { Quiz } from '../services/quizService';
 import type { QuizAvance } from '../types/quiz-advanced';
-import { Plus, FileQuestion, Layers, Lock, Pencil, Trash2, Play } from 'lucide-react';
+import { Plus, FileQuestion, Layers, Lock, Pencil, Trash2, Play, Eye } from 'lucide-react';
+// ★ Phase 67 — évaluations surveillées
+import { evaluationsSurveilleesVisibles } from '../config/phase67';
 import { useToast } from '../contexts/ToastContext';
 /* ★ Phase 60 — affichage de la classe liée à chaque quiz */
 import { getCiblesQuiz } from '../services/quizCibleService';
@@ -302,6 +304,17 @@ const ProfQuizPage: React.FC = () => {
                       >
                         <Pencil size={16} />
                       </button>
+                      {/* ★ Phase 67 — programmer une évaluation surveillée avec ce quiz */}
+                      {evaluationsSurveilleesVisibles(currentUser?.role) && (
+                        <button
+                          onClick={() => navigate(`/prof/evaluations/nouvelle?quiz=${encodeURIComponent(`avance:${q.id}`)}`)}
+                          title="Évaluation surveillée"
+                          aria-label="Programmer une évaluation surveillée avec ce quiz"
+                          style={{ padding: '0.4rem', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', borderRadius: 6, cursor: 'pointer' }}
+                        >
+                          <Eye size={16} />
+                        </button>
+                      )}
                       {deleteConfirm?.type === 'avance' && deleteConfirm?.id === q.id ? (
                         <span style={{ display: 'flex', gap: '0.25rem' }}>
                           <button onClick={() => handleDeleteAvance(q.id)} style={{ padding: '0.3rem 0.5rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: '0.75rem' }}>Oui</button>

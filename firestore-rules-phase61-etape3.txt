@@ -1711,6 +1711,177 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.animateurId == request.auth.uid;
     }
 
+    // ══════════════════════════════════════════════════════════
+    // ★ Phase 67 — ÉVALUATIONS SURVEILLÉES EN DIRECT
+    //   evaluations_surveillees/{sid}
+    //     ├─ sujet/contenu          : sujet SANS corrigé (élèves ciblés, dès l'ouverture)
+    //     ├─ cle/correspondances    : clé des identifiants neutres (BACKEND seul)
+    //     └─ participants/{eleveId} : copie de l'élève (réponses, progression, incidents)
+    //          └─ evenements/{id}   : journal des sorties de fenêtre (création seule)
+    //   • Verrouillage imposé ICI (heure serveur) : après fin forcée, clôture
+    //     ou échéance (+ 2 min pour la file hors-ligne), aucune réponse n'est acceptée.
+    //   • Champ `correction` : écrit uniquement par le backend (firebase-admin).
+    //   • Les parents n'ont aucun accès (refus par défaut).
+    // ══════════════════════════════════════════════════════════
+    match /evaluations_surveillees/{sid} {
+      function evalSession() {
+        return get(/databases/$(database)/documents/evaluations_surveillees/$(sid)).data;
+      }
+      function estProfDeEval() {
+        return isSignedIn() && evalSession().profId == request.auth.uid;
+      }
+      function estCibleDeEval() {
+        return isSignedIn() && request.auth.uid in evalSession().eleveIds;
+      }
+
+      // Lecture : propriétaire, admin, élève ciblé (compatible requête array-contains)
+      allow read: if isSignedIn() && (
+                     resource.data.profId == request.auth.uid ||
+                     request.auth.uid in resource.data.eleveIds ||
+                     isAdmin()
+                   );
+      // Création : professeur (ou admin) propriétaire, créneau cohérent, 500 élèves max
+      allow create: if isSignedIn() && (isProfPremiumActif() || isAdmin()) &&
+                       request.resource.data.profId == request.auth.uid &&
+                       request.resource.data.etat == 'programmee' &&
+                       request.resource.data.debutLe is timestamp &&
+                       request.resource.data.finLe is timestamp &&
+                       request.resource.data.finLe > request.resource.data.debutLe &&
+                       request.resource.data.eleveIds is list &&
+                       request.resource.data.eleveIds.size() > 0 &&
+                       request.resource.data.eleveIds.size() <= 500 &&
+                       (request.resource.data.dureeMinutes == null ||
+                        (request.resource.data.dureeMinutes is int &&
+                         request.resource.data.dureeMinutes > 0 &&
+                         request.resource.data.dureeMinutes <= 600)) &&
+                       !('correction' in request.resource.data);
+      // Modification par le prof : tout AVANT l'ouverture ; ensuite seulement la clôture.
+      // Jamais le propriétaire, jamais le suivi de correction.
+      allow update: if isAdmin() || (
+                       isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == resource.data.profId &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['correction']) &&
+                       request.resource.data.etat in ['programmee', 'cloturee', 'annulee'] && (
+                         request.time < resource.data.debutLe ||
+                         (request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['etat', 'clotureLe', 'motifCloture', 'modifieLe']) &&
+                          request.resource.data.etat == 'cloturee')
+                       )
+                     );
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && resource.data.profId == request.auth.uid &&
+                        request.time < resource.data.debutLe);
+
+      // ── Sujet sans corrigé : visible par l'élève ciblé À PARTIR de l'ouverture ──
+      match /sujet/{docId} {
+        allow read: if estProfDeEval() || isAdmin() ||
+                       (estCibleDeEval() && evalSession().etat != 'annulee' &&
+                        request.time >= evalSession().debutLe);
+        allow create: if estProfDeEval() && evalSession().etat == 'programmee';
+        allow update, delete: if false;
+      }
+
+      // ── Clé de correspondance : AUCUNE lecture côté client ──
+      match /cle/{docId} {
+        allow read: if false;
+        allow create: if estProfDeEval() && evalSession().etat == 'programmee';
+        allow update, delete: if false;
+      }
+
+      // ── Participants ──
+      match /participants/{eleveId} {
+        // Échéance individuelle (+ prolongation + 2 min de marge hors-ligne),
+        // calculée à l'heure SERVEUR : le téléphone de l'élève n'a pas son mot à dire.
+        function dansLesTemps() {
+          let s = evalSession();
+          let prolong = resource.data.get('prolongationMinutes', 0);
+          return request.time <= s.finLe + duration.value(prolong + 2, 'm') &&
+                 (s.dureeMinutes == null ||
+                  request.time <= resource.data.demarreLe + duration.value(s.dureeMinutes + prolong + 2, 'm'));
+        }
+        // Au seuil d'avertissements, la copie doit être remise (sauf mode illimité)
+        function seuilRespecte() {
+          let seuil = evalSession().options.seuilSorties;
+          return seuil == 0 ||
+                 request.resource.data.nbSorties < seuil ||
+                 request.resource.data.etat == 'termine';
+        }
+
+        allow read: if isSignedIn() && (eleveId == request.auth.uid || estProfDeEval() || isAdmin());
+
+        allow create: if estProfDeEval() &&
+                         eleveId in evalSession().eleveIds &&
+                         request.time < evalSession().finLe &&
+                         request.resource.data.eleveId == eleveId &&
+                         request.resource.data.etat == 'en_attente' &&
+                         request.resource.data.nbSorties == 0 &&
+                         request.resource.data.nbCollages == 0 &&
+                         request.resource.data.prolongationMinutes == 0 &&
+                         request.resource.data.keys().hasOnly(['eleveId', 'eleveNom', 'groupeId', 'groupeNom',
+                           'etat', 'nbSorties', 'nbCollages', 'prolongationMinutes', 'nbRepondues', 'questionCourante']);
+
+        allow update: if isAdmin() || (
+          // (1) ÉLÈVE — démarrage dans le créneau, heure de départ = heure serveur
+          (isSignedIn() && eleveId == request.auth.uid &&
+           resource.data.etat == 'en_attente' &&
+           request.resource.data.etat == 'en_cours' &&
+           evalSession().etat == 'programmee' &&
+           request.time >= evalSession().debutLe &&
+           request.time < evalSession().finLe &&
+           request.resource.data.demarreLe == request.time &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'etat', 'demarreLe', 'ordreQuestions', 'ordreChoix', 'derniereActivite',
+             'appareil', 'questionCourante', 'nbRepondues']))
+          ||
+          // (2) ÉLÈVE — pendant l'épreuve : réponses, progression, présence, incidents, remise
+          (isSignedIn() && eleveId == request.auth.uid &&
+           resource.data.etat == 'en_cours' &&
+           evalSession().etat == 'programmee' &&
+           dansLesTemps() &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'reponses', 'questionCourante', 'nbRepondues', 'nbSorties', 'derniereSortieLe',
+             'nbCollages', 'derniereActivite', 'etat', 'motifFin', 'termineLe']) &&
+           request.resource.data.nbSorties >= resource.data.nbSorties &&
+           request.resource.data.nbCollages >= resource.data.nbCollages &&
+           request.resource.data.etat in ['en_cours', 'termine'] &&
+           (request.resource.data.etat == 'en_cours' ||
+            request.resource.data.motifFin in ['soumission', 'echeance', 'seuil_sorties']) &&
+           seuilRespecte())
+          ||
+          // (3) PROFESSEUR — fin forcée ou prolongation ; jamais les réponses ni la correction
+          (estProfDeEval() &&
+           request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['etat', 'motifFin', 'termineLe', 'interrompuPar', 'prolongationMinutes']) &&
+           request.resource.data.prolongationMinutes is int &&
+           request.resource.data.prolongationMinutes >= 0 &&
+           request.resource.data.prolongationMinutes <= 120 &&
+           (request.resource.data.etat == resource.data.etat ||
+            (request.resource.data.etat == 'interrompu' &&
+             resource.data.etat in ['en_attente', 'en_cours'] &&
+             request.resource.data.motifFin in ['fin_forcee', 'cloture_globale'] &&
+             request.resource.data.interrompuPar == request.auth.uid)))
+        );
+
+        // Suppression : admin, ou prof avant l'ouverture (modification des cibles)
+        allow delete: if isAdmin() || (estProfDeEval() && request.time < evalSession().debutLe);
+
+        // ── Journal des incidents : création seule, par l'élève concerné ──
+        match /evenements/{evtId} {
+          allow read: if isSignedIn() && (eleveId == request.auth.uid || estProfDeEval() || isAdmin());
+          allow create: if isSignedIn() && eleveId == request.auth.uid &&
+                           estCibleDeEval() &&
+                           request.resource.data.survenuLe == request.time &&
+                           request.resource.data.type in ['onglet_cache', 'perte_focus',
+                             'sortie_plein_ecran', 'collage', 'reconnexion'] &&
+                           request.resource.data.compteDansSeuil is bool &&
+                           request.resource.data.keys().hasOnly(['type', 'survenuLe', 'heureClient',
+                             'dureeAbsenceSec', 'compteDansSeuil']);
+          allow update, delete: if false;
+        }
+      }
+    }
+
     // ──────────────────────────────────────────────────────────
     // DENY ALL par défaut
     // ──────────────────────────────────────────────────────────

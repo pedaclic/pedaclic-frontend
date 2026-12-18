@@ -39,6 +39,8 @@ import { useToast } from '../../contexts/ToastContext';
 import type { GroupeProf, StatsGroupe } from '../../types/prof';
 import { estFormuleALaCarte } from '../../types/premiumPlans';
 import '../../styles/prof.css';
+// ★ Phase 67 — évaluations surveillées
+import { evaluationsSurveilleesVisibles } from '../../config/phase67';
 
 /**
  * ──────────────────────────────────────────────────────────────────────
@@ -467,6 +469,15 @@ const ProfDashboard: React.FC = () => {
           >
             📝 Mes quiz
           </button>
+          {/* ★ Phase 67 — visible selon src/config/phase67.ts */}
+          {evaluationsSurveilleesVisibles(currentUser?.role) && (
+            <button
+              className="prof-nav-btn"
+              onClick={() => navigate('/prof/evaluations')}
+            >
+              👁 Évaluations surveillées
+            </button>
+          )}
           <button
             className="prof-nav-btn"
             onClick={() => navigate('/prof/live')}

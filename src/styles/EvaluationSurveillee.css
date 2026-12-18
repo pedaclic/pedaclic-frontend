@@ -1,0 +1,336 @@
+/**
+ * ============================================================
+ * PedaClic — Phase 67 : ÉVALUATIONS SURVEILLÉES (côté professeur)
+ * ============================================================
+ * Pages : ProfEvaluationsPage, ProfEvaluationNouvellePage
+ * Composant : SelecteurParticipants
+ * Couleurs et espacements : variables de src/globals.css
+ * Préfixe de toutes les classes : .eval-  (aucun conflit avec l'existant)
+ * Fichier : src/styles/EvaluationSurveillee.css
+ * ============================================================
+ */
+
+/* ==================== MISE EN PAGE ==================== */
+
+/* Conteneur principal (pages prof) */
+.eval-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--spacing-lg, 1.5rem) var(--spacing-md, 1rem) 3rem;
+  color: var(--color-text, #1f2937);
+}
+
+/* Ligne de liens au-dessus du titre */
+.eval-entete-ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md, 1rem);
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-sm, 0.5rem);
+}
+
+.eval-retour {
+  font-size: 0.9rem;
+  color: var(--color-primary, #2563eb);
+  text-decoration: none;
+}
+.eval-retour:hover { text-decoration: underline; }
+
+.eval-titre-page {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0 0 var(--spacing-md, 1rem);
+}
+
+/* Grille 2 colonnes (participants | créneau + surveillance), 1 colonne sur téléphone */
+.eval-grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md, 1rem);
+  margin-top: var(--spacing-md, 1rem);
+}
+.eval-colonne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md, 1rem);
+}
+@media (max-width: 800px) {
+  .eval-grille { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ==================== CARTES ==================== */
+
+.eval-carte {
+  background: var(--color-bg, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-xl, 12px);
+  padding: 1.1rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Titre de section numéroté (① ② ③) */
+.eval-section {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-primary, #2563eb);
+}
+
+/* Sous-titre en petites capitales (« Classes entières »…) */
+.eval-sous-titre {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-light, #6b7280);
+  margin-top: 0.25rem;
+}
+
+/* Carte du quiz : titre + informations */
+.eval-quiz-ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.eval-quiz-titre { font-size: 1.05rem; }
+
+/* ==================== CHAMPS DE FORMULAIRE ==================== */
+
+.eval-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.eval-champ input,
+.eval-recherche input {
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-lg, 8px);
+  padding: 0.6rem 0.75rem;
+  min-height: 44px;            /* cible tactile confortable */
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+}
+.eval-champ input:focus,
+.eval-recherche input:focus,
+.eval-nombre:focus {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 1px;
+}
+
+.eval-deux-champs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 480px) {
+  .eval-deux-champs { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Case à cocher / bouton radio + libellé, sur une ligne qui peut passer à la ligne */
+.eval-case {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  min-height: 32px;
+}
+.eval-case input[type='checkbox'],
+.eval-case input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary, #2563eb);
+  flex: none;
+}
+
+/* Petit champ numérique (durée, seuil) */
+.eval-nombre {
+  font: inherit;
+  width: 64px;
+  text-align: center;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-lg, 8px);
+  padding: 0.4rem;
+}
+.eval-nombre:disabled { background: var(--color-bg-tertiary, #f3f4f6); color: #9ca3af; }
+
+/* Groupe de boutons radio sans cadre */
+.eval-groupe { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.eval-groupe legend { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+
+.eval-separateur { border: 0; border-top: 1px solid var(--color-border-light, #f3f4f6); margin: 0.25rem 0; width: 100%; }
+
+/* ==================== SÉLECTEUR DE PARTICIPANTS ==================== */
+
+.eval-participants { display: flex; flex-direction: column; gap: 0.6rem; }
+
+/* Zone de recherche + liste de résultats */
+.eval-recherche { position: relative; }
+.eval-resultats {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-bg, #fff);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  max-width: 560px;
+}
+.eval-resultats button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md, 6px);
+  padding: 0.55rem 0.6rem;
+  min-height: 40px;
+  cursor: pointer;
+}
+.eval-resultats button:hover,
+.eval-resultats button:focus-visible { background: #eff6ff; }
+
+/* Pastilles des élèves ajoutés un par un */
+.eval-pastilles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.eval-pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #eff6ff;
+  color: #1e40af;
+  border-radius: 999px;
+  padding: 0.3rem 0.3rem 0.3rem 0.75rem;
+  font-size: 0.88rem;
+}
+.eval-pastille button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  cursor: pointer;
+}
+
+/* Total des élèves ciblés */
+.eval-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--color-border-light, #f3f4f6);
+  padding-top: 0.6rem;
+}
+.eval-liste-cibles {
+  margin: 0;
+  padding-left: 1.2rem;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 0.9rem;
+}
+
+/* ==================== ALERTES ET TEXTES ==================== */
+
+.eval-alerte {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  border-radius: var(--radius-lg, 8px);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.9rem;
+  margin: 0;
+}
+.eval-alerte > span { flex: 1 1 240px; }
+.eval-alerte--attention { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; }
+.eval-alerte--info { background: var(--color-bg-tertiary, #f3f4f6); color: #374151; }
+.eval-alerte--douce { background: #eff6ff; color: #1e40af; font-size: 0.85rem; }
+
+.eval-aide { font-size: 0.85rem; color: var(--color-text-light, #6b7280); margin: 0; }
+.eval-discret { font-weight: 400; color: var(--color-text-light, #6b7280); font-size: 0.88rem; }
+.eval-erreur { color: #b91c1c; font-weight: 600; }
+
+/* Texte réservé aux lecteurs d'écran */
+.eval-masque {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ==================== BOUTONS ==================== */
+
+.eval-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: var(--spacing-md, 1rem);
+}
+
+.eval-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.92rem;
+  border-radius: var(--radius-lg, 8px);
+  padding: 0.6rem 1.1rem;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+.eval-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.eval-btn--principal { background: var(--color-primary, #2563eb); color: #fff; }
+.eval-btn--principal:hover:not(:disabled) { background: var(--color-primary-dark, #1e40af); }
+.eval-btn--secondaire { background: #fff; color: #374151; border-color: #d1d5db; }
+.eval-btn--attention { background: #fff; color: #92400e; border-color: #d97706; min-height: 38px; }
+.eval-btn--danger { background: #dc2626; color: #fff; }
+
+/* Bouton d'apparence « lien » */
+.eval-lien {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--color-primary, #2563eb);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ==================== LISTE DES ÉVALUATIONS ==================== */
+
+.eval-groupe-liste { margin-top: var(--spacing-lg, 1.5rem); display: flex; flex-direction: column; gap: 0.6rem; }
+.eval-cartes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.eval-carte-session { gap: 0.35rem; }
+.eval-carte-haut { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.eval-carte-titre { font-size: 1.02rem; }
+.eval-carte-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.4rem; }
+
+/* Badges de phase */
+.eval-badge {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.eval-badge--en_cours { background: #fee2e2; color: #991b1b; }
+.eval-badge--a_venir  { background: #dbeafe; color: #1e40af; }
+.eval-badge--terminee { background: #d1fae5; color: #065f46; }
+.eval-badge--annulee  { background: #f3f4f6; color: #4b5563; }

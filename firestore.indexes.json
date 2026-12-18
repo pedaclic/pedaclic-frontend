@@ -693,6 +693,38 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "evaluations_surveillees",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "eleveIds",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "etat",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "finLe",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "evaluations_surveillees",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "profId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "debutLe",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

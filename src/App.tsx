@@ -96,6 +96,9 @@ import JeuPlateauPage from './pages/JeuPlateauPage';
 
 /* ==================== QUIZ PROF (Premium) ==================== */
 import ProfQuizPage             from './pages/ProfQuizPage';
+// ★ Phase 67 — évaluations surveillées (côté professeur)
+import ProfEvaluationsPage        from './pages/ProfEvaluationsPage';
+import ProfEvaluationNouvellePage from './pages/ProfEvaluationNouvellePage';
 import ProfQuizClassicCreatePage from './pages/ProfQuizClassicCreatePage';
 import ProfQuizClassicEditPage   from './pages/ProfQuizClassicEditPage';
 import ProfQuizAvanceCreatePage  from './pages/ProfQuizAvanceCreatePage';
@@ -333,6 +336,15 @@ const App: React.FC = () => {
         } />
         <Route path="/prof/quiz/avance/:quizId/modifier" element={
           <ProfRoute><Layout><ProfQuizAvanceEditPage /></Layout></ProfRoute>
+        } />
+
+        {/* ========== ÉVALUATIONS SURVEILLÉES (Phase 67) ========== */}
+        {/* Visibilité réglée par src/config/phase67.ts (admin seul tant que false) */}
+        <Route path="/prof/evaluations" element={
+          <ProfRoute><Layout><ProfEvaluationsPage /></Layout></ProfRoute>
+        } />
+        <Route path="/prof/evaluations/nouvelle" element={
+          <ProfRoute><Layout><ProfEvaluationNouvellePage /></Layout></ProfRoute>
         } />
 
         {/* ========== CELLULES PÉDAGOGIQUES (Phase 49) ========== */}
