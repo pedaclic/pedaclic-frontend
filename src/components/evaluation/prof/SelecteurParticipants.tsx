@@ -79,38 +79,38 @@ export const SelecteurParticipants: React.FC<SelecteurParticipantsProps> = ({
 
   if (classes.length === 0) {
     return (
-      <p className="eval-aide">
+      <p className="evs-aide">
         Vous n'avez pas encore de classe active. Créez une classe et inscrivez-y vos élèves pour pouvoir les évaluer.
       </p>
     );
   }
 
   return (
-    <div className="eval-participants">
+    <div className="evs-participants">
       {/* ── ① Classes entières ── */}
-      <div className="eval-sous-titre">Classes entières</div>
+      <div className="evs-sous-titre">Classes entières</div>
       {/* Cadre défilant : la liste peut être longue (ex. admin = toutes les classes) */}
-      <div className="eval-liste-classes" role="group" aria-label="Classes entières">
+      <div className="evs-liste-classes" role="group" aria-label="Classes entières">
       {classes.map((c) => (
-        <label key={c.id} className="eval-case">
+        <label key={c.id} className="evs-case">
           <input
             type="checkbox"
             checked={groupeIds.includes(c.id)}
             onChange={() => basculerClasse(c.id)}
           />
           <span>
-            {c.nom} <span className="eval-discret">({c.eleves.length} élève{c.eleves.length > 1 ? 's' : ''})</span>
+            {c.nom} <span className="evs-discret">({c.eleves.length} élève{c.eleves.length > 1 ? 's' : ''})</span>
           </span>
         </label>
       ))}
       </div>
 
       {/* ── ② Élèves précis ── */}
-      <div className="eval-sous-titre">Élèves précis</div>
-      <div className="eval-recherche">
-        <label htmlFor="eval-recherche-eleve" className="eval-masque">Rechercher un élève</label>
+      <div className="evs-sous-titre">Élèves précis</div>
+      <div className="evs-recherche">
+        <label htmlFor="evs-recherche-eleve" className="evs-masque">Rechercher un élève</label>
         <input
-          id="eval-recherche-eleve"
+          id="evs-recherche-eleve"
           type="search"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
@@ -119,26 +119,26 @@ export const SelecteurParticipants: React.FC<SelecteurParticipantsProps> = ({
         />
         {/* Liste de résultats (2 caractères minimum) */}
         {resultats.length > 0 && (
-          <ul className="eval-resultats" role="listbox" aria-label="Élèves trouvés">
+          <ul className="evs-resultats" role="listbox" aria-label="Élèves trouvés">
             {resultats.map((e) => (
               <li key={e.eleveId}>
                 <button type="button" onClick={() => ajouterEleve(e.eleveId)}>
-                  {e.eleveNom} <span className="eval-discret">· {e.groupeNom}</span>
+                  {e.eleveNom} <span className="evs-discret">· {e.groupeNom}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
         {recherche.trim().length >= 2 && resultats.length === 0 && (
-          <p className="eval-aide">Aucun élève trouvé (ou déjà ciblé).</p>
+          <p className="evs-aide">Aucun élève trouvé (ou déjà ciblé).</p>
         )}
       </div>
 
       {/* Pastilles des élèves ajoutés un par un */}
       {individuels.length > 0 && (
-        <div className="eval-pastilles">
+        <div className="evs-pastilles">
           {individuels.map((e) => (
-            <span key={e.eleveId} className="eval-pastille">
+            <span key={e.eleveId} className="evs-pastille">
               {e.eleveNom} · {e.groupeNom}
               <button type="button" aria-label={`Retirer ${e.eleveNom}`} onClick={() => retirerEleve(e.eleveId)}>
                 <X size={14} aria-hidden="true" />
@@ -149,21 +149,21 @@ export const SelecteurParticipants: React.FC<SelecteurParticipantsProps> = ({
       )}
 
       {/* ── Total ── */}
-      <div className="eval-total">
+      <div className="evs-total">
         <span>
           <strong>{cibles.length} élève{cibles.length > 1 ? 's' : ''}</strong> ciblé{cibles.length > 1 ? 's' : ''}
         </span>
         {cibles.length > 0 && (
-          <button type="button" className="eval-lien" onClick={() => setListeOuverte((o) => !o)}>
+          <button type="button" className="evs-lien" onClick={() => setListeOuverte((o) => !o)}>
             {listeOuverte ? 'Masquer la liste' : 'Voir la liste'}
           </button>
         )}
       </div>
       {listeOuverte && (
-        <ul className="eval-liste-cibles">
+        <ul className="evs-liste-cibles">
           {cibles.map((e) => (
             <li key={e.eleveId}>
-              {e.eleveNom} <span className="eval-discret">· {e.groupeNom}</span>
+              {e.eleveNom} <span className="evs-discret">· {e.groupeNom}</span>
             </li>
           ))}
         </ul>

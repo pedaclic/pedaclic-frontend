@@ -93,7 +93,7 @@ La collection `evaluations_surveillees` n'existe pas encore : c'est normal, elle
 | `src/components/evaluation/prof/SelecteurParticipants.tsx` | Classes entières + recherche d'élèves (sans accents), pastilles, total sans doublon |
 | `src/pages/ProfEvaluationNouvellePage.tsx` | Écran de configuration (maquette validée) |
 | `src/pages/ProfEvaluationsPage.tsx` | Liste : en cours / à venir / terminées / annulées ; annulation avant l'ouverture |
-| `src/styles/EvaluationSurveillee.css` | Styles commentés (préfixe `.eval-`), variables de `globals.css`, adaptés au téléphone |
+| `src/styles/EvaluationSurveillee.css` | Styles commentés (préfixe `.evs-` ; `.eval-` est déjà pris par feuillesNotes.css), variables de `globals.css`, adaptés au téléphone |
 
 ### Modifiés
 | Fichier | Modification |

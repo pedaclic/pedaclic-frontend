@@ -5,7 +5,7 @@
  * Pages : ProfEvaluationsPage, ProfEvaluationNouvellePage
  * Composant : SelecteurParticipants
  * Couleurs et espacements : variables de src/globals.css
- * Préfixe de toutes les classes : .eval-  (aucun conflit avec l'existant)
+ * Préfixe de toutes les classes : .evs-  (vérifié : inutilisé ailleurs ; « .eval- » est pris par feuillesNotes.css)
  * Fichier : src/styles/EvaluationSurveillee.css
  * ============================================================
  */
@@ -13,7 +13,7 @@
 /* ==================== MISE EN PAGE ==================== */
 
 /* Conteneur principal (pages prof) */
-.eval-page {
+.evs-page {
   max-width: 1100px;
   margin: 0 auto;
   padding: var(--spacing-lg, 1.5rem) var(--spacing-md, 1rem) 3rem;
@@ -21,7 +21,7 @@
 }
 
 /* Ligne de liens au-dessus du titre */
-.eval-entete-ligne {
+.evs-entete-ligne {
   display: flex;
   justify-content: space-between;
   gap: var(--spacing-md, 1rem);
@@ -29,38 +29,38 @@
   margin-bottom: var(--spacing-sm, 0.5rem);
 }
 
-.eval-retour {
+.evs-retour {
   font-size: 0.9rem;
   color: var(--color-primary, #2563eb);
   text-decoration: none;
 }
-.eval-retour:hover { text-decoration: underline; }
+.evs-retour:hover { text-decoration: underline; }
 
-.eval-titre-page {
+.evs-titre-page {
   font-size: 1.6rem;
   font-weight: 700;
   margin: 0 0 var(--spacing-md, 1rem);
 }
 
 /* Grille 2 colonnes (participants | créneau + surveillance), 1 colonne sur téléphone */
-.eval-grille {
+.evs-grille {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-md, 1rem);
   margin-top: var(--spacing-md, 1rem);
 }
-.eval-colonne {
+.evs-colonne {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md, 1rem);
 }
 @media (max-width: 800px) {
-  .eval-grille { grid-template-columns: minmax(0, 1fr); }
+  .evs-grille { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ==================== CARTES ==================== */
 
-.eval-carte {
+.evs-carte {
   background: var(--color-bg, #fff);
   border: 1px solid var(--color-border, #e5e7eb);
   border-radius: var(--radius-xl, 12px);
@@ -71,14 +71,14 @@
 }
 
 /* Titre de section numéroté (① ② ③) */
-.eval-section {
+.evs-section {
   margin: 0;
   font-size: 1rem;
   color: var(--color-primary, #2563eb);
 }
 
 /* Sous-titre en petites capitales (« Classes entières »…) */
-.eval-sous-titre {
+.evs-sous-titre {
   font-size: 0.78rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -88,26 +88,26 @@
 }
 
 /* Carte du quiz : titre + informations */
-.eval-quiz-ligne {
+.evs-quiz-ligne {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.eval-quiz-titre { font-size: 1.05rem; }
+.evs-quiz-titre { font-size: 1.05rem; }
 
 /* ==================== CHAMPS DE FORMULAIRE ==================== */
 
-.eval-champ {
+.evs-champ {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   font-size: 0.9rem;
   font-weight: 600;
 }
-.eval-champ input,
-.eval-recherche input {
+.evs-champ input,
+.evs-recherche input {
   font: inherit;
   font-weight: 400;
   border: 1px solid #d1d5db;
@@ -118,24 +118,24 @@
   width: 100%;
   max-width: 560px;
 }
-.eval-champ input:focus,
-.eval-recherche input:focus,
-.eval-nombre:focus {
+.evs-champ input:focus,
+.evs-recherche input:focus,
+.evs-nombre:focus {
   outline: 2px solid var(--color-primary, #2563eb);
   outline-offset: 1px;
 }
 
-.eval-deux-champs {
+.evs-deux-champs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 @media (max-width: 480px) {
-  .eval-deux-champs { grid-template-columns: minmax(0, 1fr); }
+  .evs-deux-champs { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Case à cocher / bouton radio + libellé, sur une ligne qui peut passer à la ligne */
-.eval-case {
+.evs-case {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -143,8 +143,8 @@
   font-size: 0.95rem;
   min-height: 32px;
 }
-.eval-case input[type='checkbox'],
-.eval-case input[type='radio'] {
+.evs-case input[type='checkbox'],
+.evs-case input[type='radio'] {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -153,7 +153,7 @@
 }
 
 /* Petit champ numérique (durée, seuil) */
-.eval-nombre {
+.evs-nombre {
   font: inherit;
   width: 64px;
   text-align: center;
@@ -161,21 +161,21 @@
   border-radius: var(--radius-lg, 8px);
   padding: 0.4rem;
 }
-.eval-nombre:disabled { background: var(--color-bg-tertiary, #f3f4f6); color: #9ca3af; }
+.evs-nombre:disabled { background: var(--color-bg-tertiary, #f3f4f6); color: #9ca3af; }
 
 /* Groupe de boutons radio sans cadre */
-.eval-groupe { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.eval-groupe legend { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+.evs-groupe { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.evs-groupe legend { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
 
-.eval-separateur { border: 0; border-top: 1px solid var(--color-border-light, #f3f4f6); margin: 0.25rem 0; width: 100%; }
+.evs-separateur { border: 0; border-top: 1px solid var(--color-border-light, #f3f4f6); margin: 0.25rem 0; width: 100%; }
 
 /* ==================== SÉLECTEUR DE PARTICIPANTS ==================== */
 
-.eval-participants { display: flex; flex-direction: column; gap: 0.6rem; }
+.evs-participants { display: flex; flex-direction: column; gap: 0.6rem; }
 
 /* Zone de recherche + liste de résultats */
-.eval-recherche { position: relative; }
-.eval-resultats {
+.evs-recherche { position: relative; }
+.evs-resultats {
   list-style: none;
   margin: 0.25rem 0 0;
   padding: 0.25rem;
@@ -185,7 +185,7 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
   max-width: 560px;
 }
-.eval-resultats button {
+.evs-resultats button {
   width: 100%;
   text-align: left;
   font: inherit;
@@ -196,12 +196,12 @@
   min-height: 40px;
   cursor: pointer;
 }
-.eval-resultats button:hover,
-.eval-resultats button:focus-visible { background: #eff6ff; }
+.evs-resultats button:hover,
+.evs-resultats button:focus-visible { background: #eff6ff; }
 
 /* Pastilles des élèves ajoutés un par un */
-.eval-pastilles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.eval-pastille {
+.evs-pastilles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.evs-pastille {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -211,7 +211,7 @@
   padding: 0.3rem 0.3rem 0.3rem 0.75rem;
   font-size: 0.88rem;
 }
-.eval-pastille button {
+.evs-pastille button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -225,14 +225,14 @@
 }
 
 /* Total des élèves ciblés */
-.eval-total {
+.evs-total {
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-top: 1px solid var(--color-border-light, #f3f4f6);
   padding-top: 0.6rem;
 }
-.eval-liste-cibles {
+.evs-liste-cibles {
   margin: 0;
   padding-left: 1.2rem;
   max-height: 220px;
@@ -242,7 +242,7 @@
 
 /* ==================== ALERTES ET TEXTES ==================== */
 
-.eval-alerte {
+.evs-alerte {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -252,17 +252,17 @@
   font-size: 0.9rem;
   margin: 0;
 }
-.eval-alerte > span { flex: 1 1 240px; }
-.eval-alerte--attention { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; }
-.eval-alerte--info { background: var(--color-bg-tertiary, #f3f4f6); color: #374151; }
-.eval-alerte--douce { background: #eff6ff; color: #1e40af; font-size: 0.85rem; }
+.evs-alerte > span { flex: 1 1 240px; }
+.evs-alerte--attention { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; }
+.evs-alerte--info { background: var(--color-bg-tertiary, #f3f4f6); color: #374151; }
+.evs-alerte--douce { background: #eff6ff; color: #1e40af; font-size: 0.85rem; }
 
-.eval-aide { font-size: 0.85rem; color: var(--color-text-light, #6b7280); margin: 0; }
-.eval-discret { font-weight: 400; color: var(--color-text-light, #6b7280); font-size: 0.88rem; }
-.eval-erreur { color: #b91c1c; font-weight: 600; }
+.evs-aide { font-size: 0.85rem; color: var(--color-text-light, #6b7280); margin: 0; }
+.evs-discret { font-weight: 400; color: var(--color-text-light, #6b7280); font-size: 0.88rem; }
+.evs-erreur { color: #b91c1c; font-weight: 600; }
 
 /* Texte réservé aux lecteurs d'écran */
-.eval-masque {
+.evs-masque {
   position: absolute;
   width: 1px; height: 1px;
   overflow: hidden;
@@ -274,7 +274,7 @@
 
 /* Barre d'actions collée en bas de l'écran pendant le défilement :
    le bouton « Programmer » reste accessible même avec une longue liste de classes */
-.eval-actions {
+.evs-actions {
   position: sticky;
   bottom: 0;
   z-index: 5;
@@ -291,10 +291,10 @@
   box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06);
 }
 /* Rappel du nombre d'élèves, poussé à gauche */
-.eval-actions-resume { margin-right: auto; font-size: 0.95rem; }
+.evs-actions-resume { margin-right: auto; font-size: 0.95rem; }
 
 /* Liste des classes : cadre défilant au-delà d'environ 8 classes */
-.eval-liste-classes {
+.evs-liste-classes {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -305,7 +305,7 @@
   padding-bottom: 0.4rem;
 }
 
-.eval-btn {
+.evs-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -320,15 +320,15 @@
   text-decoration: none;
   border: 1px solid transparent;
 }
-.eval-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.eval-btn--principal { background: var(--color-primary, #2563eb); color: #fff; }
-.eval-btn--principal:hover:not(:disabled) { background: var(--color-primary-dark, #1e40af); }
-.eval-btn--secondaire { background: #fff; color: #374151; border-color: #d1d5db; }
-.eval-btn--attention { background: #fff; color: #92400e; border-color: #d97706; min-height: 38px; }
-.eval-btn--danger { background: #dc2626; color: #fff; }
+.evs-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.evs-btn--principal { background: var(--color-primary, #2563eb); color: #fff; }
+.evs-btn--principal:hover:not(:disabled) { background: var(--color-primary-dark, #1e40af); }
+.evs-btn--secondaire { background: #fff; color: #374151; border-color: #d1d5db; }
+.evs-btn--attention { background: #fff; color: #92400e; border-color: #d97706; min-height: 38px; }
+.evs-btn--danger { background: #dc2626; color: #fff; }
 
 /* Bouton d'apparence « lien » */
-.eval-lien {
+.evs-lien {
   background: none;
   border: 0;
   padding: 0;
@@ -341,21 +341,21 @@
 
 /* ==================== LISTE DES ÉVALUATIONS ==================== */
 
-.eval-groupe-liste { margin-top: var(--spacing-lg, 1.5rem); display: flex; flex-direction: column; gap: 0.6rem; }
-.eval-cartes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-.eval-carte-session { gap: 0.35rem; }
-.eval-carte-haut { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-.eval-carte-titre { font-size: 1.02rem; }
-.eval-carte-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.evs-groupe-liste { margin-top: var(--spacing-lg, 1.5rem); display: flex; flex-direction: column; gap: 0.6rem; }
+.evs-cartes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.evs-carte-session { gap: 0.35rem; }
+.evs-carte-haut { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.evs-carte-titre { font-size: 1.02rem; }
+.evs-carte-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.4rem; }
 
 /* Badges de phase */
-.eval-badge {
+.evs-badge {
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
   font-size: 0.78rem;
   font-weight: 700;
 }
-.eval-badge--en_cours { background: #fee2e2; color: #991b1b; }
-.eval-badge--a_venir  { background: #dbeafe; color: #1e40af; }
-.eval-badge--terminee { background: #d1fae5; color: #065f46; }
-.eval-badge--annulee  { background: #f3f4f6; color: #4b5563; }
+.evs-badge--en_cours { background: #fee2e2; color: #991b1b; }
+.evs-badge--a_venir  { background: #dbeafe; color: #1e40af; }
+.evs-badge--terminee { background: #d1fae5; color: #065f46; }
+.evs-badge--annulee  { background: #f3f4f6; color: #4b5563; }

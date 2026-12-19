@@ -169,33 +169,33 @@ const ProfEvaluationNouvellePage: React.FC = () => {
 
   // Render states
   if (!evaluationsSurveilleesVisibles(currentUser?.role)) {
-    return <div className="eval-page"><p>Cette fonction n'est pas encore disponible.</p></div>;
+    return <div className="evs-page"><p>Cette fonction n'est pas encore disponible.</p></div>;
   }
-  if (loading) return <div className="eval-page"><p>Chargement…</p></div>;
+  if (loading) return <div className="evs-page"><p>Chargement…</p></div>;
   if (error || !quiz || !apercu) {
     return (
-      <div className="eval-page">
-        <p className="eval-erreur">Erreur : {error}</p>
+      <div className="evs-page">
+        <p className="evs-erreur">Erreur : {error}</p>
         <Link to="/prof/quiz">← Retour à mes quiz</Link>
       </div>
     );
   }
 
   return (
-    <div className="eval-page">
+    <div className="evs-page">
       {/* ===== En-tête ===== */}
-      <div className="eval-entete-ligne">
-        <Link to="/prof/quiz" className="eval-retour">← Retour à mes quiz</Link>
-        <Link to="/prof/evaluations" className="eval-retour">Mes évaluations surveillées</Link>
+      <div className="evs-entete-ligne">
+        <Link to="/prof/quiz" className="evs-retour">← Retour à mes quiz</Link>
+        <Link to="/prof/evaluations" className="evs-retour">Mes évaluations surveillées</Link>
       </div>
-      <h1 className="eval-titre-page">Nouvelle évaluation surveillée</h1>
+      <h1 className="evs-titre-page">Nouvelle évaluation surveillée</h1>
 
       <form onSubmit={programmer} noValidate>
         {/* ===== Carte du quiz + alertes ===== */}
-        <section className="eval-carte">
-          <div className="eval-quiz-ligne">
-            <strong className="eval-quiz-titre">{quiz.titre}</strong>
-            <span className="eval-discret">
+        <section className="evs-carte">
+          <div className="evs-quiz-ligne">
+            <strong className="evs-quiz-titre">{quiz.titre}</strong>
+            <span className="evs-discret">
               Quiz avancé · {apercu.questions.length} question{apercu.questions.length > 1 ? 's' : ''} · {apercu.pointsMax} points
               {quiz.disciplineNom ? ` · ${quiz.disciplineNom}` : ''}
             </span>
@@ -203,13 +203,13 @@ const ProfEvaluationNouvellePage: React.FC = () => {
 
           {/* Alerte : quiz publié → corrigé lisible par les élèves */}
           {quiz.status !== 'draft' && (
-            <div className="eval-alerte eval-alerte--attention" role="alert">
+            <div className="evs-alerte evs-alerte--attention" role="alert">
               <AlertTriangle size={18} aria-hidden="true" />
               <span>
                 Ce quiz est publié : ses réponses restent lisibles par les élèves qui y ont accès.
                 Repassez-le en brouillon pour cette évaluation.
               </span>
-              <button type="button" className="eval-btn eval-btn--attention" onClick={repasserEnBrouillon} disabled={brouillonEnCours}>
+              <button type="button" className="evs-btn evs-btn--attention" onClick={repasserEnBrouillon} disabled={brouillonEnCours}>
                 {brouillonEnCours ? 'Modification…' : 'Repasser en brouillon'}
               </button>
             </div>
@@ -217,7 +217,7 @@ const ProfEvaluationNouvellePage: React.FC = () => {
 
           {/* Information : questions retirées (enregistrement vocal) */}
           {apercu.exclues.length > 0 && (
-            <div className="eval-alerte eval-alerte--info">
+            <div className="evs-alerte evs-alerte--info">
               <Info size={18} aria-hidden="true" />
               <span>
                 {apercu.exclues.length} question{apercu.exclues.length > 1 ? 's' : ''} « enregistrement vocal »
@@ -226,19 +226,19 @@ const ProfEvaluationNouvellePage: React.FC = () => {
             </div>
           )}
           {apercu.questions.length === 0 && (
-            <p className="eval-erreur">Ce quiz ne contient aucune question utilisable en évaluation surveillée.</p>
+            <p className="evs-erreur">Ce quiz ne contient aucune question utilisable en évaluation surveillée.</p>
           )}
 
-          <label className="eval-champ">
+          <label className="evs-champ">
             Titre affiché aux élèves
             <input value={titre} onChange={(e) => setTitre(e.target.value)} maxLength={120} required />
           </label>
         </section>
 
-        <div className="eval-grille">
+        <div className="evs-grille">
           {/* ===== ① Participants ===== */}
-          <section className="eval-carte">
-            <h2 className="eval-section">① Participants</h2>
+          <section className="evs-carte">
+            <h2 className="evs-section">① Participants</h2>
             <SelecteurParticipants
               classes={classes}
               groupeIds={groupeIds}
@@ -248,25 +248,25 @@ const ProfEvaluationNouvellePage: React.FC = () => {
             />
           </section>
 
-          <div className="eval-colonne">
+          <div className="evs-colonne">
             {/* ===== ② Créneau ===== */}
-            <section className="eval-carte">
-              <h2 className="eval-section">② Créneau</h2>
-              <div className="eval-deux-champs">
-                <label className="eval-champ">
+            <section className="evs-carte">
+              <h2 className="evs-section">② Créneau</h2>
+              <div className="evs-deux-champs">
+                <label className="evs-champ">
                   Ouverture
                   <input type="datetime-local" value={debut} onChange={(e) => setDebut(e.target.value)} required />
                 </label>
-                <label className="eval-champ">
+                <label className="evs-champ">
                   Fermeture
                   <input type="datetime-local" value={fin} onChange={(e) => setFin(e.target.value)} required />
                 </label>
               </div>
-              <div className="eval-case">
-                <input id="eval-duree-active" type="checkbox" checked={dureeActive} onChange={(e) => setDureeActive(e.target.checked)} />
-                <label htmlFor="eval-duree-active">Durée limitée par élève :</label>
+              <div className="evs-case">
+                <input id="evs-duree-active" type="checkbox" checked={dureeActive} onChange={(e) => setDureeActive(e.target.checked)} />
+                <label htmlFor="evs-duree-active">Durée limitée par élève :</label>
                 <input
-                  className="eval-nombre"
+                  className="evs-nombre"
                   type="number" min={1} max={600}
                   aria-label="Durée en minutes"
                   value={duree}
@@ -275,19 +275,19 @@ const ProfEvaluationNouvellePage: React.FC = () => {
                 />
                 <span>min après « Commencer »</span>
               </div>
-              <p className="eval-aide">L'épreuve s'arrête au plus tard à la fermeture du créneau, à l'heure du serveur.</p>
+              <p className="evs-aide">L'épreuve s'arrête au plus tard à la fermeture du créneau, à l'heure du serveur.</p>
             </section>
 
             {/* ===== ③ Surveillance ===== */}
-            <section className="eval-carte">
-              <h2 className="eval-section">③ Surveillance</h2>
-              <fieldset className="eval-groupe">
+            <section className="evs-carte">
+              <h2 className="evs-section">③ Surveillance</h2>
+              <fieldset className="evs-groupe">
                 <legend>Sorties de fenêtre</legend>
-                <div className="eval-case">
-                  <input id="eval-seuil-oui" type="radio" name="seuil" checked={seuilActif} onChange={() => setSeuilActif(true)} />
-                  <label htmlFor="eval-seuil-oui">Remise automatique au</label>
+                <div className="evs-case">
+                  <input id="evs-seuil-oui" type="radio" name="seuil" checked={seuilActif} onChange={() => setSeuilActif(true)} />
+                  <label htmlFor="evs-seuil-oui">Remise automatique au</label>
                   <input
-                    className="eval-nombre"
+                    className="evs-nombre"
                     type="number" min={1} max={20}
                     aria-label="Nombre d'avertissements"
                     value={seuil}
@@ -296,19 +296,19 @@ const ProfEvaluationNouvellePage: React.FC = () => {
                   />
                   <span>e avertissement</span>
                 </div>
-                <label className="eval-case">
+                <label className="evs-case">
                   <input type="radio" name="seuil" checked={!seuilActif} onChange={() => setSeuilActif(false)} />
                   <span>Avertissements illimités (journal seulement)</span>
                 </label>
               </fieldset>
-              <hr className="eval-separateur" />
-              <label className="eval-case"><input type="checkbox" checked={melangerQuestions} onChange={(e) => setMelangerQuestions(e.target.checked)} /><span>Mélanger l'ordre des questions</span></label>
-              <label className="eval-case"><input type="checkbox" checked={melangerOptions} onChange={(e) => setMelangerOptions(e.target.checked)} /><span>Mélanger l'ordre des choix</span></label>
-              <label className="eval-case"><input type="checkbox" checked={pleinEcran} onChange={(e) => setPleinEcran(e.target.checked)} /><span>Demander le plein écran <span className="eval-discret">(ignoré si le téléphone ne le permet pas)</span></span></label>
-              <label className="eval-case"><input type="checkbox" checked={collageAutorise} onChange={(e) => setCollageAutorise(e.target.checked)} /><span>Autoriser le collage dans les réponses longues</span></label>
-              <label className="eval-case"><input type="checkbox" checked={afficherCorrection} onChange={(e) => setAfficherCorrection(e.target.checked)} /><span>Montrer la correction aux élèves après la clôture</span></label>
-              <label className="eval-case"><input type="checkbox" checked={notifierEleves} onChange={(e) => setNotifierEleves(e.target.checked)} /><span>Prévenir les élèves par notification</span></label>
-              <p className="eval-alerte eval-alerte--douce">
+              <hr className="evs-separateur" />
+              <label className="evs-case"><input type="checkbox" checked={melangerQuestions} onChange={(e) => setMelangerQuestions(e.target.checked)} /><span>Mélanger l'ordre des questions</span></label>
+              <label className="evs-case"><input type="checkbox" checked={melangerOptions} onChange={(e) => setMelangerOptions(e.target.checked)} /><span>Mélanger l'ordre des choix</span></label>
+              <label className="evs-case"><input type="checkbox" checked={pleinEcran} onChange={(e) => setPleinEcran(e.target.checked)} /><span>Demander le plein écran <span className="evs-discret">(ignoré si le téléphone ne le permet pas)</span></span></label>
+              <label className="evs-case"><input type="checkbox" checked={collageAutorise} onChange={(e) => setCollageAutorise(e.target.checked)} /><span>Autoriser le collage dans les réponses longues</span></label>
+              <label className="evs-case"><input type="checkbox" checked={afficherCorrection} onChange={(e) => setAfficherCorrection(e.target.checked)} /><span>Montrer la correction aux élèves après la clôture</span></label>
+              <label className="evs-case"><input type="checkbox" checked={notifierEleves} onChange={(e) => setNotifierEleves(e.target.checked)} /><span>Prévenir les élèves par notification</span></label>
+              <p className="evs-alerte evs-alerte--douce">
                 Ces protections sont dissuasives : elles signalent les écarts à l'enseignant, elles ne peuvent pas tout empêcher.
               </p>
             </section>
@@ -317,14 +317,14 @@ const ProfEvaluationNouvellePage: React.FC = () => {
 
         {/* ===== Actions ===== */}
         {/* Barre d'actions toujours visible en bas de l'écran (position: sticky) */}
-        <div className="eval-actions">
-          <span className="eval-actions-resume" aria-live="polite">
+        <div className="evs-actions">
+          <span className="evs-actions-resume" aria-live="polite">
             <strong>{nbCibles} élève{nbCibles > 1 ? 's' : ''}</strong> ciblé{nbCibles > 1 ? 's' : ''}
           </span>
-          <Link to="/prof/quiz" className="eval-btn eval-btn--secondaire">Annuler</Link>
+          <Link to="/prof/quiz" className="evs-btn evs-btn--secondaire">Annuler</Link>
           <button
             type="submit"
-            className="eval-btn eval-btn--principal"
+            className="evs-btn evs-btn--principal"
             disabled={envoi || nbCibles === 0 || apercu.questions.length === 0}
           >
             {envoi ? 'Programmation…' : 'Programmer l\'évaluation'}

@@ -89,64 +89,64 @@ const ProfEvaluationsPage: React.FC = () => {
 
   // Render states
   if (!evaluationsSurveilleesVisibles(currentUser?.role)) {
-    return <div className="eval-page"><p>Cette fonction n'est pas encore disponible.</p></div>;
+    return <div className="evs-page"><p>Cette fonction n'est pas encore disponible.</p></div>;
   }
-  if (loading) return <div className="eval-page"><p>Chargement…</p></div>;
-  if (error) return <div className="eval-page"><p className="eval-erreur">Erreur : {error}</p></div>;
+  if (loading) return <div className="evs-page"><p>Chargement…</p></div>;
+  if (error) return <div className="evs-page"><p className="evs-erreur">Erreur : {error}</p></div>;
 
   return (
-    <div className="eval-page">
+    <div className="evs-page">
       {/* ===== En-tête ===== */}
-      <div className="eval-entete-ligne">
-        <Link to="/prof/quiz" className="eval-retour">← Mes quiz</Link>
+      <div className="evs-entete-ligne">
+        <Link to="/prof/quiz" className="evs-retour">← Mes quiz</Link>
       </div>
-      <h1 className="eval-titre-page">Évaluations surveillées</h1>
-      <p className="eval-aide">
+      <h1 className="evs-titre-page">Évaluations surveillées</h1>
+      <p className="evs-aide">
         Pour programmer une évaluation, ouvrez « Mes quiz » et cliquez sur le bouton « Évaluation surveillée » d'un quiz avancé.
       </p>
 
       {sessions.length === 0 && (
-        <section className="eval-carte"><p>Aucune évaluation pour le moment.</p></section>
+        <section className="evs-carte"><p>Aucune évaluation pour le moment.</p></section>
       )}
 
       {/* ===== Groupes par phase ===== */}
       {GROUPES.filter((g) => parPhase[g.phase].length > 0).map((g) => (
-        <section key={g.phase} className="eval-groupe-liste">
-          <h2 className="eval-section">{g.titre} <span className="eval-discret">({parPhase[g.phase].length})</span></h2>
-          <ul className="eval-cartes">
+        <section key={g.phase} className="evs-groupe-liste">
+          <h2 className="evs-section">{g.titre} <span className="evs-discret">({parPhase[g.phase].length})</span></h2>
+          <ul className="evs-cartes">
             {parPhase[g.phase].map((s) => {
               const phase = phaseSession(s, maintenant);
               return (
-                <li key={s.id} className="eval-carte eval-carte-session">
-                  <div className="eval-carte-haut">
-                    <span className={`eval-badge eval-badge--${phase}`}>{LIBELLE_PHASE[phase]}</span>
-                    <strong className="eval-carte-titre">{s.titre}</strong>
+                <li key={s.id} className="evs-carte evs-carte-session">
+                  <div className="evs-carte-haut">
+                    <span className={`evs-badge evs-badge--${phase}`}>{LIBELLE_PHASE[phase]}</span>
+                    <strong className="evs-carte-titre">{s.titre}</strong>
                   </div>
-                  <div className="eval-discret">
+                  <div className="evs-discret">
                     {formaterDate(s.debutLe.toMillis())} → {formaterDate(s.finLe.toMillis())}
                     {s.dureeMinutes ? ` · ${s.dureeMinutes} min par élève` : ''}
                   </div>
-                  <div className="eval-discret">
+                  <div className="evs-discret">
                     {s.eleveIds.length} élève{s.eleveIds.length > 1 ? 's' : ''} · {s.nbQuestions} questions · {s.pointsMax} points
                     {Object.values(s.groupeNoms || {}).length > 0 ? ` · ${Object.values(s.groupeNoms).join(', ')}` : ''}
                   </div>
 
                   {/* Actions : annulation possible avant l'ouverture */}
                   {phase === 'a_venir' && (
-                    <div className="eval-carte-actions">
+                    <div className="evs-carte-actions">
                       {aAnnuler === s.id ? (
                         <>
                           <span>Annuler cette évaluation ?</span>
-                          <button type="button" className="eval-btn eval-btn--danger" onClick={() => confirmerAnnulation(s.id)}>Oui, annuler</button>
-                          <button type="button" className="eval-btn eval-btn--secondaire" onClick={() => setAAnnuler(null)}>Non</button>
+                          <button type="button" className="evs-btn evs-btn--danger" onClick={() => confirmerAnnulation(s.id)}>Oui, annuler</button>
+                          <button type="button" className="evs-btn evs-btn--secondaire" onClick={() => setAAnnuler(null)}>Non</button>
                         </>
                       ) : (
-                        <button type="button" className="eval-btn eval-btn--secondaire" onClick={() => setAAnnuler(s.id)}>Annuler l'évaluation</button>
+                        <button type="button" className="evs-btn evs-btn--secondaire" onClick={() => setAAnnuler(s.id)}>Annuler l'évaluation</button>
                       )}
                     </div>
                   )}
                   {(phase === 'en_cours' || phase === 'terminee') && (
-                    <p className="eval-aide">Suivi en direct et résultats : disponibles à l'étape 5 de la Phase 67.</p>
+                    <p className="evs-aide">Suivi en direct et résultats : disponibles à l'étape 5 de la Phase 67.</p>
                   )}
                 </li>
               );
