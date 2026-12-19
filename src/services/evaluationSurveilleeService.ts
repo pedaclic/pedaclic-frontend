@@ -174,6 +174,15 @@ export async function creerEvaluation(d: DonneesNouvelleEvaluation): Promise<str
   // Sujet SANS corrigé, fabriqué dans le navigateur du professeur
   const { questions, cle, pointsMax } = construireSujet(d.quiz);
   if (questions.length === 0) throw new Error('Ce quiz ne contient aucune question utilisable en évaluation surveillée.');
+  // ★ 19/12/2026 — un document Firestore est limité à 1 Mio : des images COLLÉES dans
+  //   les énoncés (enregistrées en texte) peuvent le dépasser. Message clair plutôt qu'un échec.
+  const tailleSujet = new Blob([JSON.stringify(questions)]).size;
+  if (tailleSujet > 900_000) {
+    throw new Error(
+      `Le sujet est trop volumineux (${Math.round(tailleSujet / 1024)} Ko, maximum ≈ 900 Ko), sans doute à cause ` +
+      `d'images collées dans les énoncés. Remplacez-les par des images téléversées (bouton « Image » de la question).`
+    );
+  }
 
   const groupeNoms: Record<string, string> = {};
   d.groupeIds.forEach((gid) => {
@@ -232,12 +241,13 @@ export async function creerEvaluation(d: DonneesNouvelleEvaluation): Promise<str
   } catch (err) {
     // Création incomplète : la session est annulée pour ne pas rester bancale.
     console.error('[évaluation] création incomplète, annulation :', err);
+    const detail = (err as any)?.code || (err as any)?.message || 'inconnue';
     try {
       await updateDoc(refSession, { etat: 'annulee', modifieLe: serverTimestamp() });
     } catch {
       /* ouverture déjà passée : la session reste visible, à clôturer à la main */
     }
-    throw new Error('La création a échoué (réseau ou droits). Rien n\'a été envoyé aux élèves ; réessayez.');
+    throw new Error(`La création a échoué (cause : ${detail}). Rien n'a été envoyé aux élèves ; réessayez.`);
   }
 
   // (3) Notification aux élèves (étape 3) — jamais bloquante : la session existe déjà.

@@ -190,7 +190,14 @@ const UserManager: React.FC = () => {
     classesParCompte: new Map(),
     elevesSansCompte: [],
     groupes: [],
+    classesParProf: new Map(),
   });
+  /** ★ 19/12/2026 — classes affichées d'un compte : celles dont il est professeur propriétaire,
+   *  puis celles où il est inscrit (élève). */
+  const classesAffichees = (uid: string) => [
+    ...(inscriptions.classesParProf?.get(uid) ?? []),
+    ...(inscriptions.classesParCompte.get(uid) ?? []),
+  ];
   /** '' = tous · 'compte' = comptes PedaClic · 'sansCompte' = élèves sans compte */
   const [filterType, setFilterType] = useState<string>('');
   /** Filtre par classe (groupeId) */
@@ -268,7 +275,7 @@ const UserManager: React.FC = () => {
   const filteredUsers = users.filter((user) => {
     // Phase 57 : filtre « type » → masque les comptes si « sans compte »
     if (filterType === 'sansCompte') return false;
-    const classesUser = inscriptions.classesParCompte.get(user.uid) ?? [];
+    const classesUser = classesAffichees(user.uid); // ★ 19/12/2026 : classes du professeur incluses
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
       if (
@@ -694,7 +701,7 @@ const UserManager: React.FC = () => {
   /* ══════════════════════════════════════════════
      PHASE 57 — RENDU : CELLULE « CLASSE(S) »
      ══════════════════════════════════════════════ */
-  const renderClasses = (classes: { groupeId: string; groupeNom: string; statut: string }[]) => {
+  const renderClasses = (classes: { groupeId: string; groupeNom: string; statut: string; source?: string }[]) => {
     if (classes.length === 0) return <span className="user-cell-muted">—</span>;
     return (
       <div className="user-classes-cell">
@@ -703,7 +710,7 @@ const UserManager: React.FC = () => {
           <span
             key={c.groupeId}
             className={`user-classe-chip ${c.statut !== 'actif' ? 'is-suspendu' : ''}`}
-            title={c.statut !== 'actif' ? `${c.groupeNom} (suspendu)` : c.groupeNom}
+            title={c.statut !== 'actif' ? `${c.groupeNom} (${c.source === 'proprietaire' ? 'archivée' : 'suspendu'})` : c.groupeNom}
           >
             {c.groupeNom}
           </span>
@@ -1074,6 +1081,17 @@ const UserManager: React.FC = () => {
                     <span>Dernière connexion</span>
                   </li>
                 )}
+                {/* ★ 19/12/2026 — classes dont le compte est professeur propriétaire */}
+                {(inscriptions.classesParProf?.get(selectedUser.uid) ?? []).map((c) => (
+                  <li key={c.inscriptionId}>
+                    <span className="user-history-date">{formatDate(c.dateInscription)}</span>
+                    <span>
+                      <School size={13} /> Professeur de <strong>{c.groupeNom}</strong>
+                      {c.classeNiveau ? ` (${c.classeNiveau})` : ''}
+                      {c.statut !== 'actif' ? ' — archivée' : ''}
+                    </span>
+                  </li>
+                ))}
                 {(inscriptions.classesParCompte.get(selectedUser.uid) ?? []).map((c) => (
                   <li key={c.inscriptionId}>
                     <span className="user-history-date">{formatDate(c.dateInscription)}</span>
@@ -1357,7 +1375,7 @@ const UserManager: React.FC = () => {
                     </td>
 
                     {/* Phase 57 : classes et date d'inscription */}
-                    <td>{renderClasses(inscriptions.classesParCompte.get(user.uid) ?? [])}</td>
+                    <td>{renderClasses(classesAffichees(user.uid))}</td>
                     <td className="user-cell-date">{formatDate(user.createdAt)}</td>
 
                     {/* Rôle */}

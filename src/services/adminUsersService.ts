@@ -106,6 +106,12 @@ export interface InscriptionsAdmin {
   classesParCompte: Map<string, ClasseInscription[]>;
   /** Élèves sans compte (une ligne par inscription offline) */
   elevesSansCompte: EleveSansCompte[];
+  /**
+   * ★ 19/12/2026 — profId (uid) → classes dont le professeur est PROPRIÉTAIRE.
+   * Liste séparée des inscriptions : elle n'entre pas dans le décompte des
+   * inscriptions supprimées avec un compte.
+   */
+  classesParProf: Map<string, ClasseInscription[]>;
   /** Liste des groupes (pour le formulaire de création / le filtre) */
   groupes: { id: string; nom: string; classeNiveau?: string; profNom?: string }[];
 }
@@ -177,6 +183,7 @@ export async function getInscriptionsPourAdmin(): Promise<InscriptionsAdmin> {
     classesParCompte: new Map(),
     elevesSansCompte: [],
     groupes: [],
+    classesParProf: new Map(),
   };
 
   try {
@@ -249,7 +256,34 @@ export async function getInscriptionsPourAdmin(): Promise<InscriptionsAdmin> {
       )
     );
 
-    return { classesParCompte, elevesSansCompte, groupes };
+    // ★ 19/12/2026 — classes dont chaque professeur est propriétaire (groupes_prof.profId)
+    const classesParProf = new Map<string, ClasseInscription[]>();
+    snapGroupes.docs.forEach((d) => {
+      const g = d.data();
+      const profId = g.profId as string | undefined;
+      if (!profId) return;
+      const liste = classesParProf.get(profId) ?? [];
+      liste.push({
+        inscriptionId: `prof:${d.id}`,
+        groupeId: d.id,
+        groupeNom: (g.nom as string) || (g.classe as string) || 'Classe sans nom',
+        classeNiveau: (g.classeNiveau as string) || undefined,
+        profNom: (g.profNom as string) || undefined,
+        dateInscription: versDate(g.dateCreation),
+        statut: (g.statut as string) || 'actif',
+        source: 'proprietaire',
+      });
+      classesParProf.set(profId, liste);
+    });
+    // Classes actives d'abord, puis ordre alphabétique
+    classesParProf.forEach((liste) =>
+      liste.sort((a, b) =>
+        (a.statut === 'actif' ? 0 : 1) - (b.statut === 'actif' ? 0 : 1) ||
+        a.groupeNom.localeCompare(b.groupeNom, 'fr', { numeric: true })
+      )
+    );
+
+    return { classesParCompte, elevesSansCompte, groupes, classesParProf };
   } catch (error) {
     console.error('[adminUsersService] Lecture des inscriptions impossible :', error);
     return vide;

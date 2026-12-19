@@ -126,5 +126,18 @@ test('le menu des trous contient la bonne réponse et les distracteurs', () => {
   assert.deepEqual([...q8.choixParBlanc[0]].sort(), ['conte', 'drame', 'poème']);
 });
 
+// ---------- 4. Champs vides (cause de l'échec du 19/12/2026) ----------
+test('aucune valeur undefined dans le sujet ni la clé (média avec champs vides)', () => {
+  const avecMedia = { ...quiz, questions: [
+    { ...quiz.questions[0], imageURL: undefined, media: { type: 'audio', source: 'externe', url: 'https://x/a.mp3', titre: undefined, transcription: undefined } },
+    { ...quiz.questions[1], typeData: { ...quiz.questions[1].typeData, options: [{ id: 'o1', texte: undefined, isCorrect: true }, { id: 'o2', texte: 'B', isCorrect: false }] } },
+  ] };
+  const r = construireSujet(avecMedia);
+  const contientUndefined = (v) => v === undefined || (v && typeof v === 'object' && Object.values(v).some(contientUndefined));
+  assert.equal(contientUndefined(r.questions), false);
+  assert.equal(contientUndefined(r.cle), false);
+  assert.equal(r.questions[0].media.url, 'https://x/a.mp3');
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n✅ ${ok} tests réussis`);

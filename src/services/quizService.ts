@@ -119,14 +119,16 @@ export const getQuizzes = async (filters?: QuizFilters): Promise<Quiz[]> => {
     if (filters?.freeOnly || filters?.isPremium === false) {
       constraints.push(where('isPremium', '==', false));
     }
-    constraints.push(orderBy('titre', 'asc'));
-
+    // ★ 19/12/2026 — tri alphabétique fait ICI : un orderBy('titre') côté serveur
+    //   excluait silencieusement les quiz sans champ « titre ».
     const q = query(quizzesRef, ...constraints);
     const snapshot = await getDocs(q);
-    let quizzes: Quiz[] = snapshot.docs.map((docSnap) => ({
+    let quizzes: Quiz[] = (snapshot.docs.map((docSnap) => ({
       id: docSnap.id,
       ...docSnap.data(),
-    })) as Quiz[];
+    })) as Quiz[]).sort((a: any, b: any) =>
+      String(a.titre ?? '').localeCompare(String(b.titre ?? ''), 'fr', { sensitivity: 'base', numeric: true })
+    );
 
     if (filters?.isPremium !== undefined) {
       quizzes = quizzes.filter((quiz) => quiz.isPremium === filters.isPremium);

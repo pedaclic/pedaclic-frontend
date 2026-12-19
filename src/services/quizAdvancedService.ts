@@ -204,21 +204,20 @@ export async function getQuizzesByDiscipline(
  */
 export async function getAllQuizzes(): Promise<QuizAvance[]> {
   try {
-    const q = query(
-      collection(db, QUIZZES_COLLECTION),
-      orderBy('createdAt', 'desc')
-    );
-
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((docSnap) => {
-      const data = docSnap.data() as Record<string, any>;
-      return {
-        id: docSnap.id,
-        ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        updatedAt: data.updatedAt?.toDate() || undefined,
-      } as QuizAvance;
-    });
+    // ★ 19/12/2026 — plus de orderBy côté serveur : Firestore EXCLUT d'une requête
+    //   triée tout document qui n'a pas le champ trié. Tri fait ici, plus récents d'abord.
+    const snapshot = await getDocs(collection(db, QUIZZES_COLLECTION));
+    return snapshot.docs
+      .map((docSnap) => {
+        const data = docSnap.data() as Record<string, any>;
+        return {
+          id: docSnap.id,
+          ...data,
+          createdAt: data.createdAt?.toDate?.() || data.updatedAt?.toDate?.() || new Date(0),
+          updatedAt: data.updatedAt?.toDate?.() || undefined,
+        } as QuizAvance;
+      })
+      .sort((a, b) => (b.createdAt?.getTime?.() ?? 0) - (a.createdAt?.getTime?.() ?? 0));
   } catch (error) {
     console.error('❌ Erreur récupération tous les quiz :', error);
     throw new Error('Impossible de récupérer les quiz');

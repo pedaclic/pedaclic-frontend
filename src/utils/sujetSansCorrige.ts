@@ -176,7 +176,22 @@ export function construireSujet(quiz: QuizAvance): ResultatSujet {
     pointsMax += q.points || 0;
   }
 
-  return { questions, cle, exclues, pointsMax };
+  // ★ 19/12/2026 — Firestore refuse toute valeur `undefined` (champ facultatif vide,
+  //   ex. légende d'un média) : l'enregistrement ENTIER échouait. Nettoyage profond.
+  return { questions: sansUndefined(questions), cle: sansUndefined(cle), exclues, pointsMax };
+}
+
+/** Copie sans aucune valeur `undefined` (objets et tableaux imbriqués). */
+export function sansUndefined<T>(valeur: T): T {
+  if (Array.isArray(valeur)) return valeur.map((v) => sansUndefined(v)) as unknown as T;
+  if (valeur && typeof valeur === 'object' && !(valeur instanceof Date)) {
+    const sortie: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(valeur as Record<string, unknown>)) {
+      if (v !== undefined) sortie[k] = sansUndefined(v);
+    }
+    return sortie as T;
+  }
+  return valeur;
 }
 
 /* ──────────────────────────────────────────────
