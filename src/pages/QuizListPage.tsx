@@ -12,6 +12,8 @@ import { useAuth } from '../hooks/useAuth';
 // si nécessaire ; parent = globaux publiés (interrupteur Phase 61).
 import { getQuizzesAvanceSelonRole, getQuizzesAvanceForEleve } from '../services/quizAdvancedService';
 import type { QuizAvance } from '../types/quiz-advanced';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 
 // ─── Helpers ─────────────────────────────────────────────────
 
@@ -194,7 +196,7 @@ const QuizListPage: React.FC = () => {
                   <p
                     style={{ fontSize: '0.82rem', color: '#6b7280', margin: 0, lineHeight: 1.5,
                       display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-                    dangerouslySetInnerHTML={{ __html: quiz.description }}
+                    dangerouslySetInnerHTML={{ __html: htmlRiche(quiz.description) }}
                   />
                 )}
 

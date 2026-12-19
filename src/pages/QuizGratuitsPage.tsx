@@ -25,6 +25,8 @@ import {
 } from '../services/quizAdvancedService';
 import type { QuizAvance } from '../types/quiz-advanced';
 import { useDisciplinesOptions } from '../hooks/useDisciplinesOptions';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 import '../styles/QuizGratuitsPage.css';
 
 type TabQuiz = 'classique' | 'avance';
@@ -65,7 +67,7 @@ const CarteQuizAvance: React.FC<{
       </div>
       <h3 className="qg-card__titre">{quiz.titre}</h3>
       {quiz.description && (
-        <p className="qg-card__description" dangerouslySetInnerHTML={{ __html: quiz.description }} />
+        <p className="qg-card__description" dangerouslySetInnerHTML={{ __html: htmlRiche(quiz.description) }} />
       )}
       <div className="qg-card__meta">
         {(quiz.disciplineNom ?? quiz.matiere) && (

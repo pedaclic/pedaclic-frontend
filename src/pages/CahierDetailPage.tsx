@@ -77,6 +77,8 @@ import { useSeancesASaisir } from '../hooks/useSeancesASaisir';
 import type { CreneauManquant } from '../utils/seancesASaisir';
 // ★ 13/12/2026 — ordre chronologique d'une journée + détection des chevauchements
 import { comparerSeancesAffichage, rangsChronologiques, detecterChevauchements } from '../utils/ordreSeances';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 
 /* ─────────────────────────────────────────────────────────────
    PHASE 40 — Persistance « dernière activité »
@@ -1811,7 +1813,7 @@ const CahierDetailPage: React.FC = () => {
                               )}
                             </div>
                             {t.description && (
-                              <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.25rem', lineHeight: 1.4 }} dangerouslySetInnerHTML={{ __html: t.description }} />
+                              <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.25rem', lineHeight: 1.4 }} dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }} />
                             )}
                             <span style={{ fontSize: '0.8rem', color: '#2563eb', marginTop: '0.25rem', display: 'block' }}>
                               📅 {t.dateEcheance instanceof Date ? t.dateEcheance.toLocaleDateString('fr-FR') : new Date(t.dateEcheance).toLocaleDateString('fr-FR')}
@@ -2251,7 +2253,7 @@ const CahierDetailPage: React.FC = () => {
                         </div>
                       </div>
                       {entree.contenu && (
-                        <div className="entree-contenu-preview" dangerouslySetInnerHTML={{ __html: entree.contenu }} />
+                        <div className="entree-contenu-preview" dangerouslySetInnerHTML={{ __html: htmlRiche(entree.contenu) }} />
                       )}
                       {entree.objectifs && (
                         <div className="entree-objectifs">🎯 <em>{entree.objectifs}</em></div>

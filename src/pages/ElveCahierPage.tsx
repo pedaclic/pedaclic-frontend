@@ -31,6 +31,8 @@ import '../styles/CahierEnrichi.css';
 // Phase 58 — lien de séance (?seance=) + onglet Médias (lecture seule)
 import OngletMediasCahier from '../components/cahier/OngletMediasCahier';
 import { PARAM_SEANCE, defilerVersSeance } from '../utils/lienSeance';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 import { comparerSeancesAffichage } from '../utils/ordreSeances'; // ★ 13/12/2026
 import '../styles/Phase58.css';
 import '../styles/ElveCahierFiltres.css';
@@ -468,7 +470,7 @@ const ElveCahierPage: React.FC = () => {
             {entree.contenu && (
               <div
                 className="seance-card-eleve-contenu rte-content rte-content--lecture"
-                dangerouslySetInnerHTML={{ __html: entree.contenu }}
+                dangerouslySetInnerHTML={{ __html: htmlRiche(entree.contenu) }}
               />
             )}
 
@@ -489,7 +491,7 @@ const ElveCahierPage: React.FC = () => {
                 </h4>
                 <div
                   className="rte-content rte-content--lecture"
-                  dangerouslySetInnerHTML={{ __html: entree.exerciceJour }}
+                  dangerouslySetInnerHTML={{ __html: htmlRiche(entree.exerciceJour) }}
                 />
               </section>
             )}
@@ -533,7 +535,7 @@ const ElveCahierPage: React.FC = () => {
                 </div>
                 <div
                   className="rte-content rte-content--lecture"
-                  dangerouslySetInnerHTML={{ __html: entree.exerciceDomicile }}
+                  dangerouslySetInnerHTML={{ __html: htmlRiche(entree.exerciceDomicile) }}
                 />
               </section>
             )}

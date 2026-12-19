@@ -68,6 +68,8 @@ import BoutonLienSeance from '../components/prof/BoutonLienSeance';
 import { useTypesSeance } from '../utils/typesSeanceStore';
 import { optionsMenu } from '../utils/typesSeance';
 import TypesSeanceProfModal from '../components/prof/TypesSeanceProfModal';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 import '../styles/TypesSeance.css';
 
 // ─── Formulaire vide ─────────────────────────────────────────
@@ -1331,7 +1333,7 @@ const EntreeEditorPage: React.FC = () => {
               </div>
 
               {form.contenu && (
-                <div className="seance-preview__contenu" dangerouslySetInnerHTML={{ __html: form.contenu }} />
+                <div className="seance-preview__contenu" dangerouslySetInnerHTML={{ __html: htmlRiche(form.contenu) }} />
               )}
 
               {form.objectifs && (
@@ -1793,21 +1795,21 @@ const EntreeEditorPage: React.FC = () => {
                   {seance.contenu && (
                     <section>
                       <h4 className="seance-preview-modale__section">📘 Contenu de la leçon</h4>
-                      <div className="rte-content rte-content--lecture" dangerouslySetInnerHTML={{ __html: seance.contenu }} />
+                      <div className="rte-content rte-content--lecture" dangerouslySetInnerHTML={{ __html: htmlRiche(seance.contenu) }} />
                     </section>
                   )}
 
                   {seance.exerciceJour && (
                     <section>
                       <h4 className="seance-preview-modale__section">🎯 Exercice du jour</h4>
-                      <div className="rte-content rte-content--lecture" dangerouslySetInnerHTML={{ __html: seance.exerciceJour }} />
+                      <div className="rte-content rte-content--lecture" dangerouslySetInnerHTML={{ __html: htmlRiche(seance.exerciceJour) }} />
                     </section>
                   )}
 
                   {seance.exerciceDomicile && (
                     <section>
                       <h4 className="seance-preview-modale__section">🏠 Exercice à domicile</h4>
-                      <div className="rte-content rte-content--lecture" dangerouslySetInnerHTML={{ __html: seance.exerciceDomicile }} />
+                      <div className="rte-content rte-content--lecture" dangerouslySetInnerHTML={{ __html: htmlRiche(seance.exerciceDomicile) }} />
                     </section>
                   )}
 

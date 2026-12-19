@@ -33,6 +33,8 @@ import {
 import { soumettreQuiz } from '../../services/quizAdvancedService';
 import { MediaSupportPlayer } from './MediaSupport';
 import { AudioRecorder } from './AudioRecorder';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../../utils/htmlSur';
 import '../../styles/quiz-advanced.css';
 
 // ==================== INTERFACES ====================
@@ -210,12 +212,12 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                     </div>
                     <div
                       className="quiz-results__q-enonce"
-                      dangerouslySetInnerHTML={{ __html: question.enonce }}
+                      dangerouslySetInnerHTML={{ __html: htmlRiche(question.enonce) }}
                     />
                     {question.explication && (
                       <div className="quiz-results__q-explanation">
                         <strong>💡 Explication :</strong>
-                        <div dangerouslySetInnerHTML={{ __html: question.explication }} />
+                        <div dangerouslySetInnerHTML={{ __html: htmlRiche(question.explication) }} />
                       </div>
                     )}
                   </div>
@@ -286,7 +288,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         {/* Énoncé */}
         <div
           className="quiz-player__enonce"
-          dangerouslySetInnerHTML={{ __html: currentQuestion.enonce }}
+          dangerouslySetInnerHTML={{ __html: htmlRiche(currentQuestion.enonce) }}
         />
 
         {/* Support multimédia (compréhension orale) — affiché avant la réponse */}
@@ -495,7 +497,7 @@ const QCMUniquePlayer: React.FC<{
           />
           <div
             className="player-qcm__text"
-            dangerouslySetInnerHTML={{ __html: opt.texte }}
+            dangerouslySetInnerHTML={{ __html: htmlRiche(opt.texte) }}
           />
         </label>
       ))}
@@ -543,7 +545,7 @@ const QCMMultiplePlayer: React.FC<{
           />
           <div
             className="player-qcm__text"
-            dangerouslySetInnerHTML={{ __html: opt.texte }}
+            dangerouslySetInnerHTML={{ __html: htmlRiche(opt.texte) }}
           />
         </label>
       ))}
@@ -622,7 +624,7 @@ const DragDropPlayer: React.FC<{
             <span className="player-dragdrop__number">{i + 1}</span>
             <div
               className="player-dragdrop__text"
-              dangerouslySetInnerHTML={{ __html: item.texte }}
+              dangerouslySetInnerHTML={{ __html: htmlRiche(item.texte) }}
             />
             <div className="player-dragdrop__mobile-btns">
               <button
@@ -717,7 +719,7 @@ const MiseEnRelationPlayer: React.FC<{
                 }
               }}
             >
-              <div dangerouslySetInnerHTML={{ __html: paire.gauche }} />
+              <div dangerouslySetInnerHTML={{ __html: htmlRiche(paire.gauche) }} />
               {relations[paire.id] && (
                 <span className="player-relation__linked">🔗</span>
               )}
@@ -740,7 +742,7 @@ const MiseEnRelationPlayer: React.FC<{
                 }
               }}
             >
-              <div dangerouslySetInnerHTML={{ __html: paire.droite }} />
+              <div dangerouslySetInnerHTML={{ __html: htmlRiche(paire.droite) }} />
               {droitePrise.has(paire.id) && (
                 <span className="player-relation__linked">🔗</span>
               )}
@@ -829,7 +831,7 @@ const VraiFauxPlayer: React.FC<{
       {data.affirmation && (
         <div
           className="player-vraifaux__affirmation"
-          dangerouslySetInnerHTML={{ __html: data.affirmation }}
+          dangerouslySetInnerHTML={{ __html: htmlRiche(data.affirmation) }}
         />
       )}
       <div className="player-vraifaux__options">
@@ -870,7 +872,7 @@ const ReponseCourtePlayer: React.FC<{
       {data.question && (
         <div
           className="player-reponse-courte__question"
-          dangerouslySetInnerHTML={{ __html: data.question }}
+          dangerouslySetInnerHTML={{ __html: htmlRiche(data.question) }}
         />
       )}
       <input
@@ -1022,7 +1024,7 @@ const EnregistrementVocalPlayer: React.FC<{
       {data.consigne && (
         <div
           className="player-enregistrement__consigne"
-          dangerouslySetInnerHTML={{ __html: data.consigne }}
+          dangerouslySetInnerHTML={{ __html: htmlRiche(data.consigne) }}
         />
       )}
 

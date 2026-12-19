@@ -45,6 +45,8 @@ import type {
   DashboardParentData,
   AlerteParent
 } from '../../types/parent';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../../utils/htmlSur';
 
 // ==================== COMPOSANT PRINCIPAL ====================
 
@@ -715,7 +717,7 @@ const ParentDashboard: React.FC = () => {
                               {t.description && (
                                 <div
                                   className="parent-travaux-desc parent-travaux-desc--html"
-                                  dangerouslySetInnerHTML={{ __html: t.description }}
+                                  dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }}
                                 />
                               )}
                               <span className="parent-travaux-echeance">

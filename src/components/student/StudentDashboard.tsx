@@ -110,6 +110,8 @@ import FeuillesNotesView from '../shared/FeuillesNotesView';
 import ProgressBar from '../shared/ProgressBar';                        // ★ Phase 14
 // ★ Phase 67 — évaluations surveillées à venir / en cours
 import { CarteEvaluationEnCours } from '../evaluation/eleve/CarteEvaluationEnCours';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../../utils/htmlSur';
 
 /* ══════════════════════════════════════════════
    TYPES LOCAUX
@@ -759,7 +761,7 @@ const StudentDashboard: React.FC = () => {
                           <div
                             className="sd-travaux-desc sd-travaux-desc--html"
                             style={{ fontSize: '0.875rem', color: '#64748b', margin: '0.25rem 0 0', lineHeight: 1.4 }}
-                            dangerouslySetInnerHTML={{ __html: t.description }}
+                            dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }}
                           />
                         )}
                         <span style={{ fontSize: '0.8rem', color: '#2563eb', marginTop: '0.25rem', display: 'block' }}>

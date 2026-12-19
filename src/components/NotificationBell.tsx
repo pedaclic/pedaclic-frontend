@@ -20,6 +20,8 @@ import {
 } from '../services/notificationService';
 import type { Notification } from '../types/notification_types';
 import { TEMPLATES_NOTIFICATION } from '../types/notification_types';
+// ★ 19/12/2026 — seuls les liens internes sont suivis (redirections ouvertes)
+import { estLienInterneSur } from '../utils/lienInterne';
 
 // ─── Utilitaire : formater la date relative ──────────────────
 
@@ -86,7 +88,7 @@ const NotificationBell: React.FC = () => {
     setIsOpen(false);
     // Naviguer si lien d'action
     if (notif.lienAction) {
-      navigate(notif.lienAction);
+      if (estLienInterneSur(notif.lienAction)) navigate(notif.lienAction);
     }
   }, [navigate]);
 

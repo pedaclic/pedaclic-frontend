@@ -23,6 +23,8 @@ import { getFileType, estHtml, toEmbedUrl, telechargerFichier } from '../../util
 // Fichiers joints : chargement authentifié (déc. 2026)
 import { MediaFichierProtege } from '../MediaFichierProtege';
 import { ouvrirFichierProtege } from '../../utils/fichierProtege';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../../utils/htmlSur';
 
 // ==================== CONSTANTES ====================
 
@@ -1299,7 +1301,7 @@ const ResourceManager: React.FC = () => {
                 estHtml(previewResource.contenu) ? (
                   <div
                     className="preview-content preview-content--html"
-                    dangerouslySetInnerHTML={{ __html: previewResource.contenu }}
+                    dangerouslySetInnerHTML={{ __html: htmlRiche(previewResource.contenu) }}
                   />
                 ) : (
                   <div className="preview-content">{previewResource.contenu}</div>

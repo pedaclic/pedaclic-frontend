@@ -87,6 +87,8 @@ import type {
 import { SEXE_PICTOS, SEXE_LABELS } from '../../types';
 import type { TravailAFaire } from '../../types/groupeAbsences.types';
 import RichTextEditor from '../RichTextEditor';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../../utils/htmlSur';
 import '../../styles/prof.css';
 import '../../styles/feuillesNotes.css';
 import '../../styles/CahierEnrichi.css';
@@ -3219,7 +3221,7 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
                       {t.description && (
                         <div
                           className="groupe-travaux-desc groupe-travaux-desc--html"
-                          dangerouslySetInnerHTML={{ __html: t.description }}
+                          dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }}
                         />
                       )}
                       <span className="groupe-travaux-date">

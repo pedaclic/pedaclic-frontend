@@ -41,6 +41,8 @@ import { db } from '../firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { marquerRessourceVue } from '../services/progressionService';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 
 // ==================== INTERFACES ====================
 
@@ -535,9 +537,7 @@ const ResourceView: React.FC = () => {
               <div className="locked-preview">
                 <div
                   className="preview-blur"
-                  dangerouslySetInnerHTML={{
-                    __html: contenu.substring(0, 200) + '...'
-                  }}
+                  dangerouslySetInnerHTML={{ __html: htmlRiche(contenu.substring(0, 200) + '...') }}
                 />
               </div>
             )}
@@ -633,7 +633,7 @@ const ResourceView: React.FC = () => {
               estHtml(contenu) ? (
                 <article
                   className="resource-view__text"
-                  dangerouslySetInnerHTML={{ __html: contenu }}
+                  dangerouslySetInnerHTML={{ __html: htmlRiche(contenu) }}
                 />
               ) : (
                 <article className="resource-view__text resource-view__text--plain">

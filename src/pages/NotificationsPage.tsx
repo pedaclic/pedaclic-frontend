@@ -26,6 +26,8 @@ import {
 } from '../services/notificationService';
 import type { Notification, StatutNotification, TypeNotification } from '../types/notification_types';
 import { TEMPLATES_NOTIFICATION, LABELS_TYPE_NOTIFICATION } from '../types/notification_types';
+// ★ 19/12/2026 — seuls les liens internes sont suivis (redirections ouvertes)
+import { estLienInterneSur } from '../utils/lienInterne';
 
 // ─── Utilitaire : formatage de date ─────────────────────────
 
@@ -221,7 +223,7 @@ const NotificationsPage: React.FC = () => {
 
   const handleNavigate = async (notif: Notification) => {
     if (notif.statut === 'non_lue') await marquerCommeLue(notif.id);
-    if (notif.lienAction) navigate(notif.lienAction);
+    if (estLienInterneSur(notif.lienAction)) navigate(notif.lienAction);
   };
 
   const handleMarquerTout = async () => {

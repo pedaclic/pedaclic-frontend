@@ -40,6 +40,8 @@ import type {
 import { CONFIG_ENCADRE, NIVEAUX_COURS, estCoursProf } from '../types/cours_types';
 // Phase 43 — vérification de l'appartenance de l'élève aux classes ciblées
 import { getGroupesEleve } from '../services/profGroupeService';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 import '../styles/CoursEnLigne.css';
 
 // ─────────────────────────────────────────────────────────────
@@ -60,7 +62,7 @@ function RenduTexte({ bloc }: { bloc: BlocTexte }) {
   return (
     <div
       className="bloc-texte"
-      dangerouslySetInnerHTML={{ __html: `<p>${html}</p>` }}
+      dangerouslySetInnerHTML={{ __html: htmlRiche(`<p>${html}</p>`) }}
     />
   );
 }

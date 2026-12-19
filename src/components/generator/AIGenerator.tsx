@@ -67,6 +67,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 // Convertisseur Markdown → HTML partagé (avec échappement HTML)
 import { markdownToHtml } from '../../utils/markdownToHtml';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../../utils/htmlSur';
 
 // ==================== CONSTANTES ====================
 
@@ -1861,11 +1863,9 @@ const AIGenerator: React.FC = () => {
                   /* ---- Prévisualisation Markdown → HTML ---- */
                   <div
                     className="ai-generator__markdown-preview"
-                    dangerouslySetInnerHTML={{
-                      __html: markdownToHtml(
+                    dangerouslySetInnerHTML={{ __html: htmlRiche(markdownToHtml(
                         generationResult.data.content || ''
-                      ),
-                    }}
+                      )) }}
                   />
                 )}
               </div>
@@ -1981,9 +1981,7 @@ const AIGenerator: React.FC = () => {
             <div className="ai-generator__modal-body">
               <div
                 className="ai-generator__markdown-preview"
-                dangerouslySetInnerHTML={{
-                  __html: markdownToHtml(viewingContent.content || ''),
-                }}
+                dangerouslySetInnerHTML={{ __html: htmlRiche(markdownToHtml(viewingContent.content || '')) }}
               />
             </div>
           </div>

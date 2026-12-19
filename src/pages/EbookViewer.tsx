@@ -18,6 +18,8 @@ import { markdownToHtml } from '../utils/markdownToHtml';
 // Chargement authentifié des fichiers Storage (les URL à jeton ne sont plus
 // utilisées : elles contournaient storage.rules — cf. utils/fichierProtege.ts).
 import { useFichierProtege, telechargerFichierProtege } from '../utils/fichierProtege';
+// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
+import { htmlRiche } from '../utils/htmlSur';
 import '../styles/EbookViewer.css';
 
 // --- Interface des props ---
@@ -431,7 +433,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
             <div className="compiled-ebook-wrapper">
               <div
                 className="compiled-ebook-content"
-                dangerouslySetInnerHTML={{ __html: compiledHtml }}
+                dangerouslySetInnerHTML={{ __html: htmlRiche(compiledHtml) }}
               />
             </div>
           )}
