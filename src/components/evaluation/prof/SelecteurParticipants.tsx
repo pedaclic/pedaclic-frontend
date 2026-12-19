@@ -89,6 +89,8 @@ export const SelecteurParticipants: React.FC<SelecteurParticipantsProps> = ({
     <div className="eval-participants">
       {/* ── ① Classes entières ── */}
       <div className="eval-sous-titre">Classes entières</div>
+      {/* Cadre défilant : la liste peut être longue (ex. admin = toutes les classes) */}
+      <div className="eval-liste-classes" role="group" aria-label="Classes entières">
       {classes.map((c) => (
         <label key={c.id} className="eval-case">
           <input
@@ -101,6 +103,7 @@ export const SelecteurParticipants: React.FC<SelecteurParticipantsProps> = ({
           </span>
         </label>
       ))}
+      </div>
 
       {/* ── ② Élèves précis ── */}
       <div className="eval-sous-titre">Élèves précis</div>

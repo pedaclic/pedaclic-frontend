@@ -272,12 +272,37 @@
 
 /* ==================== BOUTONS ==================== */
 
+/* Barre d'actions collée en bas de l'écran pendant le défilement :
+   le bouton « Programmer » reste accessible même avec une longue liste de classes */
 .eval-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
   margin-top: var(--spacing-md, 1rem);
+  padding: 0.75rem 1rem;
+  background: var(--color-bg, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-xl, 12px);
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06);
+}
+/* Rappel du nombre d'élèves, poussé à gauche */
+.eval-actions-resume { margin-right: auto; font-size: 0.95rem; }
+
+/* Liste des classes : cadre défilant au-delà d'environ 8 classes */
+.eval-liste-classes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  border-bottom: 1px solid var(--color-border-light, #f3f4f6);
+  padding-bottom: 0.4rem;
 }
 
 .eval-btn {

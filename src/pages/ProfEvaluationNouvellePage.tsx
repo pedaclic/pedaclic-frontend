@@ -316,7 +316,11 @@ const ProfEvaluationNouvellePage: React.FC = () => {
         </div>
 
         {/* ===== Actions ===== */}
+        {/* Barre d'actions toujours visible en bas de l'écran (position: sticky) */}
         <div className="eval-actions">
+          <span className="eval-actions-resume" aria-live="polite">
+            <strong>{nbCibles} élève{nbCibles > 1 ? 's' : ''}</strong> ciblé{nbCibles > 1 ? 's' : ''}
+          </span>
           <Link to="/prof/quiz" className="eval-btn eval-btn--secondaire">Annuler</Link>
           <button
             type="submit"
