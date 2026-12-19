@@ -123,7 +123,7 @@ test('aucune réponse → 0', () => {
 });
 test('le menu des trous contient la bonne réponse et les distracteurs', () => {
   const q8 = questions.find((x) => x.id === 'q8');
-  assert.deepEqual([...q8.choixParBlanc[0]].sort(), ['conte', 'drame', 'poème']);
+  assert.deepEqual([...q8.menus[0].choix].sort(), ['conte', 'drame', 'poème']);
 });
 
 // ---------- 4. Champs vides (cause de l'échec du 19/12/2026) ----------
@@ -137,6 +137,16 @@ test('aucune valeur undefined dans le sujet ni la clé (média avec champs vides
   assert.equal(contientUndefined(r.questions), false);
   assert.equal(contientUndefined(r.cle), false);
   assert.equal(r.questions[0].media.url, 'https://x/a.mp3');
+});
+
+// ---------- 5. Tableaux imbriqués (« invalid-argument », 19/12/2026) ----------
+test('aucun tableau directement dans un tableau (refusé par Firestore)', () => {
+  const r = construireSujet(quiz);
+  const imbrique = (v) => Array.isArray(v)
+    ? v.some((x) => Array.isArray(x) || imbrique(x))
+    : !!(v && typeof v === 'object' && Object.values(v).some(imbrique));
+  assert.equal(imbrique(r.questions), false);
+  assert.equal(imbrique(r.cle), false);
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

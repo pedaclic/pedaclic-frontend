@@ -57,7 +57,8 @@ export type EtatSession = 'programmee' | 'cloturee' | 'annulee';
 /** État affiché (calculé côté client). */
 export type PhaseSession = 'a_venir' | 'en_cours' | 'terminee' | 'annulee';
 
-export type MotifCloture = 'manuelle' | 'echeance';
+/** ★ 19/12/2026 — 'creation_echouee' : création interrompue après l'heure d'ouverture. */
+export type MotifCloture = 'manuelle' | 'echeance' | 'creation_echouee';
 
 export type EtatCorrection =
   | 'non_demarree'
@@ -141,7 +142,9 @@ export type QuestionSujet =
   | (QuestionSujetBase & { type: 'vrai_faux'; affirmation: string })
   | (QuestionSujetBase & { type: 'reponse_courte'; question: string })
   | (QuestionSujetBase & { type: 'texte_a_completer'; phrase: string; nbBlancs: number })
-  | (QuestionSujetBase & { type: 'texte_trous_menu'; phrase: string; choixParBlanc: string[][] })
+  | (QuestionSujetBase & { type: 'texte_trous_menu'; phrase: string;
+      /** Un menu par trou. ★ Objets et non string[][] : Firestore refuse les tableaux imbriqués. */
+      menus: { choix: string[] }[] })
   | (QuestionSujetBase & {
       type: 'drag_drop' | 'ordre_chronologique';
       consigneOrdre: string;

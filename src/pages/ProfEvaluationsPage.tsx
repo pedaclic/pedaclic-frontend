@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
   annulerEvaluation,
+  cloturerEvaluation,
   listerEvaluationsProf,
   phaseSession,
 } from '../services/evaluationSurveilleeService';
@@ -51,6 +52,7 @@ const ProfEvaluationsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aAnnuler, setAAnnuler] = useState<string | null>(null);
+  const [aCloturer, setACloturer] = useState<string | null>(null);
   const [maintenant, setMaintenant] = useState(Date.now());
 
   // Effects — chargement, puis rafraîchissement de la phase chaque minute
@@ -84,6 +86,19 @@ const ProfEvaluationsPage: React.FC = () => {
       toast.error('Annulation impossible : l\'évaluation est peut-être déjà ouverte.');
     } finally {
       setAAnnuler(null);
+    }
+  };
+
+  // ★ 19/12/2026 — Clôture immédiate d'une évaluation ouverte (en attendant la salle de contrôle)
+  const confirmerCloture = async (id: string) => {
+    try {
+      await cloturerEvaluation(id, 'manuelle');
+      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, etat: 'cloturee' } : s)));
+      toast.success('Évaluation clôturée : elle n\'est plus proposée aux élèves.');
+    } catch {
+      toast.error('Clôture impossible. Réessayez.');
+    } finally {
+      setACloturer(null);
     }
   };
 
@@ -142,6 +157,20 @@ const ProfEvaluationsPage: React.FC = () => {
                         </>
                       ) : (
                         <button type="button" className="evs-btn evs-btn--secondaire" onClick={() => setAAnnuler(s.id)}>Annuler l'évaluation</button>
+                      )}
+                    </div>
+                  )}
+                  {/* Actions : clôture immédiate pendant l'ouverture */}
+                  {phase === 'en_cours' && (
+                    <div className="evs-carte-actions">
+                      {aCloturer === s.id ? (
+                        <>
+                          <span>Clôturer maintenant ? Les élèves ne pourront plus entrer.</span>
+                          <button type="button" className="evs-btn evs-btn--danger" onClick={() => confirmerCloture(s.id)}>Oui, clôturer</button>
+                          <button type="button" className="evs-btn evs-btn--secondaire" onClick={() => setACloturer(null)}>Non</button>
+                        </>
+                      ) : (
+                        <button type="button" className="evs-btn evs-btn--secondaire" onClick={() => setACloturer(s.id)}>Clôturer maintenant</button>
                       )}
                     </div>
                   )}

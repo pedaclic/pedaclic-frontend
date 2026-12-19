@@ -121,7 +121,12 @@ const EleveEvaluationPage: React.FC = () => {
   if (!session || !participant) {
     return cadre(
       <div className="evse-centre">
-        <p className="evse-erreur">Évaluation introuvable.</p>
+        {/* ★ 19/12/2026 — message distinct : session visible mais place de l'élève absente */}
+        <p className="evse-erreur">
+          {session
+            ? "Cette évaluation n'a pas été préparée correctement. Prévenez votre professeur."
+            : 'Évaluation introuvable.'}
+        </p>
         <Link to="/eleve/dashboard" className="evse-lien">Retour au tableau de bord</Link>
       </div>
     );

@@ -43,6 +43,7 @@ import {
   SOUS_COL_CLE,
   DOC_CLE,
   SOUS_COL_PARTICIPANTS,
+  type MotifCloture,
   type OptionsSurveillance,
   type PhaseSession,
   type SessionEvaluation,
@@ -245,7 +246,12 @@ export async function creerEvaluation(d: DonneesNouvelleEvaluation): Promise<str
     try {
       await updateDoc(refSession, { etat: 'annulee', modifieLe: serverTimestamp() });
     } catch {
-      /* ouverture déjà passée : la session reste visible, à clôturer à la main */
+      // ★ 19/12/2026 — Ouverture déjà passée : les règles refusent « annulee »
+      //   mais acceptent la clôture. Sans elle, la session restait « En cours »
+      //   sans participants, et l'élève lisait « Évaluation introuvable ».
+      await cloturerEvaluation(refSession.id, 'creation_echouee').catch(() => {
+        /* dernier recours : bouton « Clôturer maintenant » de la liste */
+      });
     }
     throw new Error(`La création a échoué (cause : ${detail}). Rien n'a été envoyé aux élèves ; réessayez.`);
   }
@@ -300,6 +306,19 @@ export async function listerEvaluationsProf(profId: string): Promise<SessionEval
 /** Annulation possible tant que l'évaluation n'est pas ouverte (règle Firestore). */
 export async function annulerEvaluation(sessionId: string): Promise<void> {
   await updateDoc(doc(db, COL_EVALUATIONS, sessionId), { etat: 'annulee', modifieLe: serverTimestamp() });
+}
+
+/**
+ * Clôture immédiate (autorisée par les règles même après l'ouverture).
+ * La session quitte la liste des élèves (requête sur etat == 'programmee').
+ */
+export async function cloturerEvaluation(sessionId: string, motif: MotifCloture = 'manuelle'): Promise<void> {
+  await updateDoc(doc(db, COL_EVALUATIONS, sessionId), {
+    etat: 'cloturee',
+    clotureLe: serverTimestamp(),
+    motifCloture: motif,
+    modifieLe: serverTimestamp(),
+  });
 }
 
 /** Phase affichée d'une session, à un instant donné (ms). */

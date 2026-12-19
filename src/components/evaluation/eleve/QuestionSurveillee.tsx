@@ -239,7 +239,7 @@ const CorpsQuestion: React.FC<CorpsProps> = ({ q, ordre, reponse, base, onRepons
       const morceaux = q.phrase.split(MARQUEUR_TROU);
       const valeurs = reponse?.remplissages || [];
       const changer = (i: number, v: string) => {
-        const r = Array.from({ length: q.choixParBlanc.length }, (_, k) => valeurs[k] || '');
+        const r = Array.from({ length: q.menus.length }, (_, k) => valeurs[k] || '');
         r[i] = v;
         onReponse({ ...base, remplissages: r });
       };
@@ -251,7 +251,7 @@ const CorpsQuestion: React.FC<CorpsProps> = ({ q, ordre, reponse, base, onRepons
               {i < morceaux.length - 1 && (
                 <select className="evse-menu" aria-label={`Trou ${i + 1}`} value={valeurs[i] || ''} onChange={(e) => changer(i, e.target.value)}>
                   <option value="">— choisir —</option>
-                  {(q.choixParBlanc[i] || []).map((c) => <option key={c} value={c}>{c}</option>)}
+                  {(q.menus[i]?.choix || []).map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               )}
             </React.Fragment>

@@ -132,10 +132,12 @@ export function construireSujet(quiz: QuizAvance): ResultatSujet {
         const data = q.typeData as TexteTrousMenuData;
         // Même liste que le lecteur existant (réponses + distracteurs), mélangée,
         // sans indiquer laquelle est juste. La correction compare des TEXTES.
-        const choixParBlanc = (data.blanks || []).map((b) =>
-          melanger(Array.from(new Set([...(b.reponsesAcceptees || []), ...(b.distracteurs || [])].filter(Boolean))))
-        );
-        questions.push({ ...base, type: 'texte_trous_menu', phrase: data.phrase || '', choixParBlanc });
+        // ★ 19/12/2026 — { choix: [...] } par trou : Firestore refuse un tableau
+        //   placé directement dans un tableau (erreur « invalid-argument »).
+        const menus = (data.blanks || []).map((b) => ({
+          choix: melanger(Array.from(new Set([...(b.reponsesAcceptees || []), ...(b.distracteurs || [])].filter(Boolean)))),
+        }));
+        questions.push({ ...base, type: 'texte_trous_menu', phrase: data.phrase || '', menus });
         break;
       }
       case 'drag_drop':
