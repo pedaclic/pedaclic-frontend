@@ -101,6 +101,7 @@ import ProfEvaluationsPage        from './pages/ProfEvaluationsPage';
 import ProfEvaluationNouvellePage from './pages/ProfEvaluationNouvellePage';
 import ProfEvaluationCopiesPage   from './pages/ProfEvaluationCopiesPage';   // ★ Phase 67, étape 6
 import ProfEvaluationCopiePage    from './pages/ProfEvaluationCopiePage';    // ★ Phase 67, étape 6
+import ProfSalleControlePage      from './pages/ProfSalleControlePage';      // ★ Phase 67, étape 5
 import EleveEvaluationPage        from './pages/EleveEvaluationPage';
 import ProfQuizClassicCreatePage from './pages/ProfQuizClassicCreatePage';
 import ProfQuizClassicEditPage   from './pages/ProfQuizClassicEditPage';
@@ -352,6 +353,10 @@ const App: React.FC = () => {
         } />
         <Route path="/prof/evaluations/nouvelle" element={
           <ProfRoute><Layout><ProfEvaluationNouvellePage /></Layout></ProfRoute>
+        } />
+        {/* Étape 5 : salle de contrôle (suivi en direct, prolongation, fin forcée) */}
+        <Route path="/prof/evaluations/:sessionId" element={
+          <ProfRoute><Layout><ProfSalleControlePage /></Layout></ProfRoute>
         } />
         {/* Étape 6 : copies, notes et revue des réponses écrites */}
         <Route path="/prof/evaluations/:sessionId/copies" element={

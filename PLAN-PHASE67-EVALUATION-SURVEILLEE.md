@@ -628,4 +628,6 @@ Chaque étape : fichiers complets commentés, procédure d'intégration, tests a
 - ✅ **Étape 6 — Correction serveur, copies et revue des réponses écrites** (19/12/2026), avancée
   avant l'étape 5 à la demande de l'utilisateur : à tester (INTEGRATION-PHASE67.md, E6).
   Backend : PR #4 de `pedaclic-backend`.
-- ⏳ Étape 5 — Salle de contrôle (suivi en direct, prolongation, arrêt d'une copie).
+- ✅ **Étape 6 validée** en conditions réelles le 19/12/2026 (correction serveur, revue, notes visibles côté élève).
+- ✅ **Étape 5 — Salle de contrôle** (19/12/2026) : à tester (INTEGRATION-PHASE67.md, E5).
+- ⏳ Ouverture à tous : `EVALUATION_SURVEILLEE_ACTIVE = true` dans `src/config/phase67.ts` après validation de l'étape 5.

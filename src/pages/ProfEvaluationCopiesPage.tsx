@@ -34,7 +34,8 @@ export function libelleEtatEleve(p: ParticipantEvaluation): string {
     case 'en_attente': return 'Pas commencé';
     case 'en_cours': return 'En cours';
     case 'absent': return 'Absent';
-    case 'interrompu': return 'Interrompue';
+    // Copie arrêtée par le professeur (étape 5) : une seule personne, ou tous
+    case 'interrompu': return p.motifFin === 'cloture_globale' ? 'Arrêtée à la clôture' : 'Arrêtée par le professeur';
     case 'termine':
       switch (p.motifFin) {
         case 'echeance': return 'Temps écoulé';

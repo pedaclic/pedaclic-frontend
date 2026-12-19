@@ -303,3 +303,55 @@ Préparer une évaluation (seuil 3, durée 10 min, « Demander le plein écran �
 9. **Télécharger les notes (CSV)** → s'ouvre dans Excel, accents corrects.
 10. Programmer une nouvelle évaluation courte et la laisser se fermer seule :
     dans les 5 minutes, elle passe en « Terminées » et ses copies sont corrigées sans clic.
+
+---
+
+## Étape 5 — Salle de contrôle (19/12/2026)
+
+### Principe
+- Page `/prof/evaluations/:sessionId`, ouverte par le bouton **Salle de contrôle** de la liste.
+- Heure de référence : l'heure du **serveur**, comme chez l'élève.
+- Aucune nouvelle règle Firestore : la fin forcée et la prolongation utilisent la branche
+  « PROFESSEUR » déjà en place (étape 1) ; la modification avant l'ouverture, la règle de la session.
+- Le navigateur de l'élève réagit seul : écran « L'enseignant a mis fin à cette évaluation »,
+  nouveau compte à rebours après une prolongation.
+
+| Phase | Ce que fait le professeur |
+|---|---|
+| À venir | Modifier le titre, l'ouverture, la fermeture, la durée, le seuil d'avertissements (et prévenir les élèves) ; annuler |
+| En cours | Suivre chaque élève en direct : état, progression, temps écoulé / restant (rouge sous 2 min), avertissements, connexion ; filtrer, trier, rechercher ; journal de l'élève (clic sur une ligne) ; ajouter 5, 10, 15, 30 min ou autre (un élève, une sélection, tous ; 120 min maximum par élève, au-delà de la fermeture si besoin) ; mettre fin pour un élève ou une sélection ; **Arrêter pour tous** (taper ARRÊTER) |
+| Terminée | Bilan, accès à « Copies et notes » ; « Temps supplémentaire » tant qu'un élève prolongé compose |
+
+Les copies arrêtées sont corrigées aussitôt par le serveur.
+La liste des évaluations replie désormais les **annulées** ; « Clôturer maintenant » est
+remplacé par « Arrêter pour tous » dans la salle de contrôle (confirmation renforcée).
+
+### Fichiers
+| Fichier | Rôle |
+|---|---|
+| `src/pages/ProfSalleControlePage.tsx` | Salle de contrôle (tableau / cartes sur téléphone, panneau journal, fenêtres de confirmation, formulaire de modification) |
+| `src/services/evaluationControleService.ts` | Fin forcée, arrêt pour tous, prolongation, modification avant l'ouverture, journal en direct |
+| `src/utils/controleEvaluation.ts` | Règles pures (plafond de prolongation, contrôles de modification) |
+| `scripts/tests-phase67/test-etape5.mjs` | 6 tests (`node scripts/tests-phase67/test-etape5.mjs`) |
+| Modifiés | `App.tsx` (route), `ProfEvaluationsPage.tsx` (boutons, annulées repliées), `ProfEvaluationCopiesPage.tsx` (libellé « Arrêtée par le professeur »), `EvaluationSurveillee.css` (styles étape 5) |
+
+### Mise en ligne
+```bash
+cd ~/Developer/PedaClic-deploy
+git add -A
+git commit -m "feat(phase67): étape 5 — salle de contrôle"
+npm run deploy:prod
+```
+(Le serveur Railway n'est pas modifié par cette étape.)
+
+### Parcours de test E5 (Zaynab + 2 élèves, sur deux appareils)
+1. Programmer une évaluation qui ouvre dans 10 min → **Salle de contrôle** : « Ouvre à … dans … ».
+2. **Modifier l'horaire** (ouverture dans 2 min, prévenir les élèves) → l'élève reçoit « Évaluation modifiée » et voit le nouvel horaire.
+3. À l'ouverture : les élèves passent « En attente » → « En cours » ; la progression avance à chaque réponse.
+4. Un élève quitte l'onglet : son nombre d'avertissements et l'heure apparaissent ; clic sur la ligne → journal en direct.
+5. Couper le réseau d'un élève plus d'une minute : « Déconnecté · 1 min » ; rétablir : « Connecté ».
+6. **+ 10 min** pour un élève : « (+10 min) » dans la salle, et son compte à rebours augmente de 10 min.
+7. Cocher un élève → **Arrêter (1)** → il voit « L'enseignant a mis fin à cette évaluation » ; sa copie est corrigée.
+8. **Arrêter pour tous** (taper ARRÊTER) → les élèves restants voient l'écran de fin ; l'évaluation passe en « Terminée ».
+9. Sur téléphone : tableau en cartes, panneau du journal en bas de l'écran.
+10. Liste des évaluations : « Annulées (11) » repliée ; clic sur le titre pour les voir.

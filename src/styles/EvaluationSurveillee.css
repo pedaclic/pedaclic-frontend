@@ -3,7 +3,8 @@
  * PedaClic — Phase 67 : ÉVALUATIONS SURVEILLÉES (côté professeur)
  * ============================================================
  * Pages : ProfEvaluationsPage, ProfEvaluationNouvellePage,
- *         ProfEvaluationCopiesPage, ProfEvaluationCopiePage (étape 6)
+ *         ProfEvaluationCopiesPage, ProfEvaluationCopiePage (étape 6),
+ *         ProfSalleControlePage (étape 5)
  * Composants : SelecteurParticipants, ReponseEnClair (étape 6)
  * Couleurs et espacements : variables de src/globals.css
  * Préfixe de toutes les classes : .evs-  (vérifié : inutilisé ailleurs ; « .eval- » est pris par feuillesNotes.css)
@@ -571,3 +572,144 @@
   font-size: 0.95rem;
   color: var(--color-text-light, #6b7280);
 }
+
+/* ============================================================
+   ★ ÉTAPE 5 — SALLE DE CONTRÔLE (ProfSalleControlePage)
+   Suivi en direct, filtres, panneau « journal de l'élève »,
+   fenêtres de confirmation, liste des évaluations repliable.
+   ============================================================ */
+
+.evs-page--controle { padding-bottom: 6rem; }   /* place pour la barre de sélection collante */
+
+/* En-tête : titre à gauche, horloge à droite (empilés sur téléphone) */
+.evs-controle-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.evs-titre-page--compact { margin: 0; font-size: 1.4rem; }
+.evs-controle-horloge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 700;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.evs-controle-horloge span { font-weight: 400; font-size: 0.85rem; color: var(--color-text-light, #6b7280); }
+
+/* Compteurs cliquables : un clic filtre le tableau, un second clic retire le filtre */
+.evs-bilan-case--bouton { border: 2px solid transparent; font: inherit; text-align: left; cursor: pointer; }
+.evs-bilan-case--bouton:hover { border-color: var(--color-border, #e5e7eb); }
+.evs-bilan-case--actif { border-color: var(--color-primary, #2563eb); }
+
+/* Barre de filtres */
+.evs-filtres { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; }
+.evs-champ--ligne { font-size: 0.85rem; }
+.evs-champ--large { flex: 1 1 220px; }
+.evs-filtres select,
+.evs-champ--ligne select {
+  font: inherit;
+  font-weight: 400;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-lg, 8px);
+  background: #fff;
+}
+
+/* Lignes du tableau : un clic ouvre le journal de l'élève */
+.evs-ligne-eleve { cursor: pointer; }
+.evs-ligne-eleve:hover { background: var(--color-bg-light, #f9fafb); }
+.evs-ligne-eleve--ouverte { background: #eff6ff; }
+.evs-table-controle input[type='checkbox'] { width: 20px; height: 20px; cursor: pointer; }
+.evs-lien--nom { font-weight: 700; color: var(--color-text, #1f2937); text-decoration: none; text-align: left; }
+.evs-lien--nom:hover { text-decoration: underline; }
+
+/* Progression : barre + « 3/5 » */
+.evs-progression { display: inline-flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.evs-progression-barre {
+  display: inline-block;
+  width: 70px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-border, #e5e7eb);
+  overflow: hidden;
+}
+.evs-progression-barre > span { display: block; height: 100%; background: var(--color-primary, #2563eb); }
+
+/* Temps : rouge dans les 2 dernières minutes */
+.evs-temps { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.evs-temps--fin { color: #b91c1c; font-weight: 700; }
+
+/* Connexion : pastille verte (signal récent) ou grise (plus de signal) */
+.evs-reseau { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; white-space: nowrap; }
+.evs-reseau::before { content: ''; width: 9px; height: 9px; border-radius: 50%; }
+.evs-reseau--ok::before { background: #10b981; }
+.evs-reseau--hors { color: #92400e; font-weight: 600; }
+.evs-reseau--hors::before { background: #9ca3af; }
+
+/* Panneau « Journal de l'élève » : à droite sur ordinateur, en bas sur téléphone */
+.evs-panneau {
+  position: fixed;
+  top: 90px;
+  right: 1rem;
+  z-index: 20;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  background: var(--color-bg, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-xl, 12px);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+@media (max-width: 700px) {
+  .evs-panneau { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 70vh; border-radius: 16px 16px 0 0; }
+}
+.evs-panneau-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.evs-panneau-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding-top: 0.6rem; border-top: 1px dashed var(--color-border, #e5e7eb); }
+
+/* Fenêtres de confirmation (voile sombre + boîte centrée) */
+.evs-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.45);
+}
+.evs-modale {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.3rem 1.4rem;
+  background: var(--color-bg, #fff);
+  border-radius: var(--radius-xl, 12px);
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3);
+}
+.evs-modale p { margin: 0; }
+.evs-modale-titre { margin: 0; font-size: 1.15rem; }
+.evs-modale-actions { justify-content: flex-end; }
+
+/* Choix des minutes à ajouter (pastilles radio) */
+.evs-choix-minutes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.evs-pastille-choix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.evs-pastille-choix input { position: absolute; opacity: 0; pointer-events: none; }  /* la pastille entière est cliquable */
+.evs-pastille-choix--actif { border-color: var(--color-primary, #2563eb); background: #eff6ff; color: var(--color-primary, #2563eb); }
+.evs-pastille-choix:focus-within { outline: 2px solid var(--color-primary, #2563eb); outline-offset: 1px; }
+
+/* Liste des évaluations : groupe « Annulées » replié */
+.evs-groupe-replie > summary { cursor: pointer; list-style: revert; }
