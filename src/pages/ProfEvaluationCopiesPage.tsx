@@ -160,7 +160,7 @@ const ProfEvaluationCopiesPage: React.FC = () => {
         <Link to="/prof/evaluations" className="evs-retour">← Évaluations surveillées</Link>
       </div>
       <h1 className="evs-titre-page">Copies et notes</h1>
-      <p className="evs-sous-titre">
+      <p className="evs-chapeau">
         <strong>{session.titre}</strong> · {session.nbQuestions} questions · {session.pointsMax} points
         {Object.values(session.groupeNoms || {}).length > 0 ? ` · ${Object.values(session.groupeNoms).join(', ')}` : ''}
       </p>

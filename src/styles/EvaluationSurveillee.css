@@ -563,3 +563,11 @@
 }
 .evs-copie-modele summary { cursor: pointer; font-weight: 600; color: var(--color-primary, #2563eb); }
 .evs-copie-modele > div { margin-top: 0.4rem; padding: 0.6rem 0.8rem; background: #ecfdf5; border-radius: var(--radius-md, 6px); }
+
+/* Ligne d'information sous le titre des pages de copies (évaluation, questions, classes).
+   Distincte de .evs-sous-titre, qui est un intertitre en capitales. */
+.evs-chapeau {
+  margin: -0.5rem 0 var(--spacing-md, 1rem);
+  font-size: 0.95rem;
+  color: var(--color-text-light, #6b7280);
+}

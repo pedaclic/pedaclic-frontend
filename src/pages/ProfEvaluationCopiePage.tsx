@@ -223,7 +223,7 @@ const ProfEvaluationCopiePage: React.FC = () => {
       <section className="evs-carte evs-copie-entete">
         <div>
           <h1 className="evs-titre-page">{resultat.eleveNom || participant?.eleveNom || 'Élève'}</h1>
-          <p className="evs-sous-titre">
+          <p className="evs-chapeau">
             {resultat.groupeNom || '—'} · {session?.titre || resultat.quizTitre}
           </p>
           <p className="evs-aide">
