@@ -247,3 +247,59 @@ Préparer une évaluation (seuil 3, durée 10 min, « Demander le plein écran �
 
 ## Étape suivante
 **Étape 5 — Salle de contrôle** : suivi en direct (états, progression, temps, alertes, présence), journal par élève, fin forcée (un élève, une sélection, tous), prolongation.
+
+---
+
+## Étape 6 — Correction serveur, copies et revue des réponses écrites (19/12/2026)
+
+### Principe
+- Le corrigé ne quitte jamais le serveur. Le **serveur Railway** (dépôt `pedaclic-backend`, PR #4)
+  lit la clé, corrige et écrit les notes dans `quiz_results_v2/{session}_{élève}`.
+- À la création, la clé contient désormais une **copie figée du corrigé** (`quizCorrige`) :
+  modifier le quiz ensuite ne change pas la correction. Les évaluations créées avant
+  l'étape 6 sont corrigées d'après le quiz actuel.
+- Les **réponses écrites** (réponses courtes, textes à compléter, essais) sont relues par le
+  correcteur. L'élève ne voit sa note qu'une fois la copie **validée** ; une copie sans
+  réponse écrite est validée d'office.
+- Correction automatique toutes les 5 minutes quand le créneau est fermé ; bouton
+  « Corriger les copies terminées » pour ne pas attendre.
+
+### Fichiers du site
+| Fichier | Rôle |
+|---|---|
+| `src/services/evaluationCopiesService.ts` | Lectures (copies, résultat, journal, quiz source) et appels au serveur |
+| `src/components/evaluation/prof/ReponseEnClair.tsx` | Réponse de l'élève + corrigé, pour chaque type de question |
+| `src/pages/ProfEvaluationCopiesPage.tsx` | `/prof/evaluations/:sessionId/copies` : bilan, tableau, CSV |
+| `src/pages/ProfEvaluationCopiePage.tsx` | `/prof/evaluations/:sessionId/copies/:eleveId` : copie, revue, validation, journal |
+| `scripts/phase67/generer-correction-backend.mjs` | Génère le module de correction du serveur à partir du site |
+| Modifiés | `App.tsx` (2 routes), `ProfEvaluationsPage.tsx` (bouton « Copies et notes », correction après clôture), `evaluationSurveilleeService.ts` (corrigé figé), `progressionService.ts` (note montrée seulement si validée), `EcranFin.tsx` (message), `evaluationSurveillee.types.ts`, `EvaluationSurveillee.css` (styles étape 6) |
+| Règles | `quiz_results_v2` : aucun navigateur ne crée ni ne modifie un résultat d'évaluation surveillée (2 invariants ajoutés au garde-fou : 43) |
+| Index | `evaluations_surveillees (etat, clotureLe)` pour la correction automatique |
+
+### Mise en ligne — dans cet ordre
+1. **Serveur** : sur GitHub, fusionner la PR #4 de `pedaclic-backend`. Railway redéploie seul ;
+   dans les journaux Railway doit apparaître
+   `✅ [Cron évaluations] correction automatique toutes les 5 minutes`.
+2. **Site** :
+   ```bash
+   cd ~/Developer/PedaClic-deploy
+   git add -A
+   git commit -m "feat(phase67): étape 6 — copies, notes et revue des réponses écrites"
+   npm run deploy:prod
+   ```
+   (À la question sur la suppression d'index, répondre **No**.)
+
+### Parcours de test E6 (compte de Zaynab SOW)
+1. « Évaluations surveillées » → l'évaluation de 15 h 30 affiche **Copies et notes**.
+2. Bilan et tableau : chaque élève avec son état (remise, temps écoulé, remise auto…) et ses avertissements.
+3. **Corriger les copies terminées** → message « N copie(s) corrigée(s) ».
+4. Une copie avec une réponse courte ou un essai est **À relire** (note en italique, provisoire) ;
+   une copie sans réponse écrite est **Corrigée** (note définitive).
+5. **Relire la copie** : réponses en clair, corrigé en vert, ✓ / ✗, journal de surveillance.
+6. Changer les points d'une réponse courte, ajouter un commentaire → **Enregistrer** : l'élève ne voit toujours rien.
+7. **Valider la copie** → note définitive, passage à la copie suivante à relire ;
+   l'élève reçoit la notification « Évaluation corrigée » et voit la note dans « Mon suivi ».
+8. Essai sans points → « Valider » refusé avec un message clair.
+9. **Télécharger les notes (CSV)** → s'ouvre dans Excel, accents corrects.
+10. Programmer une nouvelle évaluation courte et la laisser se fermer seule :
+    dans les 5 minutes, elle passe en « Terminées » et ses copies sont corrigées sans clic.

@@ -1583,6 +1583,25 @@
         }
       ],
       "density": "SPARSE_ALL"
+    },
+    {
+      "collectionGroup": "evaluations_surveillees",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "etat",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "clotureLe",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ],
+      "density": "SPARSE_ALL"
     }
   ],
   "fieldOverrides": []

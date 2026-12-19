@@ -50,3 +50,6 @@ yarn-error.log*
 .cache/
 .vite/
 coverage/
+
+# Phase 67 — module de correction généré pour le backend (copié dans pedaclic-backend)
+scripts/phase67/sortie/

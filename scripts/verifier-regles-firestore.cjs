@@ -171,6 +171,10 @@ const INVARIANTS = [
    'Phase 67 : le compteur de sorties ne peut pas diminuer'],
   ['match /evenements/{evtId} {', 'allow update, delete: if false;',
    'Phase 67 : le journal des incidents est infalsifiable'],
+  ['match /quiz_results_v2/{resultId} {', "!('modeEvaluation' in request.resource.data)",
+   'Phase 67 : aucun navigateur ne crée de résultat d\'évaluation surveillée'],
+  ['match /quiz_results_v2/{resultId} {', "resource.data.get('modeEvaluation', null) != 'surveillee'",
+   'Phase 67 : aucun navigateur ne modifie la note d\'une évaluation surveillée'],
   // Refus par défaut
   ['match /{document=**} {', 'allow read, write: if false;',
    'Règle finale : tout ce qui n\'est pas prévu est refusé'],

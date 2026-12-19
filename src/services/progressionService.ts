@@ -218,9 +218,9 @@ const lireResultatsAvances = async (userId: string): Promise<QuizResult[]> => {
 
   return snap.docs
     .map((d) => ({ id: d.id, r: d.data() as any }))
-    // Phase 67 : une évaluation surveillée avec un essai encore à corriger n'est pas montrée
-    // à l'élève (note provisoire trompeuse) — décision D du plan.
-    .filter(({ r }) => !(r.modeEvaluation === 'surveillee' && r.correctionManuelle === true))
+    // Phase 67 : une évaluation surveillée n'est montrée à l'élève qu'une fois sa note
+    // DÉFINITIVE (★ étape 6 : copie validée par le correcteur, ou sans réponse écrite).
+    .filter(({ r }) => !(r.modeEvaluation === 'surveillee' && r.revueValidee !== true))
     .map(({ id, r }) => {
       const info = infos.get(r.quizId) || {};
       const details: any[] = Array.isArray(r.detailsParQuestion) ? r.detailsParQuestion : [];

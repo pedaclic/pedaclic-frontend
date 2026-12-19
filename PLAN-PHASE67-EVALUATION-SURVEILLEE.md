@@ -623,6 +623,9 @@ Chaque étape : fichiers complets commentés, procédure d'intégration, tests a
 ## 11. Avancement
 - ✅ **Étape 1 — Fondations** (18/12/2026) : voir `INTEGRATION-PHASE67.md`.
 - ✅ **Étape 2 — Configuration professeur** (validée le 19/12/2026), derrière l'interrupteur `src/config/phase67.ts` (admin seul).
-- ✅ **Étape 3 — Passage élève** (19/12/2026) : à tester (INTEGRATION-PHASE67.md, E3.4).
-- ✅ **Étape 4 — Surveillance** (19/12/2026) : à tester (INTEGRATION-PHASE67.md, E4.4).
-- ⏳ Étapes 5 et 6.
+- ✅ **Étape 3 — Passage élève** (validée le 19/12/2026 en conditions réelles).
+- ✅ **Étape 4 — Surveillance** (validée le 19/12/2026 en conditions réelles).
+- ✅ **Étape 6 — Correction serveur, copies et revue des réponses écrites** (19/12/2026), avancée
+  avant l'étape 5 à la demande de l'utilisateur : à tester (INTEGRATION-PHASE67.md, E6).
+  Backend : PR #4 de `pedaclic-backend`.
+- ⏳ Étape 5 — Salle de contrôle (suivi en direct, prolongation, arrêt d'une copie).

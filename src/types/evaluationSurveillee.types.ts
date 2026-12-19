@@ -82,6 +82,10 @@ export interface OptionsSurveillance {
 export interface SuiviCorrection {
   etat: EtatCorrection;
   nbCorriges: number;
+  /** ★ Étape 6 */
+  nbAbsents?: number;
+  /** ★ Étape 6 — élèves qui composaient encore lors de la dernière correction. */
+  nbEnCours?: number;
   derniereTentativeLe?: Timestamp | null;
   message?: string;
 }
@@ -170,6 +174,8 @@ export type CleCorrespondances = Record<string, Record<string, string>>;
 
 export interface DocumentCle {
   correspondances: CleCorrespondances;
+  /** ★ Étape 6 — corrigé figé à la création (lu par le serveur seul). */
+  quizCorrige?: { titre: string; noteMinimale: number; questions: unknown[] };
   creeLe: Timestamp;
 }
 
@@ -185,14 +191,72 @@ export type MotifFinEleve = 'soumission' | 'echeance' | 'seuil_sorties';
 export type MotifFinProf = 'fin_forcee' | 'cloture_globale';
 export type MotifFin = MotifFinEleve | MotifFinProf;
 
-export type EtatCorrectionParticipant = 'corrigee' | 'essai_a_corriger' | 'erreur';
+/**
+ * ★ Étape 6 — état de la copie, écrit par le serveur :
+ *   corrigee   : corrigée automatiquement, aucune réponse écrite → note visible par l'élève
+ *   a_revoir   : réponses écrites (courtes, à compléter, essais) à relire par le correcteur
+ *   validee    : relue et validée par le correcteur → note visible par l'élève
+ *   sans_copie : élève absent (n'a jamais commencé)
+ *   erreur     : échec passager, nouvelle tentative automatique
+ */
+export type EtatCorrectionParticipant = 'corrigee' | 'a_revoir' | 'validee' | 'sans_copie' | 'erreur';
 
 export interface CorrectionParticipant {
   etat: EtatCorrectionParticipant;
   resultatId?: string;
   note20?: number;
   corrigeLe?: Timestamp;
+  message?: string;
 }
+
+/**
+ * ★ Étape 6 — Résultat d'une copie : quiz_results_v2/{sessionId}_{eleveId}
+ * (format existant des quiz avancés, complété). Écrit UNIQUEMENT par le serveur.
+ */
+export interface DetailCopie {
+  questionId: string;
+  type: TypeQuestion;
+  pointsObtenus: number;
+  pointsMax: number;
+  isCorrect: boolean;
+  isPartiel?: boolean;
+  correctionManuelleRequise?: boolean;
+  /** Réponse écrite non vide : à relire par le correcteur. */
+  aRelire?: boolean;
+  /** Points fixés par le correcteur. */
+  revuParCorrecteur?: boolean;
+  commentaireProf?: string;
+}
+
+export interface ResultatCopie {
+  quizId: string;
+  quizTitre: string;
+  userId: string;
+  eleveNom: string;
+  groupeNom: string | null;
+  /** Réponses avec les identifiants D'ORIGINE du quiz (traduits par le serveur). */
+  reponses: ReponseEleve[];
+  detailsParQuestion: DetailCopie[];
+  score: number;
+  scoreMax: number;
+  note20: number;
+  reussi: boolean;
+  correctionManuelle: boolean;
+  tempsEcoule: number;
+  evaluationId: string;
+  modeEvaluation: 'surveillee';
+  motifFin: MotifFin | null;
+  nbSorties: number;
+  nbCollages: number;
+  revueRequise: boolean;
+  /** true : note définitive, visible par l'élève. */
+  revueValidee: boolean;
+  revue?: { revuLe?: Timestamp; revuPar?: string; revuParNom?: string };
+  datePassage?: Timestamp;
+}
+
+/** Revue envoyée au serveur : { questionId: { points, commentaire } }. */
+export type RevueQuestions = Record<string, { points?: number; commentaire?: string }>;
 
 export interface ParticipantEvaluation {
   /** = identifiant du document */

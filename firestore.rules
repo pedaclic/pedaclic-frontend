@@ -415,12 +415,17 @@ service cloud.firestore {
     match /quiz_results_v2/{resultId} {
       // ★ Audit 09/12/2026 (étape 3) : un parent ne lit que les résultats de SES enfants.
       allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || estParentDe(resource.data.userId);
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // ★ Phase 67, étape 6 : un résultat d'ÉVALUATION SURVEILLÉE n'est écrit que par le
+      //   serveur (firebase-admin) : aucun navigateur ne peut en créer un, ni en modifier un.
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid &&
+                       !('evaluationId' in request.resource.data) &&
+                       !('modeEvaluation' in request.resource.data);
       // ★ Audit 09/12/2026 (C3) : seul l'AUTEUR du quiz corrige un résultat
       //   (corrigerEssai), et uniquement les champs de correction. Avant :
       //   tout prof pouvait modifier n'importe quelle note de n'importe quel élève.
       allow update: if isAdmin() || (
                        isProf() &&
+                       resource.data.get('modeEvaluation', null) != 'surveillee' &&
                        get(/databases/$(database)/documents/quizzes_v2/$(resource.data.quizId)).data.get('auteurId', null) == request.auth.uid &&
                        request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(['detailsParQuestion', 'score', 'note20', 'correctionManuelle', 'updatedAt'])

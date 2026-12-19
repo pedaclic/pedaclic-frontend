@@ -99,6 +99,8 @@ import ProfQuizPage             from './pages/ProfQuizPage';
 // ★ Phase 67 — évaluations surveillées (côté professeur)
 import ProfEvaluationsPage        from './pages/ProfEvaluationsPage';
 import ProfEvaluationNouvellePage from './pages/ProfEvaluationNouvellePage';
+import ProfEvaluationCopiesPage   from './pages/ProfEvaluationCopiesPage';   // ★ Phase 67, étape 6
+import ProfEvaluationCopiePage    from './pages/ProfEvaluationCopiePage';    // ★ Phase 67, étape 6
 import EleveEvaluationPage        from './pages/EleveEvaluationPage';
 import ProfQuizClassicCreatePage from './pages/ProfQuizClassicCreatePage';
 import ProfQuizClassicEditPage   from './pages/ProfQuizClassicEditPage';
@@ -350,6 +352,13 @@ const App: React.FC = () => {
         } />
         <Route path="/prof/evaluations/nouvelle" element={
           <ProfRoute><Layout><ProfEvaluationNouvellePage /></Layout></ProfRoute>
+        } />
+        {/* Étape 6 : copies, notes et revue des réponses écrites */}
+        <Route path="/prof/evaluations/:sessionId/copies" element={
+          <ProfRoute><Layout><ProfEvaluationCopiesPage /></Layout></ProfRoute>
+        } />
+        <Route path="/prof/evaluations/:sessionId/copies/:eleveId" element={
+          <ProfRoute><Layout><ProfEvaluationCopiePage /></Layout></ProfRoute>
         } />
 
         {/* ========== CELLULES PÉDAGOGIQUES (Phase 49) ========== */}

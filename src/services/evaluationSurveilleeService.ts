@@ -48,7 +48,7 @@ import {
   type PhaseSession,
   type SessionEvaluation,
 } from '../types/evaluationSurveillee.types';
-import { construireSujet } from '../utils/sujetSansCorrige';
+import { construireSujet, sansUndefined } from '../utils/sujetSansCorrige';
 import { getCiblesQuiz, type CibleQuiz } from './quizCibleService';
 import { getElevesGroupe } from './profGroupeService';
 import { creerNotification } from './notificationService';
@@ -177,7 +177,11 @@ export async function creerEvaluation(d: DonneesNouvelleEvaluation): Promise<str
   if (questions.length === 0) throw new Error('Ce quiz ne contient aucune question utilisable en évaluation surveillée.');
   // ★ 19/12/2026 — un document Firestore est limité à 1 Mio : des images COLLÉES dans
   //   les énoncés (enregistrées en texte) peuvent le dépasser. Message clair plutôt qu'un échec.
-  const tailleSujet = new Blob([JSON.stringify(questions)]).size;
+  // (la clé, avec sa copie du corrigé, a une taille du même ordre : même contrôle)
+  const tailleSujet = Math.max(
+    new Blob([JSON.stringify(questions)]).size,
+    new Blob([JSON.stringify(d.quiz.questions || [])]).size
+  );
   if (tailleSujet > 900_000) {
     throw new Error(
       `Le sujet est trop volumineux (${Math.round(tailleSujet / 1024)} Ko, maximum ≈ 900 Ko), sans doute à cause ` +
@@ -218,7 +222,19 @@ export async function creerEvaluation(d: DonneesNouvelleEvaluation): Promise<str
     // (2) Sujet + clé, puis participants par lots
     const ecritures: ((b: ReturnType<typeof writeBatch>) => void)[] = [
       (b) => b.set(doc(refSession, SOUS_COL_SUJET, DOC_SUJET), { questions, creeLe: serverTimestamp() }),
-      (b) => b.set(doc(refSession, SOUS_COL_CLE, DOC_CLE), { correspondances: cle, creeLe: serverTimestamp() }),
+      // ★ Étape 6 — la clé contient aussi une COPIE FIGÉE du corrigé (questions
+      //   retenues, avec leurs bonnes réponses) : le serveur corrige d'après le quiz
+      //   tel qu'il était à la création, même si le professeur le modifie ensuite.
+      //   Document illisible par tout navigateur (règle `read: if false`).
+      (b) => b.set(doc(refSession, SOUS_COL_CLE, DOC_CLE), {
+        correspondances: cle,
+        quizCorrige: sansUndefined({
+          titre: d.quiz.titre || '',
+          noteMinimale: typeof d.quiz.noteMinimale === 'number' ? d.quiz.noteMinimale : 10,
+          questions: (d.quiz.questions || []).filter((q) => questions.some((x) => x.id === q.id)),
+        }),
+        creeLe: serverTimestamp(),
+      }),
       ...eleves.map((e) => (b: ReturnType<typeof writeBatch>) =>
         b.set(doc(refSession, SOUS_COL_PARTICIPANTS, e.eleveId), {
           eleveId: e.eleveId,

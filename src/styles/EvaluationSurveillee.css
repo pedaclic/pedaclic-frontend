@@ -2,8 +2,9 @@
  * ============================================================
  * PedaClic — Phase 67 : ÉVALUATIONS SURVEILLÉES (côté professeur)
  * ============================================================
- * Pages : ProfEvaluationsPage, ProfEvaluationNouvellePage
- * Composant : SelecteurParticipants
+ * Pages : ProfEvaluationsPage, ProfEvaluationNouvellePage,
+ *         ProfEvaluationCopiesPage, ProfEvaluationCopiePage (étape 6)
+ * Composants : SelecteurParticipants, ReponseEnClair (étape 6)
  * Couleurs et espacements : variables de src/globals.css
  * Préfixe de toutes les classes : .evs-  (vérifié : inutilisé ailleurs ; « .eval- » est pris par feuillesNotes.css)
  * Fichier : src/styles/EvaluationSurveillee.css
@@ -359,3 +360,206 @@
 .evs-badge--a_venir  { background: #dbeafe; color: #1e40af; }
 .evs-badge--terminee { background: #d1fae5; color: #065f46; }
 .evs-badge--annulee  { background: #f3f4f6; color: #4b5563; }
+
+/* ============================================================
+   ★ ÉTAPE 6 — COPIES, NOTES ET REVUE DES RÉPONSES ÉCRITES
+   Pages : ProfEvaluationCopiesPage (liste), ProfEvaluationCopiePage (une copie)
+   Composant : ReponseEnClair (réponse de l'élève + corrigé)
+   ============================================================ */
+
+/* Texte réservé aux lecteurs d'écran (en-tête de colonne « Action ») */
+.evs-invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Bouton compact (dans les lignes du tableau) */
+.evs-btn--petit { min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+
+/* ---------- Bilan (cases chiffrées) ---------- */
+.evs-bilan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+}
+.evs-bilan-case {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-bg-light, #f9fafb);
+  font-size: 0.82rem;
+  color: var(--color-text-light, #6b7280);
+}
+.evs-bilan-nombre { font-size: 1.4rem; font-weight: 700; color: var(--color-text, #1f2937); }
+.evs-bilan-case--attention { background: #fffbeb; }   /* copies à relire */
+.evs-bilan-case--ok { background: #ecfdf5; }          /* notes définitives */
+
+/* ---------- Tableau des copies (cartes empilées sur téléphone) ---------- */
+.evs-table-copies { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.evs-table-copies th {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-light, #6b7280);
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+}
+.evs-table-copies td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--color-border-light, #f3f4f6); vertical-align: middle; }
+.evs-avert { color: #b45309; font-weight: 700; }   /* au moins un avertissement */
+@media (max-width: 700px) {
+  .evs-table-copies thead { display: none; }
+  .evs-table-copies tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+  }
+  .evs-table-copies td { border: 0; padding: 0.1rem 0; }
+  /* Libellé de la colonne devant chaque valeur */
+  .evs-table-copies td[data-label]::before {
+    content: attr(data-label) " : ";
+    color: var(--color-text-light, #6b7280);
+    font-size: 0.8rem;
+  }
+}
+
+/* Note : grasse si définitive, en italique grisé si provisoire (à relire) */
+.evs-note { font-weight: 700; }
+.evs-note--provisoire { font-weight: 400; font-style: italic; color: var(--color-text-light, #6b7280); }
+
+/* Pastilles d'état de correction */
+.evs-etat-corr {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.evs-etat-corr--corrigee,
+.evs-etat-corr--validee   { background: #d1fae5; color: #065f46; }
+.evs-etat-corr--a_revoir  { background: #fef3c7; color: #92400e; }
+.evs-etat-corr--erreur    { background: #fee2e2; color: #991b1b; }
+.evs-etat-corr--aucune,
+.evs-etat-corr--sans_copie { background: #f3f4f6; color: #4b5563; }
+
+/* ---------- Une copie ---------- */
+.evs-page--copie { padding-bottom: 6rem; }   /* place pour la barre d'actions collante */
+.evs-nav-copies { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
+
+.evs-copie-entete { flex-direction: row; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+.evs-copie-entete .evs-titre-page { margin-bottom: 0.2rem; }
+.evs-copie-note { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+.evs-copie-note-valeur { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--color-primary, #2563eb); }
+
+.evs-copie-questions { list-style: none; margin: var(--spacing-md, 1rem) 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.evs-copie-question--a-relire { border-left: 4px solid #d97706; }   /* repère visuel : à relire */
+.evs-copie-question-haut { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.evs-copie-numero { font-weight: 700; }
+.evs-copie-enonce { font-weight: 500; }
+.evs-copie-enonce img { max-width: 100%; height: auto; }
+
+/* Zone du correcteur : points + commentaire */
+.evs-copie-revue {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--color-border, #e5e7eb);
+}
+.evs-copie-points { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+.evs-copie-points input {
+  width: 5.5rem;
+  min-height: 40px;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-md, 6px);
+}
+.evs-copie-points input[aria-invalid='true'] { border-color: #d97706; background: #fffbeb; }  /* essai pas encore noté */
+.evs-copie-commentaire { flex: 1 1 260px; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--color-text-light, #6b7280); }
+.evs-copie-commentaire textarea {
+  font: inherit;
+  color: var(--color-text, #1f2937);
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-md, 6px);
+  resize: vertical;
+}
+
+/* Barre d'actions de la copie : l'information à gauche, les boutons à droite */
+.evs-actions--copie { justify-content: space-between; }
+
+/* Journal de surveillance */
+.evs-journal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
+.evs-journal li { display: flex; gap: 0.75rem; }
+.evs-journal-heure { font-variant-numeric: tabular-nums; color: var(--color-text-light, #6b7280); min-width: 5.5rem; }
+
+/* ---------- ReponseEnClair : réponse de l'élève + corrigé ---------- */
+.evs-marque { font-weight: 800; margin-left: 0.3rem; }
+.evs-marque--juste { color: #047857; }
+.evs-marque--faux  { color: #b91c1c; }
+.evs-copie-vide { font-style: italic; color: var(--color-text-light, #6b7280); margin: 0; }
+.evs-copie-bloc { display: flex; flex-direction: column; gap: 0.4rem; }
+.evs-copie-bloc p { margin: 0; }
+.evs-copie-consigne { color: var(--color-text-light, #6b7280); font-size: 0.9rem; }
+.evs-copie-attendu { color: #047857; font-size: 0.88rem; }   /* corrigé en vert */
+.evs-copie-ecrit {
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-md, 6px);
+  background: var(--color-bg-light, #f9fafb);
+  border: 1px solid var(--color-border, #e5e7eb);
+}
+
+/* QCM : chaque option, cochée par l'élève et/ou attendue */
+.evs-copie-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.evs-copie-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--color-border-light, #f3f4f6);
+}
+.evs-copie-option--cochee { border-color: #93c5fd; background: #eff6ff; }
+.evs-copie-option--attendue { box-shadow: inset 3px 0 0 #10b981; }
+.evs-copie-case { font-size: 0.9rem; color: var(--color-text-light, #6b7280); }
+.evs-copie-etiquette { font-size: 0.72rem; font-weight: 700; color: #047857; text-transform: uppercase; }
+
+/* Textes à trous : chaque trou en pastille verte (juste) ou rouge (faux) */
+.evs-copie-phrase { line-height: 2; margin: 0; }
+.evs-copie-trou { padding: 0.1rem 0.45rem; border-radius: 4px; font-weight: 600; }
+.evs-copie-trou--juste { background: #d1fae5; color: #065f46; }
+.evs-copie-trou--faux  { background: #fee2e2; color: #991b1b; }
+.evs-copie-trou small { font-weight: 400; color: #047857; }
+
+/* Remise en ordre : deux colonnes (élève | attendu), une seule sur téléphone */
+.evs-copie-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 600px) { .evs-copie-colonnes { grid-template-columns: minmax(0, 1fr); } }
+.evs-copie-liste { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.evs-copie-liste-titre { list-style: none; margin-left: -1.3rem; font-weight: 700; font-size: 0.85rem; }
+.evs-copie-liste--attendue { color: #047857; }
+
+/* Mise en relation */
+.evs-copie-paires { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+/* Essai : texte de l'élève encadré, réponse modèle repliable */
+.evs-copie-essai {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-md, 6px);
+  background: var(--color-bg-light, #f9fafb);
+  border: 1px solid var(--color-border, #e5e7eb);
+  white-space: pre-wrap;
+}
+.evs-copie-modele summary { cursor: pointer; font-weight: 600; color: var(--color-primary, #2563eb); }
+.evs-copie-modele > div { margin-top: 0.4rem; padding: 0.6rem 0.8rem; background: #ecfdf5; border-radius: var(--radius-md, 6px); }

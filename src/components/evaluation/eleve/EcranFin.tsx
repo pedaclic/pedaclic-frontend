@@ -52,7 +52,7 @@ export const EcranFin: React.FC<EcranFinProps> = ({ motif, titre, nbRepondues, n
         </section>
       )}
       {aParticipe && (
-        <p className="evse-info">Votre note apparaîtra dans « Mon suivi » dès que la correction sera terminée.</p>
+        <p className="evse-info">Votre note apparaîtra dans « Mon suivi » dès que votre professeur aura terminé la correction (vous serez prévenu).</p>
       )}
 
       <div className="evse-espace" />

@@ -5,7 +5,7 @@
  * Route : /prof/evaluations
  * Liste des évaluations du professeur, regroupées : en cours / à venir /
  * terminées / annulées. Une évaluation à venir peut être annulée.
- * La salle de contrôle (suivi en direct) arrive à l'étape 5.
+ * « Copies et notes » (étape 6) ; la salle de contrôle (suivi en direct) arrive à l'étape 5.
  *
  * Placement : src/pages/ProfEvaluationsPage.tsx
  * ============================================================================
@@ -23,6 +23,7 @@ import {
 } from '../services/evaluationSurveilleeService';
 import type { PhaseSession, SessionEvaluation } from '../types/evaluationSurveillee.types';
 import { evaluationsSurveilleesVisibles } from '../config/phase67';
+import { lancerCorrection } from '../services/evaluationCopiesService';
 import '../styles/EvaluationSurveillee.css';
 
 /* Libellés et ordre d'affichage des groupes */
@@ -95,6 +96,8 @@ const ProfEvaluationsPage: React.FC = () => {
       await cloturerEvaluation(id, 'manuelle');
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, etat: 'cloturee' } : s)));
       toast.success('Évaluation clôturée : elle n\'est plus proposée aux élèves.');
+      // ★ Étape 6 — correction immédiate (sinon le serveur la fait dans les 5 minutes)
+      lancerCorrection(id).catch((e) => console.warn('[évaluation] correction différée :', e));
     } catch {
       toast.error('Clôture impossible. Réessayez.');
     } finally {
@@ -174,8 +177,14 @@ const ProfEvaluationsPage: React.FC = () => {
                       )}
                     </div>
                   )}
+                  {/* ★ Étape 6 — copies, notes et revue des réponses écrites */}
                   {(phase === 'en_cours' || phase === 'terminee') && (
-                    <p className="evs-aide">Suivi en direct et résultats : disponibles à l'étape 5 de la Phase 67.</p>
+                    <div className="evs-carte-actions">
+                      <Link className="evs-btn evs-btn--principal" to={`/prof/evaluations/${s.id}/copies`}>
+                        Copies et notes
+                      </Link>
+                      {s.correction?.etat === 'terminee' && <span className="evs-aide">Correction terminée</span>}
+                    </div>
                   )}
                 </li>
               );
