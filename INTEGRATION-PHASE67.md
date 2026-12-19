@@ -355,3 +355,26 @@ npm run deploy:prod
 8. **Arrêter pour tous** (taper ARRÊTER) → les élèves restants voient l'écran de fin ; l'évaluation passe en « Terminée ».
 9. Sur téléphone : tableau en cartes, panneau du journal en bas de l'écran.
 10. Liste des évaluations : « Annulées (11) » repliée ; clic sur le titre pour les voir.
+
+---
+
+## Ouverture à tous les professeurs (19/12/2026)
+
+`src/config/phase67.ts` : `EVALUATION_SURVEILLEE_ACTIVE = true`.
+
+| Qui | Ce qu'il voit |
+|---|---|
+| Professeur Premium actif | Bouton « Évaluation surveillée » sur ses quiz avancés, création, salle de contrôle, copies |
+| Professeur sans Premium (ou abonnement expiré) | Entrée « Évaluations surveillées » du tableau de bord : ses évaluations passées et leurs copies ; message « réservée aux professeurs Premium » à la place de la création |
+| Administrateur | Tout |
+| Élève | Inchangé : seulement les évaluations qui le ciblent |
+
+La règle Firestore (`isProfPremiumActif`) refuse de toute façon la création à un non-Premium.
+**Retour en arrière** : remettre `false`, puis `npm run deploy:prod`.
+
+```bash
+cd ~/Developer/PedaClic-deploy
+git add -A
+git commit -m "feat(phase67): ouverture des évaluations surveillées aux professeurs Premium"
+npm run deploy:prod
+```

@@ -17,7 +17,7 @@ import type { Quiz } from '../services/quizService';
 import type { QuizAvance } from '../types/quiz-advanced';
 import { Plus, FileQuestion, Layers, Lock, Pencil, Trash2, Play, Eye } from 'lucide-react';
 // ★ Phase 67 — évaluations surveillées
-import { evaluationsSurveilleesVisibles } from '../config/phase67';
+import { peutProgrammerEvaluation } from '../config/phase67';
 import { useToast } from '../contexts/ToastContext';
 /* ★ Phase 60 — affichage de la classe liée à chaque quiz */
 import { getCiblesQuiz } from '../services/quizCibleService';
@@ -305,7 +305,7 @@ const ProfQuizPage: React.FC = () => {
                         <Pencil size={16} />
                       </button>
                       {/* ★ Phase 67 — programmer une évaluation surveillée avec ce quiz */}
-                      {evaluationsSurveilleesVisibles(currentUser?.role, currentUser?.email) && (
+                      {peutProgrammerEvaluation(currentUser?.role, currentUser?.email, currentUser?.isPremium) && (
                         <button
                           onClick={() => navigate(`/prof/evaluations/nouvelle?quiz=${encodeURIComponent(`avance:${q.id}`)}`)}
                           title="Évaluation surveillée"

@@ -22,7 +22,7 @@ import {
   phaseSession,
 } from '../services/evaluationSurveilleeService';
 import type { PhaseSession, SessionEvaluation } from '../types/evaluationSurveillee.types';
-import { evaluationsSurveilleesVisibles } from '../config/phase67';
+import { evaluationsSurveilleesVisibles, peutProgrammerEvaluation } from '../config/phase67';
 import '../styles/EvaluationSurveillee.css';
 
 /* Libellés et ordre d'affichage des groupes */
@@ -103,7 +103,9 @@ const ProfEvaluationsPage: React.FC = () => {
       </div>
       <h1 className="evs-titre-page">Évaluations surveillées</h1>
       <p className="evs-aide">
-        Pour programmer une évaluation, ouvrez « Mes quiz » et cliquez sur le bouton « Évaluation surveillée » d'un quiz avancé.
+        {peutProgrammerEvaluation(currentUser?.role, currentUser?.email, currentUser?.isPremium)
+          ? 'Pour programmer une évaluation, ouvrez « Mes quiz » et cliquez sur le bouton « Évaluation surveillée » d\'un quiz avancé.'
+          : <>La programmation d'évaluations surveillées est réservée aux professeurs Premium (<Link to="/premium">découvrir Premium</Link>). Vos évaluations passées restent consultables ici.</>}
       </p>
 
       {sessions.length === 0 && (

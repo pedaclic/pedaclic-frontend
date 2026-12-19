@@ -30,7 +30,7 @@ import {
 } from '../services/evaluationSurveilleeService';
 import { construireSujet } from '../utils/sujetSansCorrige';
 import { SEUIL_SORTIES_DEFAUT } from '../types/evaluationSurveillee.types';
-import { evaluationsSurveilleesVisibles } from '../config/phase67';
+import { evaluationsSurveilleesVisibles, peutProgrammerEvaluation } from '../config/phase67';
 import { SelecteurParticipants } from '../components/evaluation/prof/SelecteurParticipants';
 import type { QuizAvance } from '../types/quiz-advanced';
 import '../styles/EvaluationSurveillee.css';
@@ -170,6 +170,15 @@ const ProfEvaluationNouvellePage: React.FC = () => {
   // Render states
   if (!evaluationsSurveilleesVisibles(currentUser?.role, currentUser?.email)) {
     return <div className="evs-page"><p>Cette fonction n'est pas encore disponible.</p></div>;
+  }
+  // ★ Ouverture 19/12/2026 — programmation réservée aux professeurs Premium actifs
+  if (!peutProgrammerEvaluation(currentUser?.role, currentUser?.email, currentUser?.isPremium)) {
+    return (
+      <div className="evs-page">
+        <p>La programmation d'évaluations surveillées est réservée aux professeurs Premium.</p>
+        <Link to="/premium" className="evs-btn evs-btn--principal">Découvrir Premium</Link>
+      </div>
+    );
   }
   if (loading) return <div className="evs-page"><p>Chargement…</p></div>;
   if (error || !quiz || !apercu) {

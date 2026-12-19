@@ -4,16 +4,20 @@
 //   EVALUATION_SURVEILLEE_ACTIVE
 //     false → fonction visible par l'ADMINISTRATEUR et par les
 //             PROFESSEURS TESTEURS listés ci-dessous ;
-//     true  → visible par tous les professeurs.
-//
-// ⚠️ Passer à true seulement quand les étapes 4 (surveillance),
-//    5 (salle de contrôle) et 6 (correction serveur) sont en ligne :
-//    sinon les copies remises ne seraient pas notées.
+//     true  → ouverte à tous les professeurs (★ 19/12/2026, après
+//             validation des étapes 1 à 6 en conditions réelles) :
+//       • PROGRAMMER une évaluation : professeurs Premium actifs
+//         (même condition que la règle Firestore isProfPremiumActif) ;
+//       • CONSULTER ses évaluations, copies et salle de contrôle :
+//         tout professeur (un abonnement expiré ne fait pas perdre
+//         l'accès aux copies déjà remises).
+//   Retour en arrière : remettre false et redéployer (les évaluations
+//   existantes sont conservées).
 // ============================================================
 
 import { hacherGraine } from '../utils/melangeDeterministe';
 
-export const EVALUATION_SURVEILLEE_ACTIVE = false;
+export const EVALUATION_SURVEILLEE_ACTIVE = true;
 
 /**
  * Professeurs testeurs (pendant le développement).
@@ -37,4 +41,18 @@ export function evaluationsSurveilleesVisibles(role?: string | null, email?: str
   if (role === 'admin') return true;
   if (role !== 'prof') return false;
   return EVALUATION_SURVEILLEE_ACTIVE || estTesteur(email);
+}
+
+/**
+ * Peut-il PROGRAMMER une nouvelle évaluation ? (bouton sur les quiz, page de création)
+ * Professeur Premium actif — `isPremium` du contexte d'authentification tient déjà
+ * compte de la date de fin d'abonnement — ou administrateur.
+ */
+export function peutProgrammerEvaluation(
+  role?: string | null,
+  email?: string | null,
+  isPremium?: boolean | null
+): boolean {
+  if (role === 'admin') return true;
+  return evaluationsSurveilleesVisibles(role, email) && isPremium === true;
 }
