@@ -177,8 +177,80 @@ export const saveQuizResult = async (submission: QuizSubmission): Promise<string
   }
 };
 
+/* ──────────────────────────────────────────────────────────────
+   ★ 19/12/2026 — L'historique inclut aussi les QUIZ AVANCÉS
+   Avant : seule la collection `quiz_results` (quiz classiques) était lue.
+   Les résultats des quiz avancés (`quiz_results_v2`, autre format)
+   n'apparaissaient ni dans l'Historique, ni dans les statistiques, ni
+   dans la performance par discipline, ni dans le graphique — alors que
+   « Quiz réussis » (progressions) les comptait : chiffres incohérents.
+   Correctif : lecture des deux collections, conversion au format
+   QuizResult, fusion triée par date. getStudentProgress,
+   getDisciplineProgress et getProgressionTemporelle passent par
+   getQuizHistory : ils sont corrigés du même coup.
+   ────────────────────────────────────────────────────────────── */
+
+/** Date Firestore / Date / texte → millisecondes (0 si absente). */
+const enMs = (d: any): number =>
+  d?.toMillis?.() ?? (d?.toDate ? d.toDate().getTime() : d ? new Date(d).getTime() || 0 : 0);
+
+/** Résultats des quiz AVANCÉS de l'élève, convertis au format QuizResult. */
+const lireResultatsAvances = async (userId: string): Promise<QuizResult[]> => {
+  // Requête simple (aucun index composite requis) ; tri fait après fusion
+  const snap = await getDocs(query(collection(db, 'quiz_results_v2'), where('userId', '==', userId)));
+
+  // Titre et discipline lus sur le quiz (absents des anciens résultats)
+  const ids = [...new Set(snap.docs.map((d) => d.data().quizId).filter(Boolean))] as string[];
+  const infos = new Map<string, { titre?: string; disciplineId?: string; disciplineNom?: string }>();
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const q = await getDoc(doc(db, 'quizzes_v2', id));
+        if (q.exists()) {
+          const x = q.data() as any;
+          infos.set(id, { titre: x.titre, disciplineId: x.disciplineId, disciplineNom: x.disciplineNom });
+        }
+      } catch {
+        /* quiz supprimé ou illisible (brouillon d'un autre auteur) : valeurs du résultat */
+      }
+    })
+  );
+
+  return snap.docs
+    .map((d) => ({ id: d.id, r: d.data() as any }))
+    // Phase 67 : une évaluation surveillée avec un essai encore à corriger n'est pas montrée
+    // à l'élève (note provisoire trompeuse) — décision D du plan.
+    .filter(({ r }) => !(r.modeEvaluation === 'surveillee' && r.correctionManuelle === true))
+    .map(({ id, r }) => {
+      const info = infos.get(r.quizId) || {};
+      const details: any[] = Array.isArray(r.detailsParQuestion) ? r.detailsParQuestion : [];
+      const scoreMax = Number(r.scoreMax) || 0;
+      const pourcentage = scoreMax > 0
+        ? Math.round(((Number(r.score) || 0) / scoreMax) * 100)
+        : Math.round((Number(r.note20) || 0) * 5);
+      return {
+        id,
+        quizId: r.quizId || '',
+        quizTitre: r.quizTitre || info.titre || 'Quiz avancé',
+        disciplineId: r.disciplineId || info.disciplineId || r.disciplineNom || 'autre',
+        disciplineNom: r.disciplineNom || info.disciplineNom || '',
+        userId,
+        score: Number(r.score) || 0,
+        totalPoints: scoreMax,
+        pourcentage,
+        reponses: [],
+        tempsEcoule: Number(r.tempsEcoule) || 0,
+        datePassage: r.datePassage,
+        reussi: Boolean(r.reussi),
+        nombreQuestions: details.length,
+        bonnesReponses: details.filter((x) => x?.isCorrect).length,
+      } as QuizResult;
+    });
+};
+
 /**
- * Récupère l'historique des quiz passés par un élève.
+ * Récupère l'historique des quiz passés par un élève
+ * (quiz classiques ET avancés, du plus récent au plus ancien).
  */
 export const getQuizHistory = async (
   userId: string,
@@ -192,11 +264,21 @@ export const getQuizHistory = async (
     );
     if (maxResults) q = query(q, limit(maxResults));
 
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((docSnap) => ({
+    const [snapshot, avances] = await Promise.all([
+      getDocs(q),
+      // Non bloquant : en cas d'échec, l'historique classique reste affiché
+      lireResultatsAvances(userId).catch((e) => {
+        console.warn('[historique] Résultats des quiz avancés illisibles :', e);
+        return [] as QuizResult[];
+      }),
+    ]);
+    const classiques = snapshot.docs.map((docSnap) => ({
       id: docSnap.id,
       ...docSnap.data(),
     })) as QuizResult[];
+
+    const fusion = [...classiques, ...avances].sort((a, b) => enMs(b.datePassage) - enMs(a.datePassage));
+    return maxResults ? fusion.slice(0, maxResults) : fusion;
   } catch (error) {
     console.error("Erreur récupération historique :", error);
     throw error;

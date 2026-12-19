@@ -23,6 +23,7 @@ import {
   Timestamp
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { getQuizHistory } from './progressionService';
 
 // ==================== INTERFACES INTERNES ====================
 
@@ -236,16 +237,10 @@ function diffJours(d1: Date, d2: Date): number {
  */
 export async function getResultatsEleve(userId: string): Promise<QuizResultDoc[]> {
   try {
-    const q = query(
-      collection(db, 'quiz_results'),
-      where('userId', '==', userId),
-      orderBy('datePassage', 'desc')
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    })) as QuizResultDoc[];
+    // ★ 19/12/2026 — même source que l'Historique : quiz CLASSIQUES et AVANCÉS
+    //   (évaluations surveillées comprises), triés du plus récent au plus ancien.
+    //   Avant : `quiz_results` seul → lacunes et objectifs ignoraient les quiz avancés.
+    return (await getQuizHistory(userId)) as unknown as QuizResultDoc[];
   } catch (error) {
     console.error('Erreur récupération résultats élève:', error);
     return [];
