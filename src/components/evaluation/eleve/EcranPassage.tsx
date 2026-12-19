@@ -8,7 +8,9 @@
  *  • bannière hors-ligne ;
  *  • une question à la fois, grille de navigation, Précédente / Suivante ;
  *  • « Terminer l'épreuve » avec confirmation ;
- *  • remise automatique à l'échéance.
+ *  • remise automatique à l'échéance ;
+ *  • ★ étape 4 : surveillance des sorties (avertissement X / Y, remise au
+ *    seuil), présence « en ligne », collages et reconnexions journalisés.
  *
  * Sauvegarde : chaque choix est écrit tout de suite ; la saisie de texte est
  * regroupée (0,8 s). Rien n'est attendu : hors-ligne, Firestore garde les
@@ -27,7 +29,17 @@ import type {
   SessionEvaluation,
   SujetEvaluation,
 } from '../../../types/evaluationSurveillee.types';
-import { enregistrerPosition, enregistrerReponse } from '../../../services/evaluationEleveService';
+import {
+  enregistrerCollage,
+  enregistrerPosition,
+  enregistrerReconnexion,
+  enregistrerReponse,
+  enregistrerSortie,
+} from '../../../services/evaluationEleveService';
+import { useSurveillanceFenetre } from '../../../hooks/useSurveillanceFenetre';
+import { usePresence } from '../../../hooks/usePresence';
+import type { IncidentSortie, TypeSortie } from '../../../utils/detecteurSorties';
+import { ModaleAvertissement } from './ModaleAvertissement';
 import { formaterDuree } from '../../../utils/horlogeServeur';
 import { QuestionSurveillee, reponseDonnee } from './QuestionSurveillee';
 
@@ -128,9 +140,46 @@ export const EcranPassage: React.FC<EcranPassageProps> = ({
   const terminer = useCallback((motif: MotifFinEleve) => {
     if (remise.current) return;
     remise.current = true;
+    setSurveillanceActive(false);
     viderFile();
     onRemettre(motif);
   }, [viderFile, onRemettre]);
+
+  /* ═════════ ★ Étape 4 — SURVEILLANCE ═════════ */
+  const [surveillanceActive, setSurveillanceActive] = useState(true);
+  const [avertissement, setAvertissement] = useState<{ numero: number; type: TypeSortie } | null>(null);
+  // Compteur local (le serveur fait foi ; on prend le plus grand des deux)
+  const sorties = useRef(participant.nbSorties || 0);
+  sorties.current = Math.max(sorties.current, participant.nbSorties || 0);
+  const seuil = session.options.seuilSorties;
+
+  const surIncident = useCallback((incident: IncidentSortie) => {
+    if (remise.current) return;
+    const numero = sorties.current + 1;
+    sorties.current = numero;
+    if (seuil > 0 && numero >= seuil) {
+      // Seuil atteint : réponses en attente envoyées, puis compteur + remise en UNE écriture
+      remise.current = true;
+      setSurveillanceActive(false);
+      viderFile();
+      enregistrerSortie(session.id, uid, incident, true, onRefus);
+      return;
+    }
+    enregistrerSortie(session.id, uid, incident, false, onRefus);
+    setAvertissement({ numero, type: incident.type });
+  }, [seuil, session.id, uid, viderFile, onRefus]);
+
+  useSurveillanceFenetre({ actif: surveillanceActive, pleinEcran: session.options.pleinEcran, surIncident });
+  usePresence(session.id, uid, surveillanceActive);
+
+  // Retour du réseau après une coupure : information pour le professeur
+  const etaitHorsLigne = useRef(!enLigne);
+  useEffect(() => {
+    if (enLigne && etaitHorsLigne.current) enregistrerReconnexion(session.id, uid);
+    etaitHorsLigne.current = !enLigne;
+  }, [enLigne, session.id, uid]);
+
+  const surCollageBloque = useCallback(() => enregistrerCollage(session.id, uid), [session.id, uid]);
 
   // Remise automatique à l'échéance (heure serveur)
   const restant = echeance - maintenant;
@@ -180,6 +229,7 @@ export const EcranPassage: React.FC<EcranPassageProps> = ({
           reponse={reponses[q.id]}
           onReponse={surReponse(q.id)}
           collageAutorise={session.options.collageAutorise}
+          onCollageBloque={surCollageBloque}
         />
       </main>
 
@@ -212,6 +262,17 @@ export const EcranPassage: React.FC<EcranPassageProps> = ({
         </div>
         <button type="button" className="evse-lien-danger" onClick={() => setConfirmer(true)}>Terminer l'épreuve</button>
       </footer>
+
+      {/* ===== ★ Étape 4 — Avertissement de sortie (bloquant) ===== */}
+      {avertissement && (
+        <ModaleAvertissement
+          numero={avertissement.numero}
+          seuil={seuil}
+          type={avertissement.type}
+          pleinEcranDemande={session.options.pleinEcran}
+          onFermer={() => setAvertissement(null)}
+        />
+      )}
 
       {/* ===== Confirmation de remise ===== */}
       {confirmer && (

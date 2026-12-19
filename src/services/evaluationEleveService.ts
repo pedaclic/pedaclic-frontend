@@ -24,8 +24,10 @@
 import {
   collection,
   doc,
+  addDoc,
   getDoc,
   getDocs,
+  increment,
   onSnapshot,
   query,
   where,
@@ -44,7 +46,9 @@ import {
   SOUS_COL_SUJET,
   DOC_SUJET,
   SOUS_COL_PARTICIPANTS,
+  SOUS_COL_EVENEMENTS,
   type MotifFinEleve,
+  type TypeEvenement,
   type ParticipantEvaluation,
   type SessionEvaluation,
   type SujetEvaluation,
@@ -58,6 +62,12 @@ const refSession = (sid: string) => doc(db, COL_EVALUATIONS, sid);
 const refParticipant = (sid: string, uid: string) => doc(db, COL_EVALUATIONS, sid, SOUS_COL_PARTICIPANTS, uid);
 
 const versSession = (id: string, d: any): SessionEvaluation => ({ id, ...d });
+
+/* ★ Étape 4 — heure (appareil) de la dernière écriture de l'élève :
+   le battement de présence n'écrit que si rien n'est parti depuis 30 s. */
+let derniereEcriture = 0;
+const noterEcriture = () => { derniereEcriture = Date.now(); };
+export const msDepuisDerniereEcriture = () => Date.now() - derniereEcriture;
 
 /* ─────────────────────────────────────────────────────────────
    Liste pour le tableau de bord
@@ -174,7 +184,9 @@ export async function demarrer(session: SessionEvaluation, sujet: SujetEvaluatio
     ordreQuestions,
     ordreChoix,
     appareil: mobile ? 'mobile' : 'ordinateur',
+    derniereActivite: serverTimestamp(), // ★ étape 4 : présence
   });
+  noterEcriture();
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -198,13 +210,74 @@ export function enregistrerReponse(
     refParticipant(sid, uid),
     new FieldPath('reponses', questionId), nettoyer(reponse),
     'nbRepondues', progression.nbRepondues,
-    'questionCourante', progression.questionCourante
+    'questionCourante', progression.questionCourante,
+    'derniereActivite', serverTimestamp() // ★ étape 4 : chaque réponse vaut signal de présence
   ).catch(surRefus);
+  noterEcriture();
 }
 
 /** Simple changement de question (progression visible par le professeur). */
 export function enregistrerPosition(sid: string, uid: string, questionCourante: number, surRefus: (e: Error) => void): void {
-  updateDoc(refParticipant(sid, uid), { questionCourante }).catch(surRefus);
+  updateDoc(refParticipant(sid, uid), { questionCourante, derniereActivite: serverTimestamp() }).catch(surRefus);
+  noterEcriture();
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ★ Étape 4 — SURVEILLANCE : incidents, collages, présence
+   ───────────────────────────────────────────────────────────── */
+
+/** Journal (création seule, horodaté par le serveur). Échec sans conséquence pour l'épreuve. */
+function journaliser(sid: string, uid: string, type: TypeEvenement, dureeAbsenceSec: number | null, heureClient: number, compteDansSeuil: boolean) {
+  addDoc(collection(refParticipant(sid, uid), SOUS_COL_EVENEMENTS), {
+    type,
+    survenuLe: serverTimestamp(),
+    heureClient: Timestamp.fromMillis(heureClient),
+    dureeAbsenceSec,
+    compteDansSeuil,
+  }).catch((e) => console.warn('[surveillance] journal non enregistré :', e));
+}
+
+/**
+ * Sortie de fenêtre : journal + compteur (+1, ne peut que croître).
+ * `remise` = seuil atteint : le compteur ET la remise partent dans la MÊME
+ * écriture (la règle Firestore seuilRespecte() l'exige).
+ */
+export function enregistrerSortie(
+  sid: string,
+  uid: string,
+  incident: { type: 'onglet_cache' | 'perte_focus' | 'sortie_plein_ecran'; dureeMs: number | null; debut: number },
+  remise: boolean,
+  surRefus: (e: Error) => void
+): void {
+  const dureeSec = incident.dureeMs === null ? null : Math.round(incident.dureeMs / 1000);
+  journaliser(sid, uid, incident.type, dureeSec, incident.debut, true);
+  updateDoc(refParticipant(sid, uid), {
+    nbSorties: increment(1),
+    derniereSortieLe: serverTimestamp(),
+    derniereActivite: serverTimestamp(),
+    ...(remise ? { etat: 'termine', motifFin: 'seuil_sorties', termineLe: serverTimestamp() } : {}),
+  }).catch(surRefus);
+  noterEcriture();
+}
+
+/** Tentative de collage bloquée : journal + compteur (ne compte PAS dans le seuil). */
+export function enregistrerCollage(sid: string, uid: string): void {
+  journaliser(sid, uid, 'collage', null, Date.now(), false);
+  updateDoc(refParticipant(sid, uid), { nbCollages: increment(1), derniereActivite: serverTimestamp() })
+    .catch((e) => console.warn('[surveillance] collage non compté :', e));
+  noterEcriture();
+}
+
+/** Retour du réseau après une coupure (information pour le professeur). */
+export function enregistrerReconnexion(sid: string, uid: string): void {
+  journaliser(sid, uid, 'reconnexion', null, Date.now(), false);
+}
+
+/** Battement de présence : « en ligne » côté professeur. */
+export function enregistrerPresence(sid: string, uid: string): void {
+  updateDoc(refParticipant(sid, uid), { derniereActivite: serverTimestamp() })
+    .catch(() => undefined); // échec silencieux : l'élève apparaîtra « déconnecté »
+  noterEcriture();
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -212,6 +285,7 @@ export function enregistrerPosition(sid: string, uid: string, questionCourante: 
    ───────────────────────────────────────────────────────────── */
 export function remettre(sid: string, uid: string, motif: MotifFinEleve, surRefus: (e: Error) => void): void {
   updateDoc(refParticipant(sid, uid), { etat: 'termine', motifFin: motif, termineLe: serverTimestamp() }).catch(surRefus);
+  noterEcriture();
 }
 
 /** Attend l'envoi des écritures en file, au plus `delaiMs` (true si tout est parti). */

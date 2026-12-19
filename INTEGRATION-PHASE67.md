@@ -200,5 +200,50 @@ node --input-type=module -e 'import ts from "typescript";import fs from "node:fs
 ```
 puis ajouter le nombre affiché dans `EMPREINTES_TESTEURS`.
 
+---
+
+# Étape 4 : surveillance des sorties de fenêtre
+
+## E4.1 Fichiers
+### Créés
+| Fichier | Rôle |
+|---|---|
+| `src/utils/detecteurSorties.ts` | Logique pure : un incident par départ (blur + page cachée = 1), absences < 2 s ignorées, clic dans une vidéo intégrée ignoré, sortie du plein écran sans double comptage |
+| `src/hooks/useSurveillanceFenetre.ts` | Branchement sur `visibilitychange`, `blur`/`focus`, `fullscreenchange` (+ vérification chaque seconde) |
+| `src/hooks/usePresence.ts` | Signal « en ligne » toutes les 45 s, seulement si rien n'a été écrit depuis 30 s |
+| `src/components/evaluation/eleve/ModaleAvertissement.tsx` | « Avertissement X / Y », bouton actif après 3 s, retour en plein écran |
+| `scripts/tests-phase67/test-etape4.mjs` | 9 tests du détecteur |
+
+### Modifiés
+| Fichier | Modification |
+|---|---|
+| `src/services/evaluationEleveService.ts` | `enregistrerSortie` (journal + compteur ; **au seuil : compteur + remise dans la même écriture**, exigé par la règle `seuilRespecte`), `enregistrerCollage`, `enregistrerReconnexion`, `enregistrerPresence` ; `derniereActivite` ajouté à chaque écriture |
+| `src/components/evaluation/eleve/EcranPassage.tsx` | Surveillance active pendant l'épreuve, avertissement, remise au seuil, présence, collages, reconnexions |
+| `src/styles/EvaluationSurveilleeEleve.css` | Styles de l'avertissement |
+
+Aucune règle Firestore modifiée (tout était prévu à l'étape 1).
+
+## E4.2 Vérifications faites
+`tsc` : 0 erreur · construction : réussie · tests : étape 1 8/8, étape 4 9/9 · garde-fou : ✅ 41.
+
+## E4.3 Mise en ligne
+```bash
+cd ~/Developer/PedaClic-deploy
+git add -A
+git commit -m "feat(phase67): étape 4 — surveillance des sorties de fenêtre"
+npm run deploy:prod
+```
+
+## E4.4 Parcours de test (élève de test, sur téléphone de préférence)
+Préparer une évaluation (seuil 3, durée 10 min, « Demander le plein écran » coché sur ordinateur).
+1. Passer à une autre application 5 s puis revenir : avertissement « 1 / 3 », bouton grisé 3 s ?
+2. Dérouler une notification 1 s puis revenir : **aucun** avertissement ?
+3. Sur une question avec vidéo YouTube : lancer la vidéo n'entraîne **aucun** avertissement ?
+4. Ordinateur, plein écran : touche Échap → « Vous avez quitté le plein écran », bouton « Revenir en plein écran et continuer » ?
+5. Troisième sortie : **pas** d'avertissement, écran « Copie remise automatiquement » (nombre maximal d'avertissements) ?
+6. Coller du texte dans une réponse longue : refusé ?
+7. Console Firebase › participant : `nbSorties` = 3, `nbCollages` ≥ 1, `etat` « termine », `motifFin` « seuil_sorties », `derniereActivite` récente ; sous-collection `evenements` : un document par incident (`type`, `survenuLe`, `dureeAbsenceSec`, `compteDansSeuil`) ?
+8. Mode « avertissements illimités » : « Avertissement n° 4 », pas de remise automatique ?
+
 ## Étape suivante
-**Étape 4 — Surveillance** : détection des sorties de fenêtre (onglet, application, plein écran), avertissement bloquant « X / Y », seuil de remise automatique, journal des incidents, battement de présence, journalisation des collages.
+**Étape 5 — Salle de contrôle** : suivi en direct (états, progression, temps, alertes, présence), journal par élève, fin forcée (un élève, une sélection, tous), prolongation.

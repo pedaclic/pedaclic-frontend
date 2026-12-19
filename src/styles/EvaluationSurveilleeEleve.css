@@ -290,3 +290,34 @@
 .evse-carte-dashboard-titre { font-size: 18px; }
 .evse-carte-dashboard-temps { font-size: 15px; font-weight: 600; color: #1e40af; font-variant-numeric: tabular-nums; }
 .evse-carte-dashboard .evse-btn { align-self: flex-start; margin-top: 6px; }
+
+/* ==================== ★ ÉTAPE 4 — AVERTISSEMENT DE SORTIE ==================== */
+
+/* Fenêtre centrée, au-dessus de tout (voile .evse-voile déjà défini) */
+.evse-avert { align-items: center; gap: 14px; }
+.evse-avert h2 { font-size: 20px; line-height: 1.3; }
+
+/* Pastille ronde avec le triangle d'alerte */
+.evse-avert-icone {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #fee2e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* « Avertissement 2 / 3 » */
+.evse-avert-compteur {
+  background: #dc2626;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Bouton sombre (maquette) */
+.evse-btn--sombre { background: #1f2937; color: #fff; }
+.evse-btn--sombre:disabled { background: #6b7280; opacity: 1; }
