@@ -305,7 +305,7 @@ const ProfQuizPage: React.FC = () => {
                         <Pencil size={16} />
                       </button>
                       {/* ★ Phase 67 — programmer une évaluation surveillée avec ce quiz */}
-                      {evaluationsSurveilleesVisibles(currentUser?.role) && (
+                      {evaluationsSurveilleesVisibles(currentUser?.role, currentUser?.email) && (
                         <button
                           onClick={() => navigate(`/prof/evaluations/nouvelle?quiz=${encodeURIComponent(`avance:${q.id}`)}`)}
                           title="Évaluation surveillée"

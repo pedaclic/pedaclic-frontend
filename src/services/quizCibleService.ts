@@ -21,6 +21,7 @@
 
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
+import { getGroupesProf } from './cahierTextesService';
 
 /* ──────────────────────────────────────────────
    Type : une cible de quiz (classe / groupe)
@@ -94,4 +95,28 @@ export function libelleCible(c: CibleQuiz, avecProf = false): string {
   const niveau = c.classeNiveau ? ` (${c.classeNiveau})` : '';
   const prof = avecProf && c.profNom ? ` · ${c.profNom}` : '';
   return `${c.nom}${niveau}${prof}`;
+}
+
+/* ──────────────────────────────────────────────
+   ★ 19/12/2026 — Classes proposées dans « Classe cible » des éditeurs de quiz
+   (création / modification, quiz classiques et avancés).
+     • professeur : SES classes actives + la classe déjà liée même archivée
+                    (comportement inchangé) ;
+     • admin      : TOUTES les classes actives de la plateforme (règle Phase 60,
+                    autorisée par firestore.rules : isAdmin()), libellées avec
+                    le nom du professeur pour distinguer les homonymes.
+   ────────────────────────────────────────────── */
+export async function classesPourSelecteur(
+  uid: string,
+  role: string | undefined,
+  groupeLie?: string | null
+): Promise<{ id: string; nom: string }[]> {
+  if (role === 'admin') {
+    const cibles = await getCiblesQuiz({ inclureIds: [groupeLie] });
+    return cibles.map((c) => ({ id: c.id, nom: libelleCible(c, true) }));
+  }
+  const grps = await getGroupesProf(uid);
+  return grps
+    .filter((g: any) => !g.statut || g.statut === 'actif' || g.id === groupeLie)
+    .map((g: any) => ({ id: g.id, nom: g.statut && g.statut !== 'actif' ? `${g.nom} (archivée)` : g.nom }));
 }

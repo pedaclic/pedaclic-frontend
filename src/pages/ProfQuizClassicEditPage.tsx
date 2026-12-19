@@ -17,7 +17,7 @@ import {
 } from '../services/quizService';
 import type { Question } from '../services/quizService';
 import DisciplineService from '../services/disciplineService';
-import { getGroupesProf } from '../services/cahierTextesService';
+import { classesPourSelecteur } from '../services/quizCibleService';
 import { Plus, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 /* ★ Phase 60 — éditeur de questions étendu, partagé avec l'admin */
@@ -49,10 +49,9 @@ const ProfQuizClassicEditPage: React.FC = () => {
       if (!currentUser?.uid || !quizId) return;
       try {
         setLoading(true);
-        const [quiz, discs, grps] = await Promise.all([
+        const [quiz, discs] = await Promise.all([
           getQuizById(quizId),
           DisciplineService.getAll(),
-          getGroupesProf(currentUser.uid),
         ]);
         if (!quiz) {
           setError('Quiz introuvable');
@@ -67,14 +66,8 @@ const ProfQuizClassicEditPage: React.FC = () => {
         setDisciplines(discs.map((d: any) => ({ id: d.id, nom: d.nom || d.name })));
         // ★ Phase 60 — la classe déjà liée reste proposée même archivée
         // (sinon le prof devait la remplacer pour pouvoir enregistrer).
-        setGroupes(
-          grps
-            .filter((g) => !g.statut || g.statut === 'actif' || g.id === quiz.groupeId)
-            .map((g) => ({
-              id: g.id,
-              nom: g.statut && g.statut !== 'actif' ? `${g.nom} (archivée)` : g.nom,
-            }))
-        );
+        // ★ 19/12/2026 — admin : toutes les classes ; prof : inchangé (classe liée gardée même archivée)
+        setGroupes(await classesPourSelecteur(currentUser.uid, currentUser.role, quiz.groupeId));
         setTitre(quiz.titre);
         setDisciplineId(quiz.disciplineId || '');
         setGroupeId(quiz.groupeId || '');

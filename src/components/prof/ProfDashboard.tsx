@@ -470,7 +470,7 @@ const ProfDashboard: React.FC = () => {
             📝 Mes quiz
           </button>
           {/* ★ Phase 67 — visible selon src/config/phase67.ts */}
-          {evaluationsSurveilleesVisibles(currentUser?.role) && (
+          {evaluationsSurveilleesVisibles(currentUser?.role, currentUser?.email) && (
             <button
               className="prof-nav-btn"
               onClick={() => navigate('/prof/evaluations')}

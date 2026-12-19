@@ -11,7 +11,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { QuizEditor } from '../components/quiz/QuizEditor';
-import { getGroupesProf, attacherQuizASeance } from '../services/cahierTextesService';
+import { attacherQuizASeance } from '../services/cahierTextesService';
+import { classesPourSelecteur } from '../services/quizCibleService';
 import DisciplineService from '../services/disciplineService';
 import { useToast } from '../contexts/ToastContext';
 // ★ Phase 63 — quiz importé depuis un fichier externe (tampon mémoire, lecture unique)
@@ -83,7 +84,7 @@ const ProfQuizAvanceCreatePage: React.FC = () => {
       try {
         const [discs, grps] = await Promise.all([
           DisciplineService.getAll(),
-          getGroupesProf(currentUser.uid),
+          classesPourSelecteur(currentUser.uid, currentUser.role),
         ]);
         setDisciplines(
           discs.map((d: any) => ({
@@ -92,7 +93,7 @@ const ProfQuizAvanceCreatePage: React.FC = () => {
             classe: d.classe || '',
           }))
         );
-        setGroupes(grps.filter((g) => !g.statut || g.statut === 'actif').map((g) => ({ id: g.id, nom: g.nom })));
+        setGroupes(grps); // ★ 19/12/2026 — admin : toutes les classes (classesPourSelecteur)
       } catch (err) {
         console.error('Erreur chargement:', err);
       } finally {

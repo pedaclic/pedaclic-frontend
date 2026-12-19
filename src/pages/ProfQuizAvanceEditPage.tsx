@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { QuizEditor } from '../components/quiz/QuizEditor';
 import { getQuizAvance } from '../services/quizAdvancedService';
 import DisciplineService from '../services/disciplineService';
-import { getGroupesProf } from '../services/cahierTextesService';
+import { classesPourSelecteur } from '../services/quizCibleService';
 import type { QuizAvance } from '../types/quiz-advanced';
 import { useToast } from '../contexts/ToastContext';
 
@@ -33,10 +33,9 @@ const ProfQuizAvanceEditPage: React.FC = () => {
       if (!currentUser?.uid || !quizId) return;
       try {
         setLoading(true);
-        const [quiz, discs, grps] = await Promise.all([
+        const [quiz, discs] = await Promise.all([
           getQuizAvance(quizId),
           DisciplineService.getAll(),
-          getGroupesProf(currentUser.uid),
         ]);
         if (!quiz) {
           setError('Quiz introuvable');
@@ -57,14 +56,8 @@ const ProfQuizAvanceEditPage: React.FC = () => {
           }))
         );
         // ★ Phase 60 — la classe déjà liée reste proposée même archivée
-        setGroupes(
-          grps
-            .filter((g) => !g.statut || g.statut === 'actif' || g.id === quiz.groupeId)
-            .map((g) => ({
-              id: g.id,
-              nom: g.statut && g.statut !== 'actif' ? `${g.nom} (archivée)` : g.nom,
-            }))
-        );
+        // ★ 19/12/2026 — admin : toutes les classes ; prof : inchangé (classe liée gardée même archivée)
+        setGroupes(await classesPourSelecteur(currentUser.uid, currentUser.role, quiz.groupeId));
       } catch (err) {
         console.error('Erreur chargement:', err);
         setError('Erreur de chargement');

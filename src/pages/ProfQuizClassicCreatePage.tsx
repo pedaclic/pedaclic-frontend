@@ -16,7 +16,8 @@ import {
 } from '../services/quizService';
 import type { Question } from '../services/quizService';
 import DisciplineService from '../services/disciplineService';
-import { getGroupesProf, attacherQuizASeance } from '../services/cahierTextesService';
+import { attacherQuizASeance } from '../services/cahierTextesService';
+import { classesPourSelecteur } from '../services/quizCibleService';
 import { Plus, Trash2, ArrowLeft } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 /* ★ Phase 60 — éditeur de questions étendu, partagé avec l'admin */
@@ -101,10 +102,10 @@ const ProfQuizClassicCreatePage: React.FC = () => {
       try {
         const [discs, grps] = await Promise.all([
           DisciplineService.getAll(),
-          getGroupesProf(currentUser.uid),
+          classesPourSelecteur(currentUser.uid, currentUser.role),
         ]);
         setDisciplines(discs.map((d: any) => ({ id: d.id, nom: d.nom || d.name })));
-        setGroupes(grps.filter((g) => !g.statut || g.statut === 'actif').map((g) => ({ id: g.id, nom: g.nom })));
+        setGroupes(grps); // ★ 19/12/2026 — admin : toutes les classes (classesPourSelecteur)
       } catch (err) {
         console.error('Erreur chargement:', err);
       } finally {

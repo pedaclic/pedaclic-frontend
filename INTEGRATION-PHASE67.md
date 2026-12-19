@@ -191,5 +191,14 @@ Puis avec le **compte élève de test** (idéalement sur un téléphone) :
 
 Non testable avant l'étape 5 : fin forcée par le professeur (le verrouillage est déjà prêt côté élève et dans les règles).
 
+## E3.5 Professeurs testeurs (19/12/2026)
+`src/config/phase67.ts` : tant que `EVALUATION_SURVEILLEE_ACTIVE = false`, la fonction est visible par l'**administrateur** et par les **professeurs testeurs** (chacun ne voit que **ses** classes). Le dépôt étant public, seules les **empreintes** des adresses sont stockées.
+
+Pour ajouter un testeur, calculer son empreinte (Terminal, dans le dossier du projet) :
+```bash
+node --input-type=module -e 'import ts from "typescript";import fs from "node:fs";const js=ts.transpileModule(fs.readFileSync("src/utils/melangeDeterministe.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;const m=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));console.log(m.hacherGraine("phase67:"+process.argv[1].trim().toLowerCase()))' adresse@exemple.com
+```
+puis ajouter le nombre affiché dans `EMPREINTES_TESTEURS`.
+
 ## Étape suivante
 **Étape 4 — Surveillance** : détection des sorties de fenêtre (onglet, application, plein écran), avertissement bloquant « X / Y », seuil de remise automatique, journal des incidents, battement de présence, journalisation des collages.

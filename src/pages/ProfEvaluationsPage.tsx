@@ -88,7 +88,7 @@ const ProfEvaluationsPage: React.FC = () => {
   };
 
   // Render states
-  if (!evaluationsSurveilleesVisibles(currentUser?.role)) {
+  if (!evaluationsSurveilleesVisibles(currentUser?.role, currentUser?.email)) {
     return <div className="evs-page"><p>Cette fonction n'est pas encore disponible.</p></div>;
   }
   if (loading) return <div className="evs-page"><p>Chargement…</p></div>;
