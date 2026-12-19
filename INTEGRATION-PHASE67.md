@@ -125,9 +125,71 @@ Puis, quand les tests sont bons : `npm run deploy:prod`.
 7. **Console Firebase › Firestore › evaluations_surveillees** : la session, `sujet/contenu` (aucun `isCorrect`, choix nommés `c1`, `c2`…), `cle/correspondances`, un document par élève dans `participants` (état `en_attente`).
 8. **Annuler** l'évaluation depuis la liste → carte « Annulée ».
 
-## E2.5 Remarques
+## E2.5 Statut
+✅ En ligne et validée le 19/12/2026 (8 points du parcours de test).
+Correctif : préfixe CSS `.evs-` — `.eval-actions` (opacity 0) existait déjà dans `feuillesNotes.css` et masquait la barre d'actions.
+
+## E2.6 Remarques
 - **Notification aux élèves** : l'option est enregistrée ; l'envoi sera branché à l'étape 3, avec l'écran élève (inutile de prévenir des élèves qui ne peuvent pas encore passer l'épreuve).
 - **Modification** d'une évaluation programmée (prévue par les règles jusqu'à l'ouverture) : à ajouter à l'étape 5 dans la salle de contrôle ; en attendant, annuler puis reprogrammer.
 
+---
+
+# Étape 3 : passage de l'épreuve par l'élève
+
+## E3.1 Fichiers
+
+### Créés
+| Fichier | Rôle |
+|---|---|
+| `src/services/evaluationEleveService.ts` | Mes évaluations, écoutes en direct (session + ma copie), lecture du sujet, démarrage (ordre figé par élève), sauvegarde des réponses **sans attendre** (file hors-ligne), remise, attente de l'envoi |
+| `src/utils/horlogeServeur.ts` + `src/hooks/useHorlogeServeur.ts` | Heure serveur estimée (en-tête HTTP « Date », puis recalage sur `demarreLe`) : le changement d'heure du téléphone est sans effet |
+| `src/utils/htmlSur.ts` | Nettoyage DOMPurify des énoncés (aucun script, cadre, formulaire ni lien de sortie) |
+| `src/hooks/useMaParticipation.ts`, `src/hooks/useMesEvaluations.ts` | Écoute de la copie (avec « en attente d'envoi ») ; liste pour le tableau de bord (toutes les 2 min) |
+| `src/components/evaluation/eleve/QuestionSurveillee.tsx` | Afficheurs des 9 types (QCM, vrai/faux, réponse courte, textes à trous, ordre ↑↓, relations, essai), anti-copie de base, collage bloqué sauf option |
+| `src/components/evaluation/eleve/EcranPassage.tsx` | Barre fixe (chrono, X / N, sauvegarde), bannière hors-ligne, grille, remise avec confirmation, remise automatique à l'échéance |
+| `src/components/evaluation/eleve/SalleAttente.tsx`, `EcranFin.tsx`, `CarteEvaluationEnCours.tsx` | Salle d'attente, écrans de fin (8 cas), carte du tableau de bord |
+| `src/pages/EleveEvaluationPage.tsx` | Enchaînement attente → épreuve → fin, plein écran (option) |
+| `src/styles/EvaluationSurveilleeEleve.css` | Styles élève (préfixe `.evse-`, vérifié libre), pensés pour le téléphone |
+
+### Modifiés
+| Fichier | Modification |
+|---|---|
+| `src/App.tsx` | Route `/eleve/evaluations/:sessionId` (`EleveRoute`, **sans** `Layout`) |
+| `src/components/student/StudentDashboard.tsx` | Carte « Évaluation surveillée » sous l'en-tête (invisible s'il n'y en a pas) |
+| `src/services/evaluationSurveilleeService.ts` | Notification individuelle à chaque élève à la création (option « Prévenir les élèves »), jamais bloquante |
+
+Aucune règle Firestore modifiée à cette étape.
+
+## E3.2 Vérifications faites
+`tsc --noEmit` : 0 erreur · construction complète (`vite build`) : réussie · tests étape 1 : 8/8 · garde-fou : ✅ 41 · préfixe `.evse-` : aucun conflit.
+
+## E3.3 Mise en ligne
+```bash
+cd ~/Developer/PedaClic-deploy
+npm install dompurify          # déjà présent dans node_modules : l'ajoute aux dépendances directes
+git add -A
+git commit -m "feat(phase67): étape 3 — passage de l'épreuve par l'élève"
+npm run deploy:prod
+```
+
+## E3.4 Parcours de test (admin + compte élève de test)
+Préparation, avec **admin@pedaclic.sn** : programmer une évaluation qui **ouvre dans 3 minutes**, **durée 5 min**, en ajoutant l'élève de test par la recherche, « Prévenir les élèves » coché.
+
+Puis avec le **compte élève de test** (idéalement sur un téléphone) :
+1. La cloche affiche-t-elle « Évaluation surveillée : … » ?
+2. Le tableau de bord montre-t-il la carte avec « Ouvre dans 02:xx » ?
+3. Dans la salle d'attente, le compte à rebours tourne-t-il, avec le bouton « Commencer » grisé jusqu'à l'ouverture ?
+4. À l'ouverture, « Commencer » affiche-t-il l'épreuve avec un chrono d'environ 05:00 ?
+5. Après quelques réponses, la barre indique-t-elle « ✔ Enregistré · n réponses », et la grille colore-t-elle les questions répondues ?
+6. Après un **rechargement de la page**, retrouve-t-on le même ordre des questions et des choix, les réponses déjà données et la même question ?
+7. En **mode avion** : bannière « Connexion perdue », réponses possibles, « ⏳ en attente d'envoi » ; au retour du réseau, « ✔ Enregistré » ?
+8. Copier un énoncé (appui long, clic droit) est-il impossible ? Coller dans une réponse longue est-il refusé ?
+9. « Terminer l'épreuve » → confirmation (« Il reste N questions… ») → « Copie remise » ?
+10. Console Firebase › `evaluations_surveillees/{id}/participants/{uid élève}` : `etat` « termine », `reponses` avec des identifiants `c1`, `i2`…, `ordreQuestions`, `demarreLe` renseignés ?
+11. Seconde évaluation (durée 2 min) laissée sans réponse jusqu'au bout : écran « Temps écoulé » ?
+
+Non testable avant l'étape 5 : fin forcée par le professeur (le verrouillage est déjà prêt côté élève et dans les règles).
+
 ## Étape suivante
-**Étape 3 — Passage élève** : carte sur le tableau de bord élève, salle d'attente, écran de passage (sauvegarde à chaque clic, hors-ligne, rechargement), remise et écrans de fin.
+**Étape 4 — Surveillance** : détection des sorties de fenêtre (onglet, application, plein écran), avertissement bloquant « X / Y », seuil de remise automatique, journal des incidents, battement de présence, journalisation des collages.

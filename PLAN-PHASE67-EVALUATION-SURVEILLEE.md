@@ -622,5 +622,6 @@ Chaque étape : fichiers complets commentés, procédure d'intégration, tests a
 
 ## 11. Avancement
 - ✅ **Étape 1 — Fondations** (18/12/2026) : voir `INTEGRATION-PHASE67.md`.
-- ✅ **Étape 2 — Configuration professeur** (18/12/2026), derrière l'interrupteur `src/config/phase67.ts` (admin seul).
-- ⏳ Étapes 3 à 6.
+- ✅ **Étape 2 — Configuration professeur** (validée le 19/12/2026), derrière l'interrupteur `src/config/phase67.ts` (admin seul).
+- ✅ **Étape 3 — Passage élève** (19/12/2026) : à tester (INTEGRATION-PHASE67.md, E3.4).
+- ⏳ Étapes 4 à 6.

@@ -108,6 +108,8 @@ import type { Resource } from '../../types';
 import RejoindreGroupe from './RejoindreGroupe';
 import FeuillesNotesView from '../shared/FeuillesNotesView';
 import ProgressBar from '../shared/ProgressBar';                        // ★ Phase 14
+// ★ Phase 67 — évaluations surveillées à venir / en cours
+import { CarteEvaluationEnCours } from '../evaluation/eleve/CarteEvaluationEnCours';
 
 /* ══════════════════════════════════════════════
    TYPES LOCAUX
@@ -351,6 +353,9 @@ const StudentDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* ★ Phase 67 — carte « Évaluation surveillée » (rien si aucune) */}
+      <CarteEvaluationEnCours uid={currentUser?.uid} />
 
       {/* ══════════════════════════════════════════════
           CARTES STATISTIQUES (enrichies Phase 14)

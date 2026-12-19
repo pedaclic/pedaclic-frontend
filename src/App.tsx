@@ -99,6 +99,7 @@ import ProfQuizPage             from './pages/ProfQuizPage';
 // ★ Phase 67 — évaluations surveillées (côté professeur)
 import ProfEvaluationsPage        from './pages/ProfEvaluationsPage';
 import ProfEvaluationNouvellePage from './pages/ProfEvaluationNouvellePage';
+import EleveEvaluationPage        from './pages/EleveEvaluationPage';
 import ProfQuizClassicCreatePage from './pages/ProfQuizClassicCreatePage';
 import ProfQuizClassicEditPage   from './pages/ProfQuizClassicEditPage';
 import ProfQuizAvanceCreatePage  from './pages/ProfQuizAvanceCreatePage';
@@ -257,6 +258,10 @@ const App: React.FC = () => {
         {/* ========== ESPACE ÉLÈVE ========== */}
         <Route path="/eleve/dashboard" element={<Layout><StudentDashboard /></Layout>} />
         <Route path="/eleve/suivi"     element={<Layout><StudentSuivi /></Layout>} />
+        {/* ★ Phase 67 — évaluation surveillée : plein écran, SANS <Layout> */}
+        <Route path="/eleve/evaluations/:sessionId" element={
+          <EleveRoute><EleveEvaluationPage /></EleveRoute>
+        } />
 
         {/* Jeu de plateau pédagogique (outil ludique, accessible à tous les
             utilisateurs connectés ; conçu pour les élèves). */}

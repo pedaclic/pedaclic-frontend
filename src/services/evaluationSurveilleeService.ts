@@ -50,6 +50,7 @@ import {
 import { construireSujet } from '../utils/sujetSansCorrige';
 import { getCiblesQuiz, type CibleQuiz } from './quizCibleService';
 import { getElevesGroupe } from './profGroupeService';
+import { creerNotification } from './notificationService';
 
 /* ─────────────────────────────────────────────────────────────
    Types propres au formulaire
@@ -238,7 +239,42 @@ export async function creerEvaluation(d: DonneesNouvelleEvaluation): Promise<str
     }
     throw new Error('La création a échoué (réseau ou droits). Rien n\'a été envoyé aux élèves ; réessayez.');
   }
+
+  // (3) Notification aux élèves (étape 3) — jamais bloquante : la session existe déjà.
+  //     Le serveur Railway relaie chaque notification vers les téléphones (push).
+  if (d.options.notifierEleves) {
+    notifierEleves(refSession.id, d, eleves.map((e) => e.eleveId)).catch((err) =>
+      console.warn('[évaluation] notifications partiellement envoyées :', err)
+    );
+  }
   return refSession.id;
+}
+
+/** Une notification individuelle par élève (règle : un prof notifie des destinataires un par un). */
+async function notifierEleves(sessionId: string, d: DonneesNouvelleEvaluation, eleveIds: string[]): Promise<void> {
+  const quand = d.debut.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const jusqua = d.fin.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const duree = d.dureeMinutes ? ` Durée : ${d.dureeMinutes} min.` : '';
+  for (let i = 0; i < eleveIds.length; i += 10) {
+    await Promise.allSettled(
+      eleveIds.slice(i, i + 10).map((eleveId) =>
+        creerNotification({
+          destinataireId: eleveId,
+          destinataireRole: 'eleve',
+          type: 'annonce',
+          titre: `Évaluation surveillée : ${d.titre.trim()}`,
+          message: `Ouverture ${quand} (jusqu'à ${jusqua}).${duree} Restez sur la page pendant l'épreuve.`,
+          lienAction: `/eleve/evaluations/${sessionId}`,
+          labelAction: "Voir l'évaluation",
+          emetteurId: d.profId,
+          emetteurNom: d.profNom,
+          entiteId: sessionId,
+          entiteType: 'autre',
+          canal: 'in_app',
+        })
+      )
+    );
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────
