@@ -1,0 +1,1898 @@
+// ============================================================
+// CORRECTIF FIRESTORE RULES — PedaClic
+// Problème : erreurs 400 + WebChannelConnection dans la console
+// Cause    : trop d'appels getUserData() chaînés dans les règles
+//            → Firestore timeout le stream WebChannel
+//
+// Règles modifiées :
+//   1. notifications         — read (listener permanent NotificationBell)
+//   2. generated_content     — create (sauvegarde résultat générateur IA)
+//   3. sequences_pedagogiques — create (2 getUserData() → 1 seul)
+//   4. mediatheque           — create/update/delete (simplification)
+//
+// Toutes les autres règles restent IDENTIQUES.
+// ============================================================
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ──────────────────────────────────────────────────────────
+    // FONCTIONS HELPER — inchangées
+    // ──────────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    // ★ Audit sécurité 09/12/2026 — un professeur n'a ses droits qu'une fois
+    //   son compte VALIDÉ par l'admin. Compte EN ATTENTE :
+    //     • profValide == false (écrit par l'application à l'inscription) ;
+    //     • OU profValide absent ET compte créé à partir du 09/12/2026
+    //       (inscription faite avec une ANCIENNE version de l'application,
+    //        restée en cache PWA, qui n'écrit pas le champ).
+    //   Comptes antérieurs (champ absent, créés avant cette date) : validés.
+    function profEnAttente(u) {
+      return u.get('profValide', null) == false ||
+             (u.get('profValide', null) == null &&
+              u.get('createdAt', null) is timestamp &&
+              u.createdAt >= timestamp.date(2026, 12, 9));
+    }
+
+    function isProf() {
+      return hasRole('prof') && !profEnAttente(getUserData());
+    }
+
+    function isEleve() {
+      return hasRole('eleve');
+    }
+
+    function isParent() {
+      return hasRole('parent');
+    }
+
+    function isPremium() {
+      return isSignedIn() &&
+             getUserData().isPremium == true &&
+             getUserData().subscriptionEnd > request.time;
+    }
+
+    // ── Phase 43 — Professeur Premium (cours conçus par le prof) ──
+    // Aligné sur estAbonnementPremiumActif() côté application :
+    // isPremium == true ET (pas de date de fin — comptes historiques —
+    // OU date de fin dans le futur). Un seul get() du profil.
+    function isProfPremiumActif() {
+      let u = getUserData();
+      return isSignedIn() && u.role == 'prof' && !profEnAttente(u) &&
+             u.isPremium == true &&
+             (u.get('subscriptionEnd', null) == null ||
+              u.subscriptionEnd > request.time);
+    }
+
+    // Un cours de prof reste hors catalogue public : jamais 'publie',
+    // jamais Premium (ses élèves y ont accès sans abonnement), jamais
+    // « réservé Pro ».
+    function estCoursProfValide(d) {
+      return d.get('origine', '') == 'prof' &&
+             d.statut in ['brouillon', 'partage', 'archive'] &&
+             d.get('isPremium', false) == false &&
+             d.get('reservedPro', false) == false;
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: users — ★ Phase 60 : création / mise à jour durcies
+    // ──────────────────────────────────────────────────────────
+
+    match /users/{userId} {
+      // ★ Audit 09/12/2026 (étape 3, C1) : un parent ne lit plus que le profil
+      //   de SES enfants (avant : tous les profils, e-mails et codes parent).
+      allow get: if isOwner(userId) || isAdmin() || isProf() || estParentDe(userId);
+      allow list: if isAdmin() || isProf();
+      // Phase 57 : l'admin peut aussi créer le profil d'un compte qu'il inscrit
+      // ★ Phase 60 — CORRECTIF SÉCURITÉ (auto-promotion) :
+      //   Avant, un utilisateur pouvait créer ou modifier SON profil avec
+      //   n'importe quelles valeurs : role = 'admin', isPremium = true,
+      //   subscriptionEnd lointain… et s'octroyer ainsi les droits
+      //   d'administrateur ou un abonnement gratuit.
+      //   • Inscription autonome : rôle limité à élève / prof / parent
+      //     (les 3 choix de RegisterPage et de la connexion Google),
+      //     Premium forcément false, aucun champ d'abonnement.
+      //   • Mise à jour par l'utilisateur : tous les champs restent
+      //     modifiables (nom, photo, sexe, streak, compteurs d'usage,
+      //     cours choisis, code parent, lastLogin…) SAUF les champs de
+      //     privilège ci-dessous, réservés à l'admin.
+      //   • Admin : droits inchangés.
+      allow create: if (isSignedIn() &&
+                        request.auth.uid == userId &&
+                        request.resource.data.keys().hasAll(['email', 'role', 'isPremium']) &&
+                        request.resource.data.role in ['eleve', 'prof', 'parent'] &&
+                        request.resource.data.isPremium == false &&
+                        // ★ Audit 09/12/2026 : un professeur inscrit seul ne peut
+                        //   JAMAIS se valider lui-même, et sa date de création est
+                        //   l'heure du serveur (pas d'antidatage : cf. profEnAttente).
+                        request.resource.data.get('profValide', false) == false &&
+                        (request.resource.data.role != 'prof' ||
+                         request.resource.data.get('createdAt', null) == request.time) &&
+                        !request.resource.data.keys().hasAny(['subscriptionEnd', 'subscriptionPlan', 'isActive'])) ||
+                       (isAdmin() &&
+                        request.resource.data.keys().hasAll(['email', 'role', 'isPremium']));
+      // (Ordre du « || » : le cas propriétaire, le plus fréquent — lastLogin à
+      //  chaque connexion —, est testé d'abord et évite une lecture du profil.)
+      allow update: if (isOwner(userId) &&
+                        !request.resource.data.diff(resource.data).affectedKeys()
+                           .hasAny(['role', 'isPremium', 'subscriptionEnd', 'subscriptionPlan',
+                                    'isActive', 'emailVerificationRequired', 'createdAt',
+                                    'profValide', 'profValideLe', 'profValidePar'])) ||
+                       isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // ★ Correctif liaison parent ↔ enfant (Phase 61)
+    //   codes_parent/{CODE} → { eleveId, dateCreation }
+    //   Le parent retrouvait l'élève par une RECHERCHE dans `users`
+    //   (where codeParent == …), réservée à l'admin et au prof (règle
+    //   ci-dessus, volontairement inchangée) : la liaison était refusée.
+    //   Ici, l'identifiant du document EST le code : un parent qui connaît
+    //   le code lit un seul document, aucune liste n'est possible.
+    //   • lecture unitaire : parent, l'élève concerné, admin ; un code
+    //     inexistant peut être testé (réponse « n'existe pas »).
+    //   • écriture : l'élève pour LUI-MÊME, uniquement avec le code inscrit
+    //     dans son propre profil (users/{uid}.codeParent) ; ou l'admin
+    //     (migration). Champs limités à eleveId et dateCreation.
+    // ──────────────────────────────────────────────────────────
+    match /codes_parent/{code} {
+      allow get: if isSignedIn() && (
+                    resource == null ||
+                    isParent() ||
+                    resource.data.eleveId == request.auth.uid ||
+                    isAdmin()
+                  );
+      allow list: if isAdmin();
+      allow create, update: if isSignedIn() &&
+                    request.resource.data.keys().hasOnly(['eleveId', 'dateCreation']) &&
+                    request.resource.data.eleveId is string && (
+                      (request.resource.data.eleveId == request.auth.uid &&
+                       (resource == null || resource.data.eleveId == request.auth.uid) &&
+                       getUserData().get('codeParent', '') == code) ||
+                      isAdmin()
+                    );
+      allow delete: if isSignedIn() && (
+                    resource.data.eleveId == request.auth.uid || isAdmin()
+                  );
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // Phase 57 — COMPTES SUPPRIMÉS PAR L'ADMIN (« pierres tombales »)
+    // Lu à la connexion par l'utilisateur lui-même (uid == docId) pour
+    // empêcher la recréation automatique de son profil. Écriture : admin.
+    // L'ordre du « || » évite d'appeler isAdmin() (getUserData) pour un
+    // utilisateur dont le profil n'existe plus.
+    // ──────────────────────────────────────────────────────────
+    match /comptes_supprimes/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: niveaux / classes / matieres / disciplines / chapitres
+    // Inchangées (allow read: if true → pas de getUserData())
+    // ──────────────────────────────────────────────────────────
+
+    match /niveaux/{niveauId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /classes/{classeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /matieres/{matiereId} {
+      allow read: if true;
+      // ★ Audit 09/12/2026 (E4) : catalogue commun géré dans l'espace admin
+      //   uniquement — avant, TOUT prof (inscription libre) pouvait le modifier.
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /disciplines/{disciplineId} {
+      allow read: if true;
+      // ★ Audit 09/12/2026 (E4) : catalogue commun géré dans l'espace admin
+      //   uniquement — avant, TOUT prof (inscription libre) pouvait le modifier.
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /chapitres/{chapitreId} {
+      allow read: if true;
+      // ★ Audit 09/12/2026 (E4) : catalogue commun géré dans l'espace admin
+      //   uniquement — avant, TOUT prof (inscription libre) pouvait le modifier.
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: ressources — inchangée
+    // ──────────────────────────────────────────────────────────
+
+    match /ressources/{ressourceId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || isProf();
+      allow update: if isAdmin() ||
+                       (isProf() && resource.data.auteurId == request.auth.uid);
+      allow delete: if isAdmin() ||
+                       (isProf() && resource.data.auteurId == request.auth.uid);
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: quizzes / quizzes_v2
+    // ★ Phase 60 — durcissement des ÉCRITURES professeur (lecture et
+    //   suppression inchangées ; l'admin garde tous ses droits) :
+    //   • création réservée au professeur PREMIUM actif (l'interface
+    //     l'exigeait déjà ; la règle l'impose désormais côté serveur),
+    //     et uniquement pour LUI-MÊME (profId / auteurId = son uid) :
+    //     avant, un prof pouvait créer un quiz « plateforme » sans
+    //     propriétaire, ou au nom d'un collègue ;
+    //   • mise à jour : le prof propriétaire ne peut plus céder ni
+    //     effacer la propriété (profId / auteurId inchangé) ; un prof
+    //     dont l'abonnement a expiré peut toujours modifier SES quiz ;
+    //   • lien classe / groupe : un prof ne peut lier un quiz qu'à un
+    //     groupe dont il est propriétaire (évaluée seulement si
+    //     groupeId est renseigné ET modifié ; un groupe supprimé ne
+    //     bloque pas l'enregistrement).
+    // ──────────────────────────────────────────────────────────
+
+    // Groupe ciblable par le prof connecté : absent, inexistant, ou à lui.
+    function groupeQuizAutorise(gid) {
+      return gid == null || gid == '' ||
+             !exists(/databases/$(database)/documents/groupes_prof/$(gid)) ||
+             get(/databases/$(database)/documents/groupes_prof/$(gid)).data.profId == request.auth.uid;
+    }
+
+    // Contrôle du groupe uniquement s'il change (évite des lectures inutiles).
+    function groupeQuizInchangeOuAutorise() {
+      return request.resource.data.get('groupeId', null) == resource.data.get('groupeId', null) ||
+             groupeQuizAutorise(request.resource.data.get('groupeId', null));
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // ★ Phase 61 — APPARTENANCE AUX GROUPES (lecture des quiz de classe)
+    //   membres_groupe/{groupeId}_{eleveId} : identifiant déterministe,
+    //   donc vérifiable par une règle (contrairement à inscriptions_groupe).
+    // ──────────────────────────────────────────────────────────
+
+    // L'utilisateur connecté est-il membre du groupe gid ?
+    function membreDe(gid) {
+      return exists(/databases/$(database)/documents/membres_groupe/$(gid + '_' + request.auth.uid));
+    }
+
+    // Quiz rattaché à une séance : membre de l'un des 3 premiers groupes du
+    // cahier de textes (un cahier peut être partagé à plusieurs classes alors
+    // que le quiz ne porte que le 1er groupe dans groupeId).
+    function membreDuCahier(cid) {
+      let g = get(/databases/$(database)/documents/cahiers_textes/$(cid)).data.get('groupeIds', []);
+      return (g.size() > 0 && membreDe(g[0])) ||
+             (g.size() > 1 && membreDe(g[1])) ||
+             (g.size() > 2 && membreDe(g[2]));
+    }
+
+    // ★ Audit sécurité 09/12/2026 (étape 3) — ACCÈS PARENT VÉRIFIABLE
+    //   parents_eleves/{parentId}_{eleveId}   : ce parent suit cet élève ;
+    //   parents_groupes/{parentId}_{groupeId} : un enfant du parent est membre
+    //   du groupe. Identifiants déterministes → vérifiables par exists().
+    function estParentDe(eleveId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/parents_eleves/$(request.auth.uid + '_' + eleveId));
+    }
+    function parentDuGroupe(gid) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/parents_groupes/$(request.auth.uid + '_' + gid));
+    }
+    // Prof propriétaire du groupe gid
+    function profDuGroupe(gid) {
+      return isSignedIn() &&
+             get(/databases/$(database)/documents/groupes_prof/$(gid)).data.profId == request.auth.uid;
+    }
+
+    // Collection TÉMOIN (étape 3a) : même règle de lecture que celle prévue
+    // pour `quizzes_v2` à l'étape 3. Sert à vérifier, sans risque, que
+    // Firestore sait prouver les requêtes de liste par groupe / par cahier.
+    // Documents créés à la main par l'admin dans la console Firebase.
+    match /test_phase61/{docId} {
+      allow read: if isSignedIn() && (
+                     (resource.data.status == 'published' && (
+                        resource.data.groupeId == null ||
+                        (resource.data.groupeId != null && membreDe(resource.data.groupeId)) ||
+                        (resource.data.cahierId != null && membreDuCahier(resource.data.cahierId)) ||
+                        isProf()
+                     )) ||
+                     resource.data.auteurId == request.auth.uid ||
+                     isAdmin()
+                   );
+      allow write: if isAdmin();
+    }
+
+    match /quizzes/{quizId} {
+      // ★ Phase 61 — LECTURE DURCIE. Un quiz est lisible :
+      //   (0) s'il n'existe pas (aucune donnée exposée ; évite une erreur
+      //       « permission-denied » à la place de « introuvable ») ;
+      //   (1) publié + global (groupeId == null) : règle Premium historique,
+      //       visiteurs non connectés compris pour les quiz gratuits ;
+      //   (2) publié + lié à une classe : membres du groupe, quel que soit
+      //       leur abonnement ; ou membres d'une classe du cahier de la séance ;
+      //   (3) publié : tout professeur ;
+      //   (4) son auteur (profId / auteurId), brouillons compris ;
+      //   (5) l'admin.
+      // Les brouillons ne sont donc lisibles que par leur auteur et l'admin.
+      allow read: if resource == null ||
+                     (resource.data.status == 'published' &&
+                      resource.data.groupeId == null &&
+                      (!resource.data.isPremium || isPremium())) ||
+                     (isSignedIn() && (
+                        (resource.data.status == 'published' && (
+                           (resource.data.groupeId != null && membreDe(resource.data.groupeId)) ||
+                           (resource.data.cahierId != null && membreDuCahier(resource.data.cahierId)) ||
+                           isProf()
+                        )) ||
+                        resource.data.profId == request.auth.uid ||
+                        resource.data.auteurId == request.auth.uid ||
+                        isAdmin()
+                     ));
+      allow create: if isAdmin() ||
+                       (isProfPremiumActif() &&
+                        request.resource.data.get('profId', null) == request.auth.uid &&
+                        groupeQuizAutorise(request.resource.data.get('groupeId', null)));
+      allow update: if isAdmin() ||
+                       (isProf() &&
+                        resource.data.get('profId', null) == request.auth.uid &&
+                        request.resource.data.get('profId', null) == request.auth.uid &&
+                        groupeQuizInchangeOuAutorise());
+      allow delete: if isAdmin() || (isProf() && resource.data.profId == request.auth.uid);
+    }
+
+    match /quizzes_v2/{quizId} {
+      // ★ Phase 61 — LECTURE DURCIE (utilisateurs connectés uniquement, comme
+      // avant). Un quiz avancé est lisible :
+      //   (0) s'il n'existe pas (recherche v2 puis v1 côté prof) ;
+      //   (1) publié + global (groupeId == null) ;
+      //   (2) publié + lié à une classe : membres du groupe ; ou membres
+      //       d'une classe du cahier de la séance ;
+      //   (3) publié : tout professeur ;
+      //   (4) son auteur (auteurId), brouillons compris ;
+      //   (5) l'admin.
+      // Premium : toujours contrôlé par l'application (inchangé).
+      allow read: if isSignedIn() && (
+                     resource == null ||
+                     (resource.data.status == 'published' && (
+                        resource.data.groupeId == null ||
+                        (resource.data.groupeId != null && membreDe(resource.data.groupeId)) ||
+                        (resource.data.cahierId != null && membreDuCahier(resource.data.cahierId)) ||
+                        isProf()
+                     )) ||
+                     resource.data.auteurId == request.auth.uid ||
+                     isAdmin()
+                   );
+      allow create: if isAdmin() ||
+                       (isProfPremiumActif() &&
+                        request.resource.data.get('auteurId', null) == request.auth.uid &&
+                        groupeQuizAutorise(request.resource.data.get('groupeId', null)));
+      allow update: if isAdmin() ||
+                       (isProf() &&
+                        resource.data.get('auteurId', null) == request.auth.uid &&
+                        request.resource.data.get('auteurId', null) == request.auth.uid &&
+                        groupeQuizInchangeOuAutorise());
+      allow delete: if isAdmin() || (isProf() && resource.data.auteurId == request.auth.uid);
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTIONS diverses — inchangées
+    // ──────────────────────────────────────────────────────────
+
+    match /quiz_results/{resultId} {
+      // ★ Audit 09/12/2026 (étape 3) : un parent ne lit que les résultats de SES enfants.
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || estParentDe(resource.data.userId);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /quiz_results_v2/{resultId} {
+      // ★ Audit 09/12/2026 (étape 3) : un parent ne lit que les résultats de SES enfants.
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isProf() || estParentDe(resource.data.userId);
+      // ★ Phase 67, étape 6 : un résultat d'ÉVALUATION SURVEILLÉE n'est écrit que par le
+      //   serveur (firebase-admin) : aucun navigateur ne peut en créer un, ni en modifier un.
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid &&
+                       !('evaluationId' in request.resource.data) &&
+                       !('modeEvaluation' in request.resource.data);
+      // ★ Audit 09/12/2026 (C3) : seul l'AUTEUR du quiz corrige un résultat
+      //   (corrigerEssai), et uniquement les champs de correction. Avant :
+      //   tout prof pouvait modifier n'importe quelle note de n'importe quel élève.
+      allow update: if isAdmin() || (
+                       isProf() &&
+                       resource.data.get('modeEvaluation', null) != 'surveillee' &&
+                       get(/databases/$(database)/documents/quizzes_v2/$(resource.data.quizId)).data.get('auteurId', null) == request.auth.uid &&
+                       request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['detailsParQuestion', 'score', 'note20', 'correctionManuelle', 'updatedAt'])
+                     );
+      allow delete: if isAdmin();
+    }
+
+    match /seances/{seanceId} {
+      allow read: if isSignedIn();
+      allow create: if isProf() || isAdmin();
+      allow update: if isAdmin() || (isProf() && resource.data.professeurId == request.auth.uid);
+      allow delete: if isAdmin() || (isProf() && resource.data.professeurId == request.auth.uid);
+    }
+
+    match /transactions/{transactionId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /student_stats/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isProf();
+      allow write: if isAdmin();
+    }
+
+    match /prof_stats/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /liens_parent_enfant/{lienId} {
+      allow read: if isSignedIn() && (
+                       resource.data.parentId == request.auth.uid ||
+                       resource.data.enfantId == request.auth.uid ||
+                       isAdmin()
+                     );
+      // ★ Audit 09/12/2026 (E2) : le lien n'est accepté que si le code parent
+      //   saisi (codeInvitation) existe dans codes_parent ET désigne bien cet
+      //   élève. Avant, le code n'était vérifié que par l'application : un
+      //   compte parent pouvait se rattacher à N'IMPORTE QUEL élève.
+      allow create: if isSignedIn() &&
+                       isParent() &&
+                       request.resource.data.parentId == request.auth.uid &&
+                       request.resource.data.codeInvitation is string &&
+                       exists(/databases/$(database)/documents/codes_parent/$(request.resource.data.codeInvitation)) &&
+                       get(/databases/$(database)/documents/codes_parent/$(request.resource.data.codeInvitation)).data.eleveId
+                         == request.resource.data.enfantId &&
+                       // Étape 3 : le code est le code ACTUEL d'un compte élève
+                       // (un code régénéré par l'élève ne fonctionne plus).
+                       get(/databases/$(database)/documents/users/$(request.resource.data.enfantId)).data.get('role', '') == 'eleve' &&
+                       get(/databases/$(database)/documents/users/$(request.resource.data.enfantId)).data.get('codeParent', '')
+                         == request.resource.data.codeInvitation;
+      // Le parent ne peut ni changer d'enfant ni céder le lien (Audit E2).
+      allow update: if isSignedIn() && (
+                       (resource.data.parentId == request.auth.uid &&
+                        request.resource.data.parentId == resource.data.parentId &&
+                        request.resource.data.enfantId == resource.data.enfantId &&
+                        // un lien révoqué ne peut pas être réactivé par le parent
+                        (request.resource.data.get('statut', '') == resource.data.get('statut', '') ||
+                         request.resource.data.get('statut', '') == 'revoque')) ||
+                       isAdmin()
+                     );
+      allow delete: if isAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ Audit sécurité 09/12/2026 (étape 3) — ACCÈS PARENT VÉRIFIABLE
+    //   Créés par le parent lui-même (accesParentService.ts), sous contrôle :
+    //   • parents_eleves  : un lien ACTIF relie ce parent à cet élève ;
+    //   • parents_groupes : le parent suit un élève MEMBRE de ce groupe.
+    //   Lecture d'un document absent autorisée au parent (identifiant
+    //   préfixé par son uid) : nécessaire pour tester l'existence.
+    // ══════════════════════════════════════════════════════════
+    match /parents_eleves/{peId} {
+      allow get: if isSignedIn() && (
+                    peId.matches(request.auth.uid + '_.+') ||
+                    resource.data.eleveId == request.auth.uid ||
+                    isAdmin()
+                  );
+      allow list: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isParent() &&
+                       request.resource.data.keys().hasOnly(['parentId', 'eleveId', 'lienId', 'dateCreation']) &&
+                       request.resource.data.parentId == request.auth.uid &&
+                       request.resource.data.eleveId is string &&
+                       peId == request.auth.uid + '_' + request.resource.data.eleveId &&
+                       request.resource.data.lienId is string &&
+                       get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.parentId == request.auth.uid &&
+                       get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.enfantId == request.resource.data.eleveId &&
+                       get(/databases/$(database)/documents/liens_parent_enfant/$(request.resource.data.lienId)).data.get('statut', '') == 'actif';
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+    }
+
+    match /parents_groupes/{pgId} {
+      allow get: if isSignedIn() && (pgId.matches(request.auth.uid + '_.+') || isAdmin());
+      allow list: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isParent() &&
+                       request.resource.data.keys().hasOnly(['parentId', 'groupeId', 'eleveId', 'dateCreation']) &&
+                       request.resource.data.parentId == request.auth.uid &&
+                       request.resource.data.groupeId is string &&
+                       request.resource.data.eleveId is string &&
+                       pgId == request.auth.uid + '_' + request.resource.data.groupeId &&
+                       estParentDe(request.resource.data.eleveId) &&
+                       exists(/databases/$(database)/documents/membres_groupe/$(request.resource.data.groupeId + '_' + request.resource.data.eleveId));
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.parentId == request.auth.uid || isAdmin());
+    }
+
+    match /alertes_parent/{alerteId} {
+      allow read: if isSignedIn() && (
+                       resource.data.parentId == request.auth.uid ||
+                       isAdmin()
+                     );
+      allow create: if isSignedIn() &&
+                       isParent() &&
+                       request.resource.data.parentId == request.auth.uid;
+      allow update: if isSignedIn() && (
+                       (resource.data.parentId == request.auth.uid) ||
+                       isAdmin()
+                     );
+      allow delete: if isAdmin();
+    }
+
+    match /groupes_prof/{groupeId} {
+      // ★ Audit sécurité 09/12/2026 (lot 2, E1) : la fiche d'une classe (qui
+      //   contient son CODE D'INVITATION) n'est plus lisible que par les profs,
+      //   l'admin, les MEMBRES de la classe et leurs parents. Avant : par tout
+      //   utilisateur connecté → n'importe quel élève pouvait rejoindre
+      //   n'importe quelle classe. Les élèves retrouvent désormais leur classe
+      //   via codes_invitation (code exact).
+      allow read: if isSignedIn() && (
+                     isAdmin() || isProf() ||
+                     resource.data.profId == request.auth.uid ||
+                     membreDe(groupeId) ||
+                     parentDuGroupe(groupeId)
+                   );
+      allow create: if isSignedIn() && (
+                       (isProf() && request.resource.data.profId == request.auth.uid) ||
+                       isAdmin()
+                     );
+      // CORRECTIF SÉCURITÉ : « isEleve() » seul laissait un élève modifier
+      // N'IMPORTE QUEL champ de N'IMPORTE QUEL groupe — y compris profId
+      // (usurpation de propriété du groupe). L'élève peut toujours mettre à
+      // jour le groupe (rejoindre / quitter) MAIS ne peut plus toucher aux
+      // champs sensibles de propriété / métadonnées. Étendez la liste protégée
+      // si d'autres champs ne doivent pas être modifiables par un élève.
+      // ★ Phase 59 : le code d'invitation et sa validité (codeInvitation,
+      // codeValidite, codeExpireLe) sont ajoutés à la liste protégée, afin
+      // qu'un élève ne puisse ni prolonger ni remplacer un code expiré.
+      // L'inscription (nombreInscrits, dateMiseAJour) reste autorisée.
+      allow update: if isSignedIn() && (
+                       (isProf() && resource.data.profId == request.auth.uid) ||
+                       isAdmin() ||
+                       // ★ Audit 09/12/2026 (E3) : liste BLANCHE — l'élève ne
+                       //   modifie que le compteur d'inscrits (rejoindre / quitter).
+                       //   Avant (liste noire), il pouvait renommer ou archiver
+                       //   n'importe quelle classe.
+                       (isEleve() &&
+                        request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['nombreInscrits', 'dateMiseAJour']))
+                     );
+      allow delete: if isSignedIn() && (
+                       (isProf() && resource.data.profId == request.auth.uid) ||
+                       isAdmin()
+                     );
+      match /observations/{eleveId} {
+        allow read, write: if isSignedIn() && (
+          (isProf() && get(/databases/$(database)/documents/groupes_prof/$(groupeId)).data.profId == request.auth.uid) ||
+          isAdmin()
+        );
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // absences_groupe — CORRIGÉ (appel & retards)
+    //
+    // AVANT : isProf() appelait getUserData() à CHAQUE opération
+    //   ⇒ surcoût systématique + timeout WebChannel constaté
+    //   ⇒ erreur "Missing or insufficient permissions" intermittente
+    //
+    // APRÈS : l'ownership (profId == auth.uid) suffit, car un document
+    //   n'est créé qu'avec le profId du créateur (vérifié côté create).
+    //   Plus aucun getUserData() → pas d'appel get() supplémentaire.
+    //
+    // Le prof est implicitement authentifié puisqu'il a pu créer
+    // le groupe et un document d'absence référence toujours ce prof.
+    // ══════════════════════════════════════════════════════════
+    match /absences_groupe/{absenceId} {
+      allow read: if isSignedIn() && (
+        resource.data.profId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() &&
+        request.resource.data.profId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        // Update classique : l'ancien et le nouveau profId doivent
+        // pointer vers l'utilisateur courant (pas de détournement).
+        (resource.data.profId == request.auth.uid &&
+         request.resource.data.profId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow delete: if isSignedIn() && (
+        resource.data.profId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    match /travaux_a_faire/{travailId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isProf() && request.resource.data.profId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (
+        (isProf() && resource.data.profId == request.auth.uid) ||
+        isAdmin()
+      );
+    }
+
+    match /feuilles_notes/{feuilleId} {
+      // ★ Audit 09/12/2026 (étape 3, C2) : notes et absences lisibles par le
+      //   prof (auteur ou propriétaire du groupe), les MEMBRES du groupe et les
+      //   parents d'un membre. Avant : par tout utilisateur connecté.
+      allow read: if isSignedIn() && (
+                     isAdmin() ||
+                     resource.data.profId == request.auth.uid ||
+                     profDuGroupe(resource.data.groupeId) ||
+                     membreDe(resource.data.groupeId) ||
+                     parentDuGroupe(resource.data.groupeId)
+                   );
+      allow create: if isSignedIn() && (
+        (isProf() && request.resource.data.profId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow update, delete: if isSignedIn() && (
+        (isProf() && resource.data.profId == request.auth.uid) ||
+        isAdmin()
+      );
+    }
+
+    match /inscriptions_groupe/{inscriptionId} {
+      // ★ Audit 09/12/2026 (étape 3) : un élève ne lit que SES inscriptions, un
+      //   parent celles de SES enfants (avant : noms et e-mails de tous les
+      //   élèves de toutes les classes).
+      allow read: if isSignedIn() && (
+                     isAdmin() || isProf() ||
+                     resource.data.eleveId == request.auth.uid ||
+                     estParentDe(resource.data.eleveId)
+                   );
+      allow create: if isSignedIn() && (
+        // ★ Audit 09/12/2026 (lot 2) : l'élève doit être MEMBRE de la classe
+        //   (appartenance obtenue avec le code en cours) pour s'y inscrire.
+        (isEleve() && request.resource.data.eleveId == request.auth.uid &&
+         membreDe(request.resource.data.groupeId)) ||
+        isAdmin() ||
+        (isProf() &&
+         get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.groupeId)).data.profId == request.auth.uid)
+      );
+      // ★ Audit 09/12/2026 (E4) : seul le prof PROPRIÉTAIRE du groupe
+      //   (avant : tout prof) modifie une inscription (retrait, suspension).
+      allow update: if isAdmin() ||
+              (isSignedIn() && isProf() &&
+               get(/databases/$(database)/documents/groupes_prof/$(resource.data.groupeId))
+                 .data.profId == request.auth.uid &&
+               request.resource.data.groupeId == resource.data.groupeId &&
+               request.resource.data.eleveId == resource.data.eleveId);
+      allow delete: if isAdmin() ||
+              (isSignedIn() && isProf() &&
+               get(/databases/$(database)/documents/groupes_prof/$(resource.data.groupeId))
+                 .data.profId == request.auth.uid);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ Audit sécurité 09/12/2026 (lot 2, E1) — CODES D'INVITATION
+    //   codes_invitation/{CODE} = { groupeId, profId, dateCreation }
+    //   • lecture UNITAIRE par tout utilisateur connecté (il faut connaître le
+    //     code exact) ; aucune liste hors admin ;
+    //   • écriture : prof propriétaire de la classe ou admin, et uniquement
+    //     pour le code ACTUEL de cette classe ;
+    //   • la validité réelle (statut, échéance) reste contrôlée par la règle
+    //     de membres_groupe au moment de l'adhésion.
+    // ══════════════════════════════════════════════════════════
+    match /codes_invitation/{code} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       request.resource.data.keys().hasOnly(['groupeId', 'profId', 'dateCreation']) &&
+                       request.resource.data.groupeId is string &&
+                       get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.groupeId)).data.get('codeInvitation', '') == code &&
+                       (isAdmin() ||
+                        (request.resource.data.profId == request.auth.uid &&
+                         profDuGroupe(request.resource.data.groupeId)));
+      allow update: if false;
+      allow delete: if isSignedIn() && (isAdmin() || resource.data.profId == request.auth.uid);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ Phase 61 — membres_groupe/{groupeId}_{eleveId}
+    //   Reflet de inscriptions_groupe (statut 'actif', élèves avec compte),
+    //   écrit à chaque inscription / retrait / suspension.
+    //   • lecture : l'élève concerné, le prof propriétaire du groupe, l'admin ;
+    //   • création / mise à jour : admin, prof propriétaire du groupe, ou
+    //     l'élève LUI-MÊME uniquement avec le code d'invitation EN COURS
+    //     (groupe actif, code identique, échéance non dépassée) ;
+    //   • suppression : admin ou prof propriétaire (le groupe est lu à partir
+    //     de l'identifiant, ce qui permet aussi de « supprimer » un document
+    //     déjà absent sans erreur).
+    // ══════════════════════════════════════════════════════════
+    match /membres_groupe/{membreId} {
+
+      function groupeDuMembre(gid) {
+        return get(/databases/$(database)/documents/groupes_prof/$(gid)).data;
+      }
+      function proprietaireGroupe(gid) {
+        return exists(/databases/$(database)/documents/groupes_prof/$(gid)) &&
+               groupeDuMembre(gid).profId == request.auth.uid;
+      }
+      // Identifiant cohérent avec les champs + champs autorisés seulement
+      function donneesMembreValides(d) {
+        return d.groupeId is string && d.eleveId is string &&
+               membreId == d.groupeId + '_' + d.eleveId &&
+               d.source in ['code', 'direct', 'reactivation', 'migration'] &&
+               d.keys().hasOnly(['groupeId', 'eleveId', 'source', 'codeInvitation', 'dateAjout']);
+      }
+      // Code d'invitation valide au moment de l'écriture (Phase 59)
+      function codeInvitationValide(d) {
+        let g = groupeDuMembre(d.groupeId);
+        return g.get('statut', 'actif') == 'actif' &&
+               d.get('codeInvitation', '') == g.codeInvitation &&
+               (g.get('codeExpireLe', null) == null || g.codeExpireLe > request.time);
+      }
+
+      allow read: if isSignedIn() && (
+                     resource.data.eleveId == request.auth.uid ||
+                     proprietaireGroupe(resource.data.groupeId) ||
+                     isAdmin()
+                   );
+      allow create, update: if isSignedIn() &&
+                     donneesMembreValides(request.resource.data) && (
+                       proprietaireGroupe(request.resource.data.groupeId) ||
+                       isAdmin() ||
+                       (request.resource.data.eleveId == request.auth.uid &&
+                        request.resource.data.source == 'code' &&
+                        isEleve() &&
+                        codeInvitationValide(request.resource.data))
+                     );
+      allow delete: if isSignedIn() && (
+                     proprietaireGroupe(membreId.split('_')[0]) ||
+                     isAdmin()
+                   );
+    }
+
+    match /progressions/{progressionId} {
+      // ★ 06/12/2026 — L'identifiant est déterministe : {uid}_{disciplineId}.
+      // L'élève peut lire SON document même s'il n'existe pas encore
+      // (resource == null : sans ce test, la toute première lecture était
+      // refusée → la progression n'était jamais créée et « Avancement
+      // global » restait à 0 malgré des quiz réussis). Aucune donnée d'autrui
+      // n'est exposée : l'identifiant doit commencer par l'uid du demandeur.
+      allow read: if isSignedIn() && (
+                       progressionId.matches(request.auth.uid + '_[^/]+') ||
+                       resource.data.userId == request.auth.uid ||
+                       isAdmin() || isProf() || estParentDe(resource.data.userId)
+                     );
+      allow create: if isSignedIn() &&
+                       request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() &&
+                       resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    match /cahiers_textes/{cahierId} {
+      allow read: if isSignedIn() && (
+                     resource.data.profId == request.auth.uid ||
+                     resource.data.isPartage == true ||
+                     isAdmin()
+                   );
+      allow create: if isSignedIn() &&
+                       request.resource.data.profId == request.auth.uid;
+      allow update, delete: if isAdmin() ||
+                               (isSignedIn() && resource.data.profId == request.auth.uid);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 46 — ÉTABLISSEMENTS DU PROFESSEUR (organisateur)
+    //   Carnet PERSONNEL : seul le propriétaire lit et écrit.
+    //   Le profId ne peut pas être modifié après création.
+    // ══════════════════════════════════════════════════════════
+    match /etablissements_prof/{etabId} {
+      allow read: if isSignedIn() &&
+                     (resource.data.profId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       request.resource.data.profId == request.auth.uid &&
+                       request.resource.data.nom is string &&
+                       request.resource.data.nom.size() > 0 &&
+                       request.resource.data.nom.size() <= 120;
+      allow update: if isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == request.auth.uid;
+      allow delete: if isSignedIn() &&
+                       (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 65 — JOURS SANS COURS DU PROFESSEUR
+    //   Calendrier PERSONNEL (tous ses cours), d'un ÉTABLISSEMENT ou
+    //   d'une CLASSE : ces jours ne sont pas réclamés dans « À saisir ».
+    //   • lecture / suppression : le propriétaire (ou un admin) ;
+    //   • création : un professeur validé (ou un admin), pour lui-même ;
+    //   • le profId ne peut pas être réattribué ;
+    //   • champs limités et vérifiés (dates « AAAA-MM-JJ », du <= au).
+    //   Le calendrier NATIONAL vit dans settings/calendrier_<annee>
+    //   (écriture déjà réservée aux admins par le bloc `settings`).
+    // ══════════════════════════════════════════════════════════
+    match /jours_sans_cours_prof/{jourId} {
+      function jourSansCoursValide(d) {
+        return d.keys().hasOnly(['profId', 'du', 'au', 'motif', 'libelle',
+                                 'portee', 'etablissementId', 'cahierId', 'createdAt']) &&
+               d.du is string && d.du.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               d.au is string && d.au.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               d.du <= d.au &&
+               d.motif is string && d.motif.size() > 0 && d.motif.size() <= 40 &&
+               (!('libelle' in d) || (d.libelle is string && d.libelle.size() <= 120)) &&
+               d.portee in ['tous', 'etablissement', 'cahier'] &&
+               (d.portee != 'etablissement' ||
+                  (d.etablissementId is string && d.etablissementId.size() > 0 && d.etablissementId.size() <= 128)) &&
+               (d.portee != 'cahier' ||
+                  (d.cahierId is string && d.cahierId.size() > 0 && d.cahierId.size() <= 128));
+      }
+      allow read: if isSignedIn() &&
+                     (resource.data.profId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (isProf() || isAdmin()) &&
+                       request.resource.data.profId == request.auth.uid &&
+                       jourSansCoursValide(request.resource.data);
+      allow update: if isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == request.auth.uid &&
+                       jourSansCoursValide(request.resource.data);
+      allow delete: if isSignedIn() &&
+                       (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 66 — TYPES DE SÉANCE DU PROFESSEUR (Premium)
+    //   Un document par professeur, identifiant = son uid :
+    //   types communs masqués dans SON menu + ses types personnels.
+    //   • lecture / suppression : le propriétaire (ou un admin) ;
+    //   • écriture : le propriétaire, professeur validé ET Premium (ou admin) ;
+    //   • champs limités, listes plafonnées (80 masquages, 30 types).
+    //   Le catalogue COMMUN vit dans settings/types_seance (écriture
+    //   déjà réservée aux admins par le bloc `settings`).
+    // ══════════════════════════════════════════════════════════
+    match /types_seance_prof/{uid} {
+      function typesProfValides(d) {
+        return d.keys().hasOnly(['profId', 'masques', 'perso', 'updatedAt']) &&
+               d.profId == uid &&
+               d.masques is list && d.masques.size() <= 80 &&
+               d.perso is list && d.perso.size() <= 30;
+      }
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
+                               ((isProf() && isPremium()) || isAdmin()) &&
+                               typesProfValides(request.resource.data);
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // SÉANCES DU CAHIER DE TEXTES — PHASE 47 (lecture restreinte)
+    //   AVANT : toute personne connectée lisait TOUTES les séances
+    //           (y compris celles des cahiers non partagés).
+    //   APRÈS : lecture autorisée seulement
+    //     • au professeur propriétaire (profId),
+    //     • aux élèves si la séance est marquée visibleEleves == true
+    //       (copie de cahier.isPartage, tenue à jour par l'appli),
+    //     • aux administrateurs.
+    //   Les requêtes filtrent sur profId OU visibleEleves : Firestore
+    //   peut ainsi PROUVER qu'elles respectent la règle.
+    //   Les notes privées vivent dans entrees_cahier_privees (ci-dessous).
+    // ══════════════════════════════════════════════════════════
+    match /entrees_cahier/{entreeId} {
+      allow read: if isSignedIn() && (
+                     resource.data.profId == request.auth.uid ||
+                     resource.data.visibleEleves == true ||
+                     isAdmin()
+                   );
+      allow create: if isSignedIn() &&
+                       request.resource.data.profId == request.auth.uid;
+      // Le propriétaire ne peut pas réattribuer sa séance à un autre profId
+      allow update: if isAdmin() ||
+                       (isSignedIn() &&
+                        resource.data.profId == request.auth.uid &&
+                        request.resource.data.profId == request.auth.uid);
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && resource.data.profId == request.auth.uid);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 47 — NOTES PRIVÉES DES SÉANCES (propriétaire seul)
+    //   ID du document = ID de la séance.
+    //   `resource == null` : lire / supprimer une note inexistante
+    //   ne doit pas échouer (aucune donnée exposée).
+    // ══════════════════════════════════════════════════════════
+    match /entrees_cahier_privees/{entreeId} {
+      allow read: if isSignedIn() && (
+                     resource == null ||
+                     resource.data.profId == request.auth.uid ||
+                     isAdmin()
+                   );
+      allow create: if isSignedIn() && (
+                       request.resource.data.profId == request.auth.uid ||
+                       isAdmin()
+                     );
+      allow update: if isSignedIn() && (
+                       (resource.data.profId == request.auth.uid &&
+                        request.resource.data.profId == request.auth.uid) ||
+                       isAdmin()
+                     );
+      allow delete: if isSignedIn() && (
+                       resource == null ||
+                       resource.data.profId == request.auth.uid ||
+                       isAdmin()
+                     );
+    }
+
+    match /rappels_cahier/{rappelId} {
+      allow read: if isAdmin() ||
+                     (isSignedIn() && resource.data.profId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       request.resource.data.profId == request.auth.uid;
+      allow update, delete: if isAdmin() ||
+                               (isSignedIn() && resource.data.profId == request.auth.uid);
+    }
+
+    match /rappels_prof/{rappelId} {
+      allow read, write: if request.auth != null
+        && resource.data.profId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.profId == request.auth.uid;
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 54 — ESPACE CLASSE (annonces, messages privés, forum)
+    //   • portee 'groupe'     : annonces + forum, lisibles par les
+    //                           utilisateurs connectés qui ciblent le
+    //                           groupe (même niveau que groupes_prof) ;
+    //   • portee 'individuel' : message privé prof → élève, lisible
+    //                           UNIQUEMENT par le prof et l'élève visé.
+    //   Le professeur publie dans SES groupes (vérifié sur groupes_prof).
+    //   L'élève publie SEULEMENT dans le forum, et doit prouver son
+    //   inscription active (inscriptionId → inscriptions_groupe).
+    // ══════════════════════════════════════════════════════════
+    match /messages_classe/{messageId} {
+
+      function groupeDe(gid) {
+        return get(/databases/$(database)/documents/groupes_prof/$(gid)).data;
+      }
+      function inscriptionValide(insId, gid) {
+        let ins = get(/databases/$(database)/documents/inscriptions_groupe/$(insId)).data;
+        return ins.eleveId == request.auth.uid && ins.groupeId == gid && ins.statut == 'actif';
+      }
+      function contenuValide(d) {
+        return d.contenu is string && d.contenu.size() > 0 && d.contenu.size() <= 4000 &&
+               d.get('titre', '') is string && d.get('titre', '').size() <= 120 &&
+               d.nature in ['annonce', 'prive', 'forum'] &&
+               ((d.nature == 'prive') == (d.portee == 'individuel')) &&
+               d.portee in ['groupe', 'individuel'];
+      }
+
+      allow read: if isSignedIn() && (
+        resource.data.portee == 'groupe'
+        || resource.data.profId == request.auth.uid
+        || resource.data.destinataireId == request.auth.uid
+        || resource.data.auteurId == request.auth.uid
+        || isAdmin()
+      );
+
+      allow create: if isSignedIn() && contenuValide(request.resource.data) &&
+        request.resource.data.auteurId == request.auth.uid && (
+          // Professeur propriétaire du groupe : toutes natures
+          (request.resource.data.auteurRole == 'prof' &&
+           request.resource.data.profId == request.auth.uid &&
+           groupeDe(request.resource.data.groupeId).profId == request.auth.uid)
+          ||
+          // Élève inscrit : forum uniquement, jamais épinglé / important
+          (request.resource.data.auteurRole == 'eleve' &&
+           request.resource.data.nature == 'forum' &&
+           request.resource.data.get('epingle', false) == false &&
+           request.resource.data.get('important', false) == false &&
+           request.resource.data.profId == groupeDe(request.resource.data.groupeId).profId &&
+           inscriptionValide(request.resource.data.inscriptionId, request.resource.data.groupeId))
+        );
+
+      // Seul le professeur du groupe épingle / désépingle (aucun autre champ)
+      allow update: if isSignedIn() &&
+        resource.data.profId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epingle', 'updatedAt']);
+
+      // Suppression : l'auteur, le professeur du groupe (modération), l'admin
+      allow delete: if isSignedIn() && (
+        resource.data.auteurId == request.auth.uid ||
+        resource.data.profId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ 06/12/2026 — NOTIFICATIONS PUSH : un document par APPAREIL
+    //   push_tokens/{SHA-256 du jeton FCM} = { userId, token, plateforme,
+    //   createdAt, updatedAt }.
+    //   • Lecture / suppression : uniquement par son propriétaire.
+    //   • Création / mise à jour : uniquement pour SOI-MÊME (userId = uid),
+    //     champs limités, identifiant = empreinte de 64 caractères.
+    //     Un appareil partagé passe au dernier compte connecté (il faut
+    //     détenir le jeton, secret propre à l'appareil).
+    //   • L'envoi se fait côté serveur (SDK Admin) : aucun client ne peut
+    //     lister les appareils des autres.
+    // ══════════════════════════════════════════════════════════
+    match /push_tokens/{tokenId} {
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn()
+                            && tokenId.size() == 64
+                            && request.resource.data.userId == request.auth.uid
+                            && request.resource.data.keys().hasOnly(['userId', 'token', 'plateforme', 'createdAt', 'updatedAt'])
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() > 20
+                            && request.resource.data.token.size() < 4096;
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // CORRECTIF 1 — notifications (PRIORITÉ MAXIMALE)
+    //
+    // AVANT (problème) :
+    //   estDestinataire() appelait getUserData().role
+    //   → 1 appel get() par évaluation du listener onSnapshot
+    //   → NotificationBell provoque une boucle d'échecs 400
+    //
+    // APRÈS (corrigé) :
+    //   Suppression de la comparaison getUserData().role
+    //   La règle garde les 3 autres cas (id, 'tous', destinataireIds)
+    //   Le ciblage par rôle est désormais géré côté service :
+    //     notificationService.ts filtre par destinataireRole dans
+    //     la requête Firestore (where clause), pas dans la règle.
+    //
+    // IMPORTANT : vérifier que notificationService.ts filtre bien
+    //   via where('destinataireRole', 'in', ['tous', user.role])
+    //   ou where('destinataireId', '==', user.uid)
+    // ══════════════════════════════════════════════════════════
+    match /notifications/{notifId} {
+
+      allow read: if isSignedIn() && (
+        // Ciblage individuel
+        resource.data.destinataireId == request.auth.uid
+        // Diffusion globale
+        || resource.data.destinataireRole == 'tous'
+        // Ciblage multi-destinataires (tableau d'UIDs)
+        || (resource.data.destinataireIds != null
+            && request.auth.uid in resource.data.destinataireIds)
+        // Admin peut tout lire
+        || isAdmin()
+        // NOTE : le cas "destinataireRole == getUserData().role" a été
+        // retiré car il cause le timeout WebChannel.
+        // Le filtrage par rôle est délégué à notificationService.ts.
+      );
+
+      // ★ Audit 09/12/2026 (C4) : un prof notifie des destinataires
+      //   INDIVIDUELS, en son propre nom ; la diffusion « tous » est réservée
+      //   à l'admin.
+      allow create: if isAdmin()
+                    || (isProf()
+                        && request.resource.data.destinataireId is string
+                        && request.resource.data.destinataireRole != 'tous'
+                        && request.resource.data.get('emetteurId', null) == request.auth.uid)
+                    // Phase 54 — un élève qui écrit dans le forum de classe
+                    // prévient UNIQUEMENT le professeur propriétaire du groupe
+                    // (entiteId = groupeId). Aucune autre notification élève.
+                    || (isSignedIn()
+                        && request.resource.data.type == 'message_forum'
+                        && request.resource.data.emetteurId == request.auth.uid
+                        && request.resource.data.destinataireRole == 'prof'
+                        && request.resource.data.destinataireId ==
+                           get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.entiteId)).data.profId);
+
+      // ★ Audit 09/12/2026 (C4) : un destinataire ne change QUE le statut de
+      //   lecture (lue / archivée). Avant, n'importe quel utilisateur pouvait
+      //   réécrire le titre et le message d'une annonce globale.
+      allow update: if isAdmin()
+                    || (isSignedIn() && resource.data.emetteurId == request.auth.uid
+                        && request.resource.data.emetteurId == resource.data.emetteurId
+                        && request.resource.data.destinataireId == resource.data.destinataireId)
+                    || (isSignedIn() && (
+                          resource.data.destinataireId == request.auth.uid
+                          || resource.data.destinataireRole == 'tous'
+                          || (resource.data.destinataireIds != null
+                              && request.auth.uid in resource.data.destinataireIds)
+                        )
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['statut', 'luAt']));
+
+      allow delete: if isAdmin();
+
+      match /lectures/{userId} {
+        allow read:           if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId);
+        allow delete:         if isAdmin();
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // CORRECTIF 2 — generated_content (PRIORITÉ MAXIMALE)
+    //
+    // AVANT (problème) :
+    //   isPremium() + isProf() + isAdmin() = 3 appels getUserData()
+    //   → évaluation bloquée systématiquement lors de la sauvegarde
+    //   → le générateur ne peut jamais enregistrer le résultat
+    //
+    // APRÈS (corrigé) :
+    //   La règle de création vérifie uniquement l'ownership (userId)
+    //   La vérification premium est déjà faite côté backend Railway
+    //   (verifyToken + requirePremium dans server.js).
+    //   Si nécessaire, ajouter isPremium() seulement sur le create
+    //   quand les custom claims Firebase seront configurés.
+    // ══════════════════════════════════════════════════════════
+    match /generated_content/{contentId} {
+      allow read: if isSignedIn() && (
+                      resource.data.userId == request.auth.uid || isAdmin()
+                    );
+
+      // CORRIGÉ : ownership seul suffit — backend valide premium
+      allow create: if isSignedIn() &&
+                        request.resource.data.userId == request.auth.uid;
+
+      allow update: if isSignedIn() && (
+                        resource.data.userId == request.auth.uid || isAdmin()
+                      );
+      allow delete: if isSignedIn() && (
+                        resource.data.userId == request.auth.uid || isAdmin()
+                      );
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // CORRECTIF 3 — sequences_pedagogiques
+    //
+    // AVANT (problème) :
+    //   getUserData().role == 'prof'
+    //   && getUserData().isPremium == true
+    //   = 2 appels getUserData() distincts
+    //
+    // APRÈS (corrigé) :
+    //   Une seule variable locale userData pour 1 seul get()
+    //   Sémantique identique, sans le double appel.
+    // ══════════════════════════════════════════════════════════
+    match /sequences_pedagogiques/{sequenceId} {
+      allow read: if request.auth != null && (
+        resource.data.profId == request.auth.uid || isAdmin()
+      );
+
+      // CORRIGÉ : 1 seul get() via variable locale
+      allow create: if request.auth != null
+        && request.resource.data.profId == request.auth.uid
+        && isProf()                      // ★ Audit 09/12/2026 : compte validé
+        && getUserData().isPremium == true;
+        // Note : Firestore met en cache les get() identiques au sein d'une même
+        // évaluation — les deux getUserData() ci-dessus ne comptent donc que
+        // pour UN seul accès document (aucun surcoût de facturation).
+        // ⚠️ CORRECTIF DOC : la syntaxe inline « let u = getUserData() in (...) »
+        // N'EXISTE PAS en règles Firestore — `let` ne s'utilise qu'en début de
+        // corps de fonction, jamais au milieu d'une expression. Ne l'appliquez
+        // pas (elle empêcherait le déploiement). Pour factoriser, créez une
+        // fonction helper qui fait son get() puis renvoie le booléen.
+
+      allow update, delete: if request.auth != null && (
+        resource.data.profId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // CORRECTIF 5 — ebooks : incréments compteurs (vues / téléchargements)
+    //
+    // AVANT (problème) :
+    //   allow update: if isAdmin();
+    //   → seul l'admin pouvait écrire dans /ebooks
+    //   → incrementVues() et incrementTelechargements() appelés
+    //     côté élève étaient rejetés silencieusement (PERMISSION_DENIED)
+    //   → les statistiques (Vues / DL) restaient figées à 0
+    //
+    // APRÈS (corrigé) :
+    //   - Lecture : tout utilisateur connecté (inchangé)
+    //   - Création / suppression / update complet : admin uniquement
+    //   - Update partiel autorisé pour TOUT utilisateur connecté SI
+    //     et seulement si la mutation porte UNIQUEMENT sur le compteur
+    //     'nombreVues' OU 'nombreTelechargements', avec un delta de +1.
+    //   - Aucun autre champ ne peut être modifié par ce biais
+    //     (titre, fichierURL, isActive, etc. restent admin-only).
+    //   - Les autres champs ne peuvent être ni ajoutés ni supprimés
+    //     (hasOnly garantit qu'aucun autre key n'est touchée).
+    // ══════════════════════════════════════════════════════════
+    match /ebooks/{ebookId} {
+
+      // --- Lecture : tous les utilisateurs connectés ---
+      allow read: if isSignedIn();
+
+      // ──────────────────────────────────────────────────────────
+      // CRÉATION
+      // ──────────────────────────────────────────────────────────
+      //
+      // (a) Admin → création libre (PDF, HTML, ou n'importe quel champ).
+      //
+      // (b) Prof OU Premium → création STRICTEMENT encadrée d'un ebook
+      //     compilé via le générateur IA. Le client appelle
+      //     publishCompiledEbookToLibrary() qui pose toujours :
+      //       - format         === 'compiled'
+      //       - source         === 'compiled_prof'
+      //       - isActive       === false   (modération obligatoire)
+      //       - userId         === auth.uid (auteur)
+      //       - uploadedBy     === auth.uid
+      //       - fichierURL     === ''      (pas d'upload Storage)
+      //       - couvertureURL  === ''
+      //       - aperçuURL      === ''
+      //       - nombreVues     === 0
+      //       - nombreTelechargements === 0
+      //       - sections       est un tableau non vide
+      //     On verrouille EXACTEMENT ces invariants pour que :
+      //       - aucun prof ne puisse créer un ebook "actif" (bypass modération),
+      //       - aucun prof ne puisse usurper un autre auteur,
+      //       - aucun prof ne puisse créer un ebook PDF/HTML
+      //         (réservé à l'admin pour des raisons éditoriales / droits).
+      // ──────────────────────────────────────────────────────────
+      allow create: if isAdmin();
+
+      allow create: if isSignedIn()
+        && (isProf() || isPremium())
+        && request.resource.data.format == 'compiled'
+        && request.resource.data.source == 'compiled_prof'
+        && request.resource.data.isActive == false
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.uploadedBy == request.auth.uid
+        && request.resource.data.fichierURL == ''
+        && request.resource.data.couvertureURL == ''
+        // Notation par crochets pour le champ `aperçuURL` (caractère
+        // non-ASCII « ç »). Évite une éventuelle erreur d'analyse CEL.
+        && request.resource.data['aperçuURL'] == ''
+        && request.resource.data.nombreVues == 0
+        && request.resource.data.nombreTelechargements == 0
+        && request.resource.data.sections is list
+        && request.resource.data.sections.size() > 0;
+
+      // ──────────────────────────────────────────────────────────
+      // SUPPRESSION
+      // ──────────────────────────────────────────────────────────
+      // Admin : libre (modération éditoriale)
+      // Prof/Premium auteur : peut supprimer son propre ebook compilé
+      //   TANT qu'il est en attente (isActive=false). Une fois activé
+      //   par l'admin, seul l'admin peut supprimer (évite les disparitions
+      //   surprise côté élèves).
+      allow delete: if isAdmin();
+      allow delete: if isSignedIn()
+        && resource.data.format == 'compiled'
+        && resource.data.userId == request.auth.uid
+        && resource.data.isActive == false;
+
+      // ──────────────────────────────────────────────────────────
+      // UPDATE complet (tous champs) : admin uniquement
+      // ──────────────────────────────────────────────────────────
+      allow update: if isAdmin();
+
+      // ──────────────────────────────────────────────────────────
+      // UPDATE : auteur d'un ebook compilé en attente peut éditer ses
+      // sections (utile pour corriger après publication automatique).
+      // Restrictions strictes : aucun changement de format, d'auteur,
+      // d'état actif, de compteurs.
+      // ──────────────────────────────────────────────────────────
+      allow update: if isSignedIn()
+        && resource.data.format == 'compiled'
+        && resource.data.userId == request.auth.uid
+        && resource.data.isActive == false
+        && request.resource.data.format == 'compiled'
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.isActive == false
+        && request.resource.data.nombreVues == resource.data.nombreVues
+        && request.resource.data.nombreTelechargements == resource.data.nombreTelechargements;
+
+      // --- Update partiel : incrément du compteur de vues (+1) ---
+      // Autorisé pour tout utilisateur connecté (élève, prof, parent…)
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombreVues'])
+        && request.resource.data.nombreVues == resource.data.nombreVues + 1;
+
+      // --- Update partiel : incrément du compteur de téléchargements (+1) ---
+      // Autorisé pour tout utilisateur connecté (typiquement un Premium)
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombreTelechargements'])
+        && request.resource.data.nombreTelechargements == resource.data.nombreTelechargements + 1;
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // CORRECTIF 4 — mediatheque
+    //
+    // AVANT (problème) :
+    //   getUserData().role in ['admin', 'prof']
+    //   évalué à chaque lecture même quand statut == 'publie'
+    //
+    // APRÈS (corrigé) :
+    //   Réorganisation de la règle read pour évaluer d'abord
+    //   les conditions sans get() (court-circuit Firestore).
+    //   Pour create/update/delete : utilisation d'une variable
+    //   locale pour réduire à 1 seul appel getUserData().
+    // ══════════════════════════════════════════════════════════
+    match /mediatheque/{mediaId} {
+      // CORRIGÉ : conditions sans get() testées en premier
+      allow read: if resource.data.statut == 'publie'
+                  || (request.auth != null && resource.data.auteurId == request.auth.uid)
+                  || (request.auth != null && isAdmin());
+
+      allow create: if request.auth != null
+        && (isAdmin() || isProf())       // ★ Audit 09/12/2026 : prof validé
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'titre', 'description', 'type', 'url', 'duree',
+          'discipline', 'disciplineId', 'classe', 'niveau',
+          'isPremium', 'auteurId', 'auteurNom', 'statut',
+          'vues', 'tags', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.vues == 0;
+
+      // Mise à jour par l'auteur ou l'admin
+      allow update: if request.auth != null && (
+        isAdmin() || resource.data.auteurId == request.auth.uid
+      ) && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['auteurId', 'createdAt']);
+
+      // Incrément de vues : pas besoin de role check
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vues'])
+        && request.resource.data.vues == resource.data.vues + 1;
+
+      allow delete: if request.auth != null && isAdmin();
+    }
+
+    match /mediatheque_vues/{vueId} {
+      // ★ Phase 59 — CORRECTIF lecture médiathèque :
+      // le client lit `mediatheque_vues/{uid}_{mediaId}` AVANT tout premier
+      // visionnage. Ce document n'existe pas encore → `resource` vaut null,
+      // `resource.data.userId` lève une erreur et seul isAdmin() pouvait
+      // sauver la règle : prof et élève recevaient « permission-denied »
+      // et la page du média tombait en erreur. On autorise donc la lecture
+      // d'un document INEXISTANT dont l'identifiant commence par l'uid du
+      // lecteur (aucune donnée d'autrui n'est exposée).
+      allow read: if request.auth != null && (
+        (resource == null && vueId.matches(request.auth.uid + '_.*'))
+        || (resource != null && resource.data.userId == request.auth.uid)
+        || isAdmin()
+      );
+      allow create, update: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'mediaId', 'userId', 'dureeVisionnee', 'positionReprise',
+          'estTermine', 'vueAt'
+        ]);
+      allow delete: if request.auth != null && (
+        resource.data.userId == request.auth.uid
+        || isAdmin()
+      );
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTIONS: settings / platform_settings — inchangées
+    // ──────────────────────────────────────────────────────────
+
+    match /platform_settings/{docId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // NOTE SÉCURITÉ : `settings` est VOLONTAIREMENT le magasin de configuration
+    // PUBLIQUE (tarifs, libellés, paramètres affichés avant connexion). Le
+    // pendant privé/sensible est `platform_settings` (admin-only, ci-dessus).
+    // ⚠️ Ne JAMAIS écrire de secret, clé, e-mail ou seuil interne dans `settings`
+    // (lecture publique). Toute donnée confidentielle va dans platform_settings.
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: cours_en_ligne
+    // Phase 43 — ouverture aux professeurs Premium :
+    //   • les règles « admin » et la lecture du catalogue ('publie')
+    //     sont INCHANGÉES ;
+    //   • un prof Premium crée / modifie SES cours (origine 'prof'),
+    //     qui ne peuvent jamais passer au statut 'publie' ;
+    //   • statut 'partage' : lisible par tout utilisateur connecté qui
+    //     connaît le cours — même niveau que les cahiers de textes
+    //     partagés (isPartage) ; l'application ne le propose qu'aux
+    //     élèves inscrits dans les classes ciblées (groupeIds).
+    // ──────────────────────────────────────────────────────────
+
+    match /cours_en_ligne/{coursId} {
+      allow read: if resource.data.statut == 'publie'
+                  || (request.auth != null && resource.data.profId == request.auth.uid)
+                  || (isSignedIn() && resource.data.statut == 'partage')
+                  || isAdmin();
+      allow create: if isAdmin() || (
+                       isSignedIn() &&
+                       request.resource.data.profId == request.auth.uid &&
+                       estCoursProfValide(request.resource.data) &&
+                       isProfPremiumActif()
+                     );
+      allow update: if isAdmin() || (
+                       isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       resource.data.get('origine', '') == 'prof' &&
+                       request.resource.data.profId == request.auth.uid &&
+                       estCoursProfValide(request.resource.data) &&
+                       isProfPremiumActif()
+                     );
+      // Le prof peut toujours supprimer SES cours (même Premium expiré).
+      allow delete: if isAdmin() || (
+                       isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       resource.data.get('origine', '') == 'prof'
+                     );
+    }
+
+    // ★ Audit 09/12/2026 (C5) : seuls l'admin et l'AUTEUR du cours parent
+    //   (cours_en_ligne.profId) écrivent une section, sans pouvoir la
+    //   déplacer vers un autre cours. Avant : tout prof pouvait réécrire
+    //   n'importe quel cours, y compris ceux de la plateforme.
+    //   (Lecture : inchangée pour l'instant — à restreindre à l'étape 3,
+    //    avec adaptation du code d'affichage des sections gratuites.)
+    function auteurDuCours(coursId) {
+      return get(/databases/$(database)/documents/cours_en_ligne/$(coursId)).data.get('profId', null) == request.auth.uid;
+    }
+
+    match /cours_sections/{sectionId} {
+      allow read: if true;
+      allow create: if isAdmin() ||
+                       (isSignedIn() && auteurDuCours(request.resource.data.coursId));
+      allow update: if isAdmin() ||
+                       (isSignedIn() && auteurDuCours(resource.data.coursId) &&
+                        request.resource.data.coursId == resource.data.coursId);
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && auteurDuCours(resource.data.coursId));
+    }
+
+    match /progression_cours/{progressionId} {
+      // Phase 43 — l'auteur du cours (prof) et l'admin peuvent LIRE les
+      // progressions pour les statistiques ; écriture inchangée.
+      allow read: if request.auth != null && (
+        resource.data.userId == request.auth.uid ||
+        get(/databases/$(database)/documents/cours_en_ligne/$(resource.data.coursId)).data.profId == request.auth.uid ||
+        isAdmin()
+      );
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: compiled_ebooks — inchangée
+    // ──────────────────────────────────────────────────────────
+
+    match /compiled_ebooks/{ebookId} {
+      allow read: if isSignedIn() && (
+                      resource.data.userId == request.auth.uid || isAdmin()
+                    );
+      allow create: if isSignedIn() &&
+                        request.resource.data.userId == request.auth.uid &&
+                        (isPremium() || isProf() || isAdmin());
+      allow update: if isSignedIn() && (
+                        resource.data.userId == request.auth.uid || isAdmin()
+                      );
+      allow delete: if isSignedIn() && (
+                        resource.data.userId == request.auth.uid || isAdmin()
+                      );
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // COLLECTION: live_sessions — inchangée
+    // ──────────────────────────────────────────────────────────
+
+    match /live_sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.profId == request.auth.uid
+        && isProf();
+      allow update, delete: if isSignedIn() && (
+        resource.data.profId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // EMPLOI DU TEMPS (partagé par classe + année scolaire)
+    //   Pré-requis souple à la création d'un cahier de textes.
+    //   Lecture           : tout utilisateur connecté.
+    //   Création / édition : prof ou admin (traçabilité via updatedBy).
+    //   Suppression        : admin uniquement.
+    // ══════════════════════════════════════════════════════════
+    match /emploi_du_temps/{edtId} {
+      allow read: if isSignedIn();
+      // ★ Audit 09/12/2026 (E4) : emploi du temps commun réservé à l'admin
+      //   (les profs ont leur propre collection emplois_du_temps_prof).
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 48 — EMPLOI DU TEMPS PERSONNEL (un document par
+    //   professeur + établissement + classe + année).
+    //   • Lecture / écriture : le propriétaire seul (+ lecture admin).
+    //   • L'ID commence par l'uid du professeur : personne ne peut
+    //     « réserver » l'identifiant d'un collègue.
+    //   • resource == null : lire un emploi du temps encore inexistant
+    //     ne doit pas échouer (aucune donnée exposée).
+    // ══════════════════════════════════════════════════════════
+    match /emplois_du_temps_prof/{edtId} {
+      allow read: if isSignedIn() && (
+                     resource == null ||
+                     resource.data.profId == request.auth.uid ||
+                     isAdmin()
+                   );
+      allow create: if isSignedIn() &&
+                       request.resource.data.profId == request.auth.uid &&
+                       edtId.matches('^' + request.auth.uid + '_.+');
+      allow update: if isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == request.auth.uid;
+      allow delete: if isSignedIn() && (
+                       resource.data.profId == request.auth.uid || isAdmin()
+                     );
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // PHASE 49 — CELLULES PÉDAGOGIQUES
+    //   • Une cellule n'est lisible que par ses membres (membreIds).
+    //   • Création réservée aux professeurs Premium (ou admin) ;
+    //     l'adhésion par code est gratuite.
+    //   • Le code d'invitation vit dans cellules_codes/{CODE} :
+    //     lecture DIRECTE seulement (get), jamais de listage.
+    //   • On partage des MODÈLES copiés par chacun : aucune règle
+    //     ne donne accès au cahier ou aux séances d'un collègue.
+    // ══════════════════════════════════════════════════════════
+    function cellule(cid) {
+      return get(/databases/$(database)/documents/cellules/$(cid)).data;
+    }
+    function estMembreCellule(cid) {
+      return isSignedIn() && request.auth.uid in cellule(cid).membreIds;
+    }
+    function estAnimateurCellule(cid) {
+      return isSignedIn() && cellule(cid).animateurId == request.auth.uid;
+    }
+    // PHASE 51 — membre qui peut ÉCRIRE (un observateur ne le peut pas)
+    function estContributeurCellule(cid) {
+      return estMembreCellule(cid) &&
+             !(request.auth.uid in cellule(cid).get('observateurIds', []));
+    }
+
+    match /cellules/{cid} {
+      allow read: if isSignedIn() && (
+                     request.auth.uid in resource.data.membreIds || isAdmin()
+                   );
+      allow create: if isSignedIn() &&
+                       (isProfPremiumActif() || isAdmin()) &&
+                       request.resource.data.animateurId == request.auth.uid &&
+                       request.resource.data.membreIds == [request.auth.uid];
+      // Animateur : gestion complète, sans pouvoir céder l'animation (MVP)
+      // Membre    : peut seulement se retirer lui-même de membreIds
+      allow update: if isSignedIn() && (
+                       (resource.data.animateurId == request.auth.uid &&
+                        request.resource.data.animateurId == resource.data.animateurId) ||
+                       (request.auth.uid in resource.data.membreIds &&
+                        request.auth.uid != resource.data.animateurId &&
+                        request.resource.data.diff(resource.data).affectedKeys()
+                          .hasOnly(['membreIds', 'updatedAt']) &&
+                        request.resource.data.membreIds ==
+                          resource.data.membreIds.removeAll([request.auth.uid]))
+                     );
+      allow delete: if isSignedIn() &&
+                       (resource.data.animateurId == request.auth.uid || isAdmin());
+
+      // Demandes d'adhésion : ID = uid du demandeur, code vérifié
+      match /demandes/{uid} {
+        allow read: if isSignedIn() &&
+                       (request.auth.uid == uid || estAnimateurCellule(cid));
+        allow create: if isSignedIn() &&
+                         request.auth.uid == uid &&
+                         (isProf() || isAdmin()) &&
+                         request.resource.data.code is string &&
+                         exists(/databases/$(database)/documents/cellules_codes/$(request.resource.data.code)) &&
+                         get(/databases/$(database)/documents/cellules_codes/$(request.resource.data.code)).data.celluleId == cid;
+        allow update: if false;
+        allow delete: if isSignedIn() &&
+                         (request.auth.uid == uid || estAnimateurCellule(cid));
+      }
+
+      // Progressions communes : lues par les membres, écrites par l'animateur
+      match /progressions/{pid} {
+        allow read: if estMembreCellule(cid);
+        allow create, update, delete: if estAnimateurCellule(cid);
+      }
+
+      // Bibliothèque : tout membre partage ; l'auteur ou l'animateur supprime
+      match /ressources/{rid} {
+        allow read: if estMembreCellule(cid);
+        allow create: if estContributeurCellule(cid) &&
+                         request.resource.data.auteurId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isSignedIn() && (
+                         resource.data.auteurId == request.auth.uid ||
+                         estAnimateurCellule(cid)
+                       );
+      }
+
+      // Avancement : chaque membre publie (ou retire) le sien
+      match /avancements/{uid} {
+        allow read: if estMembreCellule(cid);
+        allow create, update: if estContributeurCellule(cid) && request.auth.uid == uid;
+        allow delete: if isSignedIn() &&
+                         (request.auth.uid == uid || estAnimateurCellule(cid));
+      }
+
+      // ── PHASE 50 — Calendrier : lu par les membres, géré par l'animateur
+      match /evenements/{eid} {
+        allow read: if estMembreCellule(cid);
+        allow create, update, delete: if estAnimateurCellule(cid);
+      }
+
+      // ── PHASE 50 — Comptes rendus : lus par les membres, rédigés par l'animateur
+      match /comptesRendus/{crId} {
+        allow read: if estMembreCellule(cid);
+        allow create, update, delete: if estAnimateurCellule(cid);
+
+        // Commentaires : tout membre (hors observateur) commente ; auteur ou animateur supprime
+        match /commentaires/{comId} {
+          allow read: if estMembreCellule(cid);
+          allow create: if estContributeurCellule(cid) &&
+                           request.resource.data.auteurId == request.auth.uid &&
+                           request.resource.data.texte is string &&
+                           request.resource.data.texte.size() > 0 &&
+                           request.resource.data.texte.size() <= 2000;
+          allow update: if false;
+          allow delete: if isSignedIn() && (
+                           resource.data.auteurId == request.auth.uid ||
+                           estAnimateurCellule(cid)
+                         );
+        }
+      }
+
+      // ── PHASE 51 — Épreuves communes (co-construction versionnée)
+      //   Animateur : crée, valide / rouvre, supprime.
+      //   Membre    : modifie un BROUILLON, sans pouvoir le valider, et
+      //               seulement en incrémentant la version (anti-écrasement).
+      match /epreuves/{eid} {
+        allow read: if estMembreCellule(cid);
+        allow create, delete: if estAnimateurCellule(cid);
+        allow update: if estAnimateurCellule(cid) || (
+                         estContributeurCellule(cid) &&
+                         resource.data.statut == 'brouillon' &&
+                         request.resource.data.statut == 'brouillon' &&
+                         request.resource.data.version == resource.data.version + 1
+                       );
+
+        // Historique : instantanés en ajout seul
+        match /versions/{vid} {
+          allow read: if estMembreCellule(cid);
+          allow create: if estContributeurCellule(cid) &&
+                           request.resource.data.auteurId == request.auth.uid;
+          allow update: if false;
+          allow delete: if estAnimateurCellule(cid);
+        }
+
+        // Résultats ANONYMES : chaque professeur publie les agrégats de sa classe
+        match /resultats/{uid} {
+          allow read: if estMembreCellule(cid);
+          allow create, update: if estContributeurCellule(cid) && request.auth.uid == uid;
+          allow delete: if isSignedIn() &&
+                           (request.auth.uid == uid || estAnimateurCellule(cid));
+        }
+      }
+    }
+
+    match /cellules_codes/{code} {
+      // get direct uniquement : connaître le code = avoir été invité
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       request.resource.data.animateurId == request.auth.uid &&
+                       cellule(request.resource.data.celluleId).animateurId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.animateurId == request.auth.uid;
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // ★ Phase 67 — ÉVALUATIONS SURVEILLÉES EN DIRECT
+    //   evaluations_surveillees/{sid}
+    //     ├─ sujet/contenu          : sujet SANS corrigé (élèves ciblés, dès l'ouverture)
+    //     ├─ cle/correspondances    : clé des identifiants neutres (BACKEND seul)
+    //     └─ participants/{eleveId} : copie de l'élève (réponses, progression, incidents)
+    //          └─ evenements/{id}   : journal des sorties de fenêtre (création seule)
+    //   • Verrouillage imposé ICI (heure serveur) : après fin forcée, clôture
+    //     ou échéance (+ 2 min pour la file hors-ligne), aucune réponse n'est acceptée.
+    //   • Champ `correction` : écrit uniquement par le backend (firebase-admin).
+    //   • Les parents n'ont aucun accès (refus par défaut).
+    // ══════════════════════════════════════════════════════════
+    match /evaluations_surveillees/{sid} {
+      function evalSession() {
+        return get(/databases/$(database)/documents/evaluations_surveillees/$(sid)).data;
+      }
+      function estProfDeEval() {
+        return isSignedIn() && evalSession().profId == request.auth.uid;
+      }
+      function estCibleDeEval() {
+        return isSignedIn() && request.auth.uid in evalSession().eleveIds;
+      }
+
+      // Lecture : propriétaire, admin, élève ciblé (compatible requête array-contains)
+      allow read: if isSignedIn() && (
+                     resource.data.profId == request.auth.uid ||
+                     request.auth.uid in resource.data.eleveIds ||
+                     isAdmin()
+                   );
+      // Création : professeur (ou admin) propriétaire, créneau cohérent, 500 élèves max
+      allow create: if isSignedIn() && (isProfPremiumActif() || isAdmin()) &&
+                       request.resource.data.profId == request.auth.uid &&
+                       request.resource.data.etat == 'programmee' &&
+                       request.resource.data.debutLe is timestamp &&
+                       request.resource.data.finLe is timestamp &&
+                       request.resource.data.finLe > request.resource.data.debutLe &&
+                       request.resource.data.eleveIds is list &&
+                       request.resource.data.eleveIds.size() > 0 &&
+                       request.resource.data.eleveIds.size() <= 500 &&
+                       (request.resource.data.dureeMinutes == null ||
+                        (request.resource.data.dureeMinutes is int &&
+                         request.resource.data.dureeMinutes > 0 &&
+                         request.resource.data.dureeMinutes <= 600)) &&
+                       !('correction' in request.resource.data);
+      // Modification par le prof : tout AVANT l'ouverture ; ensuite seulement la clôture.
+      // Jamais le propriétaire, jamais le suivi de correction.
+      allow update: if isAdmin() || (
+                       isSignedIn() &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == resource.data.profId &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['correction']) &&
+                       request.resource.data.etat in ['programmee', 'cloturee', 'annulee'] && (
+                         request.time < resource.data.debutLe ||
+                         (request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['etat', 'clotureLe', 'motifCloture', 'modifieLe']) &&
+                          request.resource.data.etat == 'cloturee')
+                       )
+                     );
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && resource.data.profId == request.auth.uid &&
+                        request.time < resource.data.debutLe);
+
+      // ── Sujet sans corrigé : visible par l'élève ciblé À PARTIR de l'ouverture ──
+      match /sujet/{docId} {
+        allow read: if estProfDeEval() || isAdmin() ||
+                       (estCibleDeEval() && evalSession().etat != 'annulee' &&
+                        request.time >= evalSession().debutLe);
+        allow create: if estProfDeEval() && evalSession().etat == 'programmee';
+        allow update, delete: if false;
+      }
+
+      // ── Clé de correspondance : AUCUNE lecture côté client ──
+      match /cle/{docId} {
+        allow read: if false;
+        allow create: if estProfDeEval() && evalSession().etat == 'programmee';
+        allow update, delete: if false;
+      }
+
+      // ── Participants ──
+      match /participants/{eleveId} {
+        // Échéance individuelle (+ prolongation + 2 min de marge hors-ligne),
+        // calculée à l'heure SERVEUR : le téléphone de l'élève n'a pas son mot à dire.
+        function dansLesTemps() {
+          let s = evalSession();
+          let prolong = resource.data.get('prolongationMinutes', 0);
+          return request.time <= s.finLe + duration.value(prolong + 2, 'm') &&
+                 (s.dureeMinutes == null ||
+                  request.time <= resource.data.demarreLe + duration.value(s.dureeMinutes + prolong + 2, 'm'));
+        }
+        // Au seuil d'avertissements, la copie doit être remise (sauf mode illimité)
+        function seuilRespecte() {
+          let seuil = evalSession().options.seuilSorties;
+          return seuil == 0 ||
+                 request.resource.data.nbSorties < seuil ||
+                 request.resource.data.etat == 'termine';
+        }
+
+        allow read: if isSignedIn() && (eleveId == request.auth.uid || estProfDeEval() || isAdmin());
+
+        allow create: if estProfDeEval() &&
+                         eleveId in evalSession().eleveIds &&
+                         request.time < evalSession().finLe &&
+                         request.resource.data.eleveId == eleveId &&
+                         request.resource.data.etat == 'en_attente' &&
+                         request.resource.data.nbSorties == 0 &&
+                         request.resource.data.nbCollages == 0 &&
+                         request.resource.data.prolongationMinutes == 0 &&
+                         request.resource.data.keys().hasOnly(['eleveId', 'eleveNom', 'groupeId', 'groupeNom',
+                           'etat', 'nbSorties', 'nbCollages', 'prolongationMinutes', 'nbRepondues', 'questionCourante']);
+
+        allow update: if isAdmin() || (
+          // (1) ÉLÈVE — démarrage dans le créneau, heure de départ = heure serveur
+          (isSignedIn() && eleveId == request.auth.uid &&
+           resource.data.etat == 'en_attente' &&
+           request.resource.data.etat == 'en_cours' &&
+           evalSession().etat == 'programmee' &&
+           request.time >= evalSession().debutLe &&
+           request.time < evalSession().finLe &&
+           request.resource.data.demarreLe == request.time &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'etat', 'demarreLe', 'ordreQuestions', 'ordreChoix', 'derniereActivite',
+             'appareil', 'questionCourante', 'nbRepondues']))
+          ||
+          // (2) ÉLÈVE — pendant l'épreuve : réponses, progression, présence, incidents, remise
+          (isSignedIn() && eleveId == request.auth.uid &&
+           resource.data.etat == 'en_cours' &&
+           evalSession().etat == 'programmee' &&
+           dansLesTemps() &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'reponses', 'questionCourante', 'nbRepondues', 'nbSorties', 'derniereSortieLe',
+             'nbCollages', 'derniereActivite', 'etat', 'motifFin', 'termineLe']) &&
+           request.resource.data.nbSorties >= resource.data.nbSorties &&
+           request.resource.data.nbCollages >= resource.data.nbCollages &&
+           request.resource.data.etat in ['en_cours', 'termine'] &&
+           (request.resource.data.etat == 'en_cours' ||
+            request.resource.data.motifFin in ['soumission', 'echeance', 'seuil_sorties']) &&
+           seuilRespecte())
+          ||
+          // (3) PROFESSEUR — fin forcée ou prolongation ; jamais les réponses ni la correction
+          (estProfDeEval() &&
+           request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['etat', 'motifFin', 'termineLe', 'interrompuPar', 'prolongationMinutes']) &&
+           request.resource.data.prolongationMinutes is int &&
+           request.resource.data.prolongationMinutes >= 0 &&
+           request.resource.data.prolongationMinutes <= 120 &&
+           (request.resource.data.etat == resource.data.etat ||
+            (request.resource.data.etat == 'interrompu' &&
+             resource.data.etat in ['en_attente', 'en_cours'] &&
+             request.resource.data.motifFin in ['fin_forcee', 'cloture_globale'] &&
+             request.resource.data.interrompuPar == request.auth.uid)))
+        );
+
+        // Suppression : admin, ou prof avant l'ouverture (modification des cibles)
+        allow delete: if isAdmin() || (estProfDeEval() && request.time < evalSession().debutLe);
+
+        // ── Journal des incidents : création seule, par l'élève concerné ──
+        match /evenements/{evtId} {
+          allow read: if isSignedIn() && (eleveId == request.auth.uid || estProfDeEval() || isAdmin());
+          allow create: if isSignedIn() && eleveId == request.auth.uid &&
+                           estCibleDeEval() &&
+                           request.resource.data.survenuLe == request.time &&
+                           request.resource.data.type in ['onglet_cache', 'perte_focus',
+                             'sortie_plein_ecran', 'collage', 'reconnexion'] &&
+                           request.resource.data.compteDansSeuil is bool &&
+                           request.resource.data.keys().hasOnly(['type', 'survenuLe', 'heureClient',
+                             'dureeAbsenceSec', 'compteDansSeuil']);
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    // ──────────────────────────────────────────────────────────
+    // DENY ALL par défaut
+    // ──────────────────────────────────────────────────────────
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

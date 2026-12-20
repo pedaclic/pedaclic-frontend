@@ -8,7 +8,7 @@
  *   - Authentification (sans Header/Footer)
  *   - Admin protégé (avec AdminLayout + sidebar)
  *   - Élève / Parent / Professeur
- *   - Premium (page + confirmation Moneroo)
+ *   - Premium (page + confirmation PayTech)
  *   - Catch-all 404
  *
  * @author PedaClic Team
@@ -240,7 +240,7 @@ const App: React.FC = () => {
         <Route path="/verification-email"   element={<EmailVerificationPage />} />
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
 
-        {/* ========== PREMIUM — MONEROO ========== */}
+        {/* ========== PREMIUM — PAYTECH ========== */}
         {/* /premium/confirmation doit être déclaré AVANT /premium (route plus spécifique) */}
         <Route path="/premium/confirmation" element={<PremiumConfirmationPage />} />
         <Route path="/premium/mes-cours"    element={<Layout><PremiumCoursChoicePage /></Layout>} />

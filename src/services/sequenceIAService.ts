@@ -12,6 +12,7 @@ import type {
   TypeEvaluation,
   NiveauScolaire,
 } from '../types/sequencePedagogique.types';
+import { enTetesAppelIA } from './aiGeneratorService'; // ★ Phase 68 : jeton Firebase
 
 // ─────────────────────────────────────────────────────────────
 // CONFIGURATION
@@ -203,9 +204,10 @@ async function appelBackendIA(options: AppelBackendOptions): Promise<string> {
     },
   });
 
-  const fetchOptions: RequestInit = {
+  // ★ Phase 68 : en-têtes avec jeton Firebase, relus à chaque appel
+  //   (le serveur refuse désormais /api/generate sans compte professeur)
+  const fetchOptions: Omit<RequestInit, 'headers'> = {
     method:  'POST',
-    headers: { 'Content-Type': 'application/json' },
     body,
   };
 
@@ -214,7 +216,11 @@ async function appelBackendIA(options: AppelBackendOptions): Promise<string> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
     try {
-      const res = await fetch(url, { ...fetchOptions, signal: controller.signal });
+      const res = await fetch(url, {
+        ...fetchOptions,
+        headers: await enTetesAppelIA(),
+        signal: controller.signal,
+      });
       clearTimeout(timer);
       return res;
     } catch (err) {

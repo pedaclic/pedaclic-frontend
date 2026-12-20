@@ -1,23 +1,38 @@
 // ============================================================
-// PedaClic — Page Confirmation Paiement Premium (Moneroo)
+// PedaClic — Page Confirmation Paiement Premium (PayTech)
 // ============================================================
 // Fichier  : src/pages/PremiumConfirmationPage.tsx
 // Route    : /premium/confirmation
-// Accès    : Tous (appelé après redirection Moneroo)
+// Accès    : utilisateur connecté (retour du navigateur après PayTech)
 // Auteur   : Kadou / PedaClic — www.pedaclic.sn
 // ============================================================
-// Moneroo redirige ici après paiement avec les paramètres :
-//   ?paymentId=xxx&paymentStatus=success|failed&status=success
+// ★ Phase 68 (19/12/2026) — PayTech est le seul agrégateur (Moneroo retiré).
+// Le serveur Railway envoie PayTech vers :
+//   /premium/confirmation?ref=PED-…            (paiement terminé)
+//   /premium/confirmation?ref=PED-…&annule=1   (paiement annulé)
+// Cette page NE décide RIEN : elle interroge le serveur
+// (GET /api/payment/status/:ref), seul à activer le Premium, et
+// seulement après la notification signée de PayTech. Cette notification
+// peut arriver quelques secondes APRÈS le retour du navigateur : la page
+// réinterroge donc le serveur plusieurs fois avant d'afficher « en attente ».
 // ============================================================
 
 import { useState, useEffect } from 'react';
 import { useNavigate }         from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import {
-  verifierPaiementMoneroo,
-  lireParamsRetourMoneroo,
-} from '../services/monerooService';
+import { auth } from '../firebase';
 import '../styles/PremiumPage.css';
+
+/** URL du serveur Railway (mêmes variables que le reste du site) */
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'https://api.pedaclic.sn';
+
+/** Format de nos références de commande (identique au serveur) */
+const FORMAT_REF = /^PED-\d{10,16}-[A-Za-z0-9]{1,8}$/;
+
+/** Nombre d'interrogations du serveur et intervalle (≈ 30 s au total) */
+const NB_ESSAIS = 6;
+const INTERVALLE_MS = 5000;
 
 /** Route du tableau de bord selon le rôle utilisateur */
 function getDashboardPath(role?: string): string {
@@ -44,49 +59,61 @@ export default function PremiumConfirmationPage() {
   const [erreur, setErreur] = useState<string | null>(null);
 
   // ──────────────────────────────────────────────────────────
-  // EFFET : Vérification du paiement au chargement
+  // EFFET : interrogation du serveur au chargement
   // ──────────────────────────────────────────────────────────
 
   useEffect(() => {
-    async function verifierPaiement() {
-      // Lire les paramètres retournés par Moneroo dans l'URL
-      const { paymentId, paymentStatus } = lireParamsRetourMoneroo();
+    let annuleEffet = false; // évite une mise à jour après départ de la page
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref') || '';
 
-      // Aucun ID de paiement → rediriger vers Premium
-      if (!paymentId) {
-        navigate('/premium');
-        return;
-      }
-
-      // Paiement annulé ou échoué directement depuis Moneroo
-      if (paymentStatus === 'failed' || paymentStatus === 'cancelled') {
-        setStatut('echec');
-        setErreur('Le paiement a été annulé ou a échoué. Aucun montant n\'a été débité.');
-        return;
-      }
-
-      try {
-        // Vérification côté serveur (évite les fraudes)
-        const verification = await verifierPaiementMoneroo(paymentId);
-
-        if (verification.status === 'success') {
-          setStatut('succes');
-        } else if (verification.status === 'pending') {
-          // Paiement en cours de traitement (ex: virement)
-          setStatut('attente');
-        } else {
-          setStatut('echec');
-          setErreur('Le paiement n\'a pas pu être confirmé. Contactez le support si le montant a été débité.');
-        }
-
-      } catch {
-        // Erreur réseau — on considère le paiement en attente
-        // Le webhook Moneroo activera le Premium automatiquement
-        setStatut('attente');
-      }
+    // Pas de référence valable → retour à la page Premium
+    if (!FORMAT_REF.test(ref)) {
+      navigate('/premium');
+      return;
     }
 
-    verifierPaiement();
+    // Paiement annulé depuis PayTech : rien n'a été débité
+    if (params.get('annule') === '1') {
+      setStatut('echec');
+      setErreur("Le paiement a été annulé. Aucun montant n'a été débité.");
+      return;
+    }
+
+    async function lireStatut(): Promise<string | null> {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) return null;
+      const reponse = await fetch(`${API_URL}/api/payment/status/${encodeURIComponent(ref)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!reponse.ok) return null;
+      const data = await reponse.json();
+      return data?.transaction?.status ?? null;
+    }
+
+    async function verifier() {
+      for (let essai = 0; essai < NB_ESSAIS && !annuleEffet; essai++) {
+        try {
+          const etat = await lireStatut();
+          if (annuleEffet) return;
+          if (etat === 'completed') { setStatut('succes'); return; }
+          if (etat === 'failed' || etat === 'cancelled') {
+            setStatut('echec');
+            setErreur("Le paiement n'a pas abouti. Aucun montant n'a été débité.");
+            return;
+          }
+        } catch {
+          // Réseau instable : on réessaie au tour suivant
+        }
+        await new Promise((r) => setTimeout(r, INTERVALLE_MS));
+      }
+      // Toujours en attente : l'activation se fera dès réception de la
+      // notification PayTech par le serveur.
+      if (!annuleEffet) setStatut('attente');
+    }
+
+    verifier();
+    return () => { annuleEffet = true; };
   }, [navigate]);
 
   // ──────────────────────────────────────────────────────────
@@ -121,14 +148,15 @@ export default function PremiumConfirmationPage() {
 
           <h1>Bienvenue dans Premium ! 🎉</h1>
           <p className="premium-confirmation__message">
-            Ton abonnement est activé. Tu as maintenant accès à <strong>tous les cours,
-            quiz et ressources</strong> de PedaClic.
+            Ton abonnement est activé. Tu as maintenant accès aux <strong>contenus
+            et outils Premium</strong> de ta formule.
           </p>
 
           <div className="premium-confirmation__actions">
+            {/* Rechargement complet : le profil (isPremium, formule) est relu */}
             <button
               className="premium-btn premium-btn--principal"
-              onClick={() => navigate(dashboardPath)}
+              onClick={() => window.location.assign(dashboardPath)}
             >
               🚀 Accéder au tableau de bord
             </button>

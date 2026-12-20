@@ -18,7 +18,10 @@ export type FormulePremium =
   | 'a_la_carte_1'
   | 'a_la_carte_3'
   | 'a_la_carte_7'
-  | 'a_la_carte_tous';
+  | 'a_la_carte_tous'
+  // ★ Phase 68 — formules réservées aux professeurs
+  | 'prof_mensuel'
+  | 'prof_annuel';
 
 /**
  * Configuration d'un plan Premium
@@ -131,10 +134,46 @@ export const PLANS_A_LA_CARTE: PlanPremium[] = [
   },
 ];
 
+/* ════════════════════════════════════════════════════════════
+   ★ PHASE 68 — FORMULES PROFESSEURS
+   Grille validée le 19/12/2026 (maquettes Phase 68).
+   ════════════════════════════════════════════════════════════ */
+
+/**
+ * Formules payantes réservées aux professeurs.
+ * Le serveur Railway (paytech-config.js) doit porter les MÊMES prix :
+ * c'est lui qui fixe le montant payé, jamais le navigateur.
+ */
+export const PLANS_PROF: PlanPremium[] = [
+  {
+    id: 'prof_mensuel',
+    nom: 'Mensuel',
+    description: '3 matières, 5 cahiers de textes, contenus Premium, 50 générations IA / mois',
+    prix: 3500,
+    duree: '1 mois',
+    dureeJours: 30,
+    nombreCoursMax: null,
+    accesIllimite: true, // accès aux contenus Premium élèves
+  },
+  {
+    id: 'prof_annuel',
+    nom: 'Annuel',
+    description: 'Toutes les options, 150 générations IA / mois',
+    prix: 30000,
+    duree: '12 mois',
+    dureeJours: 365,
+    economie: '12 000 FCFA vs 12 × Mensuel',
+    popular: true,
+    nombreCoursMax: null,
+    accesIllimite: true,
+  },
+];
+
 /** Tous les plans Premium */
 export const TOUS_LES_PLANS: PlanPremium[] = [
   ...PLANS_A_LA_CARTE,
   ...PLANS_CLASSIQUES,
+  ...PLANS_PROF, // ★ Phase 68 (déclarés plus bas ; voir PLANS_PROF)
 ];
 
 /**
@@ -272,4 +311,143 @@ export function estAbonnementPremiumActif(
 
   if (isNaN(fin.getTime())) return true; // date illisible → ne pas bloquer
   return fin.getTime() > Date.now();
+}
+
+/* ════════════════════════════════════════════════════════════
+   ★ PHASE 68 — LIMITES DES PROFESSEURS PAR NIVEAU
+   SOURCE UNIQUE côté site. À recopier à l'identique dans
+   firestore.rules (étape 3) et sur le serveur Railway (étape 2).
+   null = illimité.
+   ════════════════════════════════════════════════════════════ */
+
+/** Niveau d'abonnement d'un professeur */
+export type NiveauProf = 'basique' | 'mensuel' | 'annuel';
+
+/** Types du générateur IA (miroir de GenerationType, aiGeneratorService.ts) */
+export type TypeGenerationIA =
+  | 'cours_complet'
+  | 'fiche_revision'
+  | 'exercices_corriges'
+  | 'quiz_auto'
+  | 'sujet_examen'
+  | 'evaluation_personnalisee'
+  | 'correction_sujet'
+  | 'sujet_avec_corrige';
+
+export interface LimitesProf {
+  matieres: number | null;
+  classes: number | null;
+  cahiers: number | null;
+  elevesParClasse: number | null;
+  etablissements: number | null;
+  /** Quiz classiques publiés en même temps */
+  quizClassiquesActifs: number | null;
+  /** Questions par quiz classique ET par quiz auto-généré */
+  questionsParQuiz: number | null;
+  /** Options (réponses proposées) par question de quiz classique */
+  optionsParQuestion: number | null;
+  quizAvances: boolean;            // quiz avancés + import de quiz (Phase 63)
+  evaluationsSurveillees: boolean; // Phase 67
+  contenusPremium: boolean;        // cours, exercices, vidéos Premium
+  outilsAnnuel: boolean;           // cellules pédagogiques, cours en ligne, médiathèque
+  /** Générations IA par mois calendaire (séquences et ebooks compris) */
+  generationsParMois: number;
+  /** Types de génération autorisés ; null = tous */
+  typesGeneration: readonly TypeGenerationIA[] | null;
+}
+
+export const LIMITES_PROF: Record<NiveauProf, LimitesProf> = {
+  basique: {
+    matieres: 1,
+    classes: 1,
+    cahiers: 1,
+    elevesParClasse: 8,
+    etablissements: 1,
+    quizClassiquesActifs: 3,
+    questionsParQuiz: 10,
+    optionsParQuestion: 4,
+    quizAvances: false,
+    evaluationsSurveillees: false,
+    contenusPremium: false,
+    outilsAnnuel: false,
+    generationsParMois: 5,
+    typesGeneration: ['quiz_auto'],
+  },
+  mensuel: {
+    matieres: 3,
+    classes: 5,
+    cahiers: 5,
+    elevesParClasse: null,
+    etablissements: 1,
+    quizClassiquesActifs: null,
+    questionsParQuiz: null,
+    optionsParQuestion: null,
+    quizAvances: true,
+    evaluationsSurveillees: true,
+    contenusPremium: true,
+    outilsAnnuel: false,
+    generationsParMois: 50,
+    typesGeneration: null,
+  },
+  annuel: {
+    matieres: null,
+    classes: null,
+    cahiers: null,
+    elevesParClasse: null,
+    etablissements: null,
+    quizClassiquesActifs: null,
+    questionsParQuiz: null,
+    optionsParQuestion: null,
+    quizAvances: true,
+    evaluationsSurveillees: true,
+    contenusPremium: true,
+    outilsAnnuel: true,
+    generationsParMois: 150,
+    typesGeneration: null,
+  },
+};
+
+/** Champs du compte utiles au calcul du niveau (sous-ensemble de User) */
+export interface CompteProfPourNiveau {
+  role?: string | null;
+  isPremium?: boolean;
+  subscriptionEnd?: any;
+  subscriptionPlan?: FormulePremium | string;
+}
+
+/**
+ * Niveau d'un professeur à l'instant T.
+ *  - abonnement expiré ou absent          → 'basique'
+ *  - prof_mensuel                          → 'mensuel'
+ *  - prof_annuel                           → 'annuel'
+ *  - ANCIENNE formule encore active        → 'annuel' : les droits des
+ *    abonnés actuels sont conservés jusqu'à la fin de leur abonnement
+ *    (décision du 19/12/2026) ; le quota IA de 150 / mois s'applique.
+ * L'administrateur est traité comme 'annuel'.
+ */
+export function getNiveauProf(compte: CompteProfPourNiveau | null | undefined): NiveauProf {
+  if (!compte) return 'basique';
+  if (compte.role === 'admin') return 'annuel';
+  if (!estAbonnementPremiumActif(compte.isPremium, compte.subscriptionEnd)) return 'basique';
+  if (compte.subscriptionPlan === 'prof_mensuel') return 'mensuel';
+  return 'annuel';
+}
+
+/** Limites applicables à ce professeur */
+export function getLimitesProf(compte: CompteProfPourNiveau | null | undefined): LimitesProf {
+  return LIMITES_PROF[getNiveauProf(compte)];
+}
+
+/** Ce type de génération IA est-il ouvert à ce professeur ? */
+export function typeGenerationAutorise(
+  compte: CompteProfPourNiveau | null | undefined,
+  type: TypeGenerationIA | string
+): boolean {
+  const types = getLimitesProf(compte).typesGeneration;
+  return types === null || (types as readonly string[]).includes(type);
+}
+
+/** Une limite est-elle atteinte ? (null = illimité, donc jamais atteinte) */
+export function limiteAtteinte(limite: number | null, usageActuel: number): boolean {
+  return limite !== null && usageActuel >= limite;
 }

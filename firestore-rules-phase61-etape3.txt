@@ -442,7 +442,10 @@ service cloud.firestore {
 
     match /transactions/{transactionId} {
       allow read: if isOwner(resource.data.userId) || isAdmin();
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // ★ Phase 68 (19/12/2026) : création réservée au serveur Railway (SDK
+      //   administrateur, non soumis aux règles). Le site n'écrit jamais ici ;
+      //   un compte pouvait auparavant créer de fausses transactions.
+      allow create: if false;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }

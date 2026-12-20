@@ -437,6 +437,29 @@ export async function pingServeurIA(): Promise<void> {
   }
 }
 
+// ==================== AUTHENTIFICATION DES APPELS IA ====================
+
+/**
+ * En-têtes des appels au serveur IA (Railway), avec le jeton Firebase.
+ *
+ * ★ Phase 68 — sécurité (19/12/2026) : /api/generate était appelée sans
+ * jeton et le serveur ne vérifiait aucun compte. Le serveur exige désormais
+ * un professeur Premium ou un administrateur : sans ce jeton, la génération
+ * serait refusée (401). Le jeton est relu à chaque tentative (il est
+ * renouvelé automatiquement par Firebase s'il a expiré).
+ */
+export async function enTetesAppelIA(): Promise<Record<string, string>> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Session expirée : reconnectez-vous pour utiliser le générateur.');
+  }
+  const idToken = await user.getIdToken();
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${idToken}`,
+  };
+}
+
 // ==================== FONCTIONS PRINCIPALES ====================
 
 /**
@@ -475,7 +498,7 @@ export async function generateContent(
     try {
       const fetchOptions: RequestInit = {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await enTetesAppelIA(), // ★ Phase 68 : jeton Firebase exigé par le serveur
         body: buildBodyForAttempt(t),
       };
       if (t > 0) {
