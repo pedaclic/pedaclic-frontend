@@ -67,3 +67,16 @@ Résultat attendu : `✅ 26 réussi(s), 0 échec(s)`.
 - Un professeur Basique encore sur l'ancienne version en cache (application installée) verra ses créations refusées jusqu'au rechargement.
 - Un ancien quiz de plus de 10 questions d'un professeur non Premium reste visible et jouable, mais ne peut plus être modifié sans être ramené à 10 questions.
 - Retour en arrière : `firestore-rules-backup-phase68.txt` (règles d'avant la Phase 68).
+
+## 6. Harmonisation des matières classe / cahier (20/12/2026)
+Constat : le formulaire de classe listait chaque document discipline (« Latin (6eme) », non trié) et enregistrait
+`matiereNom = "Latin (6eme)"` ; le cahier proposait la liste dédupliquée et triée (« Latin »). Pour la limite de
+matières, un professeur Basique aurait été bloqué en créant le cahier de SA classe.
+
+- `src/components/prof/GroupeManager.tsx` : même liste que le cahier (une matière par ligne, triée) ; la classe
+  enregistre le nom pur ; `matiereId` (document discipline du NIVEAU, utilisé par les quiz de la classe et les
+  feuilles de notes) est retrouvé d'après la matière ET le niveau (« 6ème » = « 6eme », « 2nde » = « Seconde »).
+- Classes existantes : NON modifiées. En modification, la matière n'est renvoyée que si elle change vraiment ;
+  hors Annuel, la liste est verrouillée (les règles refusent ce changement).
+- Serveur (PR #9) : « Latin (6eme) » et « Latin » comptent comme UNE matière.
+- Ordre : fusionner la PR #9, puis `npm run deploy:prod`.

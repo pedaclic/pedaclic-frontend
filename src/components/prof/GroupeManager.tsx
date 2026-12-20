@@ -20,7 +20,7 @@
  * ============================================================
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
   creerGroupe,
@@ -39,6 +39,7 @@ import {
 import DisciplineService from '../../services/disciplineService';
 import type { GroupeProf, GroupeFormData, StatsGroupe, ValiditeCode } from '../../types/prof';
 import { CLASSES_OPTIONS, CLASSES, normaliserClassePourComparaison } from '../../types/cahierTextes.types';
+import { getNiveauProf } from '../../types/premiumPlans';
 import '../../styles/prof.css';
 
 
@@ -115,6 +116,29 @@ interface DisciplineOption {
   classe?: string;
 }
 
+// ==================== ★ HARMONISATION DES MATIÈRES (Phase 68) ====================
+// Le formulaire de classe propose désormais la MÊME liste que le cahier de
+// textes (useDisciplinesOptions) : une ligne par matière, triée, sans doublon.
+// La classe enregistre le nom pur (« Latin ») ; matiereId, l'identifiant du
+// document discipline PROPRE AU NIVEAU (utilisé par les quiz de la classe et
+// les feuilles de notes), est retrouvé d'après la matière ET le niveau.
+// Les classes existantes (« Latin (6eme) ») ne sont pas modifiées.
+
+/** Comparaison souple : accents, casse et espaces ignorés */
+const normTexte = (s?: string): string =>
+  (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** Niveau comparable : « 6ème » = « 6eme », « Seconde » = « 2nde », « Première » = « 1ère » */
+const NIVEAUX_EQUIVALENTS: Record<string, string> = { seconde: '2nde', premiere: '1ere', '1re': '1ere', term: 'terminale', tle: 'terminale' };
+const normNiveau = (s?: string): string => {
+  const n = normTexte(s);
+  return NIVEAUX_EQUIVALENTS[n] || n;
+};
+
+/** « Latin (6eme) » → « Latin » (niveau ajouté par l'ancienne liste) */
+export const nomMatiereDeBase = (s?: string): string =>
+  (s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+
 
 // ==================== COMPOSANT PRINCIPAL ====================
 
@@ -126,6 +150,29 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
   const [groupes, setGroupes] = useState<GroupeProf[]>([]);
   const [statsGroupes, setStatsGroupes] = useState<Map<string, StatsGroupe>>(new Map());
   const [disciplines, setDisciplines] = useState<DisciplineOption[]>([]);
+
+  /** ★ Liste des matières : mêmes règles que useDisciplinesOptions (cahier) */
+  const matieresUniques = useMemo(
+    () => Array.from(new Set(disciplines.map(d => (d.nom || '').trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'fr')),
+    [disciplines]
+  );
+
+  /** ★ Document discipline de cette matière pour ce niveau (sinon sans niveau, sinon le premier) */
+  const resoudreMatiereId = useCallback((nom: string, classe: string): string => {
+    const candidats = disciplines.filter(d => normTexte(d.nom) === normTexte(nom));
+    const memeNiveau = candidats.find(d => d.classe && normNiveau(d.classe) === normNiveau(classe));
+    return (memeNiveau || candidats.find(d => !d.classe) || candidats[0])?.id || '';
+  }, [disciplines]);
+
+  /** ★ Matière (nom pur) d'une classe existante */
+  const matiereDeBaseDuGroupe = useCallback((g: GroupeProf): string =>
+    disciplines.find(d => d.id === g.matiereId)?.nom?.trim() || nomMatiereDeBase(g.matiereNom),
+  [disciplines]);
+
+  /** ★ Phase 68 — changer la matière d'une classe existante : réservé à l'Annuel
+   *  (les règles Firestore le refusent sinon : contournement de la limite de matières) */
+  const matiereModifiable = getNiveauProf(currentUser as any) === 'annuel';
 
   // ===== États : UI =====
   const [loading, setLoading] = useState<boolean>(true);
@@ -221,27 +268,33 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
    * ★ Quand le prof sélectionne une discipline dans le dropdown,
    * on met à jour automatiquement matiereId ET matiereNom
    */
-  const handleDisciplineChange = (disciplineId: string, isEdit: boolean = false) => {
-    const disc = disciplines.find(d => d.id === disciplineId);
-    const nom = disc ? `${disc.nom}${disc.classe ? ` (${disc.classe})` : ''}` : '';
-
+  const handleDisciplineChange = (nom: string, isEdit: boolean = false) => {
+    // ★ Phase 68 — nom pur ; matiereId recalculé à l'enregistrement (le niveau
+    //   peut encore changer dans le formulaire)
     if (isEdit) {
-      setEditFormData(prev => ({ ...prev, matiereId: disciplineId, matiereNom: nom }));
+      setEditFormData(prev => ({ ...prev, matiereNom: nom, matiereId: resoudreMatiereId(nom, prev.classeNiveau) }));
     } else {
-      setFormData(prev => ({ ...prev, matiereId: disciplineId, matiereNom: nom }));
+      setFormData(prev => ({ ...prev, matiereNom: nom, matiereId: resoudreMatiereId(nom, prev.classeNiveau) }));
     }
   };
 
   const handleCreerGroupe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser?.uid || !formData.nom.trim() || !formData.matiereId) return;
+    if (!currentUser?.uid || !formData.nom.trim() || !formData.matiereNom) return;
+
+    // ★ Phase 68 — document discipline du NIVEAU choisi (quiz de la classe, notes)
+    const matiereId = resoudreMatiereId(formData.matiereNom, formData.classeNiveau);
+    if (!matiereId) {
+      setError('Cette matière est introuvable dans la liste des disciplines. Rechargez la page.');
+      return;
+    }
 
     try {
       setLoadingCreation(true);
       await creerGroupe(
         currentUser.uid,
         currentUser.displayName || currentUser.email || 'Professeur',
-        formData,
+        { ...formData, matiereId },
         // ★ Phase 59 — « Sans limite » : aucun champ ajouté (comportement historique)
         validiteCreation.validite !== 'illimitee'
           ? { validite: validiteCreation.validite, dateFixe: validiteCreation.dateFixe }
@@ -270,7 +323,7 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
       nom: groupe.nom,
       description: groupe.description || '',
       matiereId: groupe.matiereId,
-      matiereNom: groupe.matiereNom,
+      matiereNom: matiereDeBaseDuGroupe(groupe), // ★ nom pur pour la liste
       classeNiveau: classeNorm,
       anneeScolaire: groupe.anneeScolaire
     });
@@ -287,15 +340,24 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
 
   const handleEnregistrerModification = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!groupeEnEdition || !editFormData.nom.trim() || !editFormData.matiereId) return;
+    if (!groupeEnEdition || !editFormData.nom.trim() || !editFormData.matiereNom) return;
+
+    // ★ Phase 68 — matière inchangée : on renvoie les valeurs D'ORIGINE (aucune
+    //   modification de matiereNom / matiereId, que les règles refuseraient hors Annuel).
+    const memeMatiere =
+      normTexte(editFormData.matiereNom) === normTexte(matiereDeBaseDuGroupe(groupeEnEdition));
+    const matiereId = memeMatiere
+      ? groupeEnEdition.matiereId
+      : resoudreMatiereId(editFormData.matiereNom, editFormData.classeNiveau);
+    const matiereNom = memeMatiere ? groupeEnEdition.matiereNom : editFormData.matiereNom;
 
     try {
       setLoadingModification(true);
       await modifierGroupe(groupeEnEdition.id, {
         nom: editFormData.nom.trim(),
         description: editFormData.description?.trim() || '',
-        matiereId: editFormData.matiereId,
-        matiereNom: editFormData.matiereNom,
+        matiereId,
+        matiereNom,
         classeNiveau: editFormData.classeNiveau,
         anneeScolaire: editFormData.anneeScolaire
       });
@@ -445,24 +507,34 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
    */
   const renderDisciplineSelect = (
     id: string, value: string,
-    onChange: (disciplineId: string) => void
+    onChange: (nom: string) => void,
+    verrouille: boolean = false
   ) => (
     <div className="prof-form-group">
       <label htmlFor={id}>Discipline / Matière *</label>
+      {/* ★ Phase 68 — même liste que le cahier de textes : une matière par ligne */}
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="prof-select"
         required
+        disabled={verrouille}
       >
         <option value="">— Sélectionner une discipline —</option>
-        {disciplines.map(d => (
-          <option key={d.id} value={d.id}>
-            {d.nom}{d.classe ? ` (${d.classe})` : ''}
-          </option>
+        {matieresUniques.map(nom => (
+          <option key={nom} value={nom}>{nom}</option>
         ))}
+        {/* Matière d'une ancienne classe absente de la liste : conservée telle quelle */}
+        {value && !matieresUniques.some(nom => normTexte(nom) === normTexte(value)) && (
+          <option value={value}>{value}</option>
+        )}
       </select>
+      {verrouille && (
+        <small style={{ color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+          La matière d'une classe existante ne peut être changée qu'avec la formule Annuel.
+        </small>
+      )}
       {disciplines.length === 0 && (
         <small style={{ color: '#f59e0b', marginTop: '0.25rem', display: 'block' }}>
           ⚠️ Aucune discipline trouvée. Créez des disciplines dans l'espace admin.
@@ -557,14 +629,14 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
             </div>
 
             {/* ★ Dropdown discipline (remplace matiereId + matiereNom manuels) */}
-            {renderDisciplineSelect('groupe-discipline', formData.matiereId, (id) => handleDisciplineChange(id, false))}
+            {renderDisciplineSelect('groupe-discipline', formData.matiereNom, (nom) => handleDisciplineChange(nom, false))}
 
             {/* ★ Phase 59 — validité du code (par défaut : sans limite) */}
             {renderValiditeChamps('groupe-creation', validiteCreation, setValiditeCreation)}
 
             <div className="prof-form-actions">
               <button type="submit" className="prof-btn prof-btn-primary"
-                disabled={loadingCreation || !formData.nom.trim() || !formData.matiereId
+                disabled={loadingCreation || !formData.nom.trim() || !formData.matiereNom
                   || (validiteCreation.validite === 'date' && !validiteCreation.dateFixe)}>
                 {loadingCreation ? '⏳ Création...' : '✅ Créer le groupe'}
               </button>
@@ -611,11 +683,11 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
             </div>
 
             {/* ★ Dropdown discipline */}
-            {renderDisciplineSelect('edit-groupe-discipline', editFormData.matiereId, (id) => handleDisciplineChange(id, true))}
+            {renderDisciplineSelect('edit-groupe-discipline', editFormData.matiereNom, (nom) => handleDisciplineChange(nom, true), !matiereModifiable)}
 
             <div className="prof-form-actions" style={{ display: 'flex', gap: '0.75rem' }}>
               <button type="submit" className="prof-btn prof-btn-primary"
-                disabled={loadingModification || !editFormData.nom.trim() || !editFormData.matiereId}>
+                disabled={loadingModification || !editFormData.nom.trim() || !editFormData.matiereNom}>
                 {loadingModification ? '⏳ Enregistrement...' : '✅ Enregistrer'}
               </button>
               <button type="button" className="prof-btn prof-btn-secondary"

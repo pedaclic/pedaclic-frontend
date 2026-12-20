@@ -66,7 +66,7 @@
 - `/api/generate` : **contrôle et décompte du quota AVANT l'appel à l'IA**, compteur dans `quotas_ia/{uid}` (écrit uniquement par le serveur) ; Basique → `quiz_auto` seul, 10 questions max ; réponse 429 « quota atteint ».
 - `GET /api/quota` → `{ usage, limite, typesAutorises, resetLe }`.
 
-### Étape 3 — Limites Basique / Mensuel : le serveur arbitre (décision du 20/12/2026)
+### Étape 3 — Limites Basique / Mensuel : le serveur arbitre (décision du 20/12/2026) — ✅ EN LIGNE le 20/12/2026 (site + règles `8fad287`), recette en cours
 Les règles Firestore ne savent pas compter. Principe retenu : **jeton de création à usage unique**.
 Un professeur qui dépasse déjà une limite garde tout ; seul l'ajout est bloqué.
 
@@ -107,3 +107,10 @@ Un professeur qui dépasse déjà une limite garde tout ; seul l'ajout est bloqu
 - Script admin : liste des professeurs abonnés et correspondance avec les nouvelles formules.
 - Tests avec admin@pedaclic.sn, zaynaksow@gmail.com (prof Premium), un prof Basique de test, lallamksow@gmail.com (élève).
 - Puis, sur feu vert : `npm run deploy:prod` + déploiement du serveur.
+
+## 4. Après la Phase 68 — mises à jour de dépendances (audit npm du 20/12/2026)
+Aucune urgence (analyse : outils de compilation, ou failles non exploitables dans PedaClic). À faire comme une phase à part, avec tests :
+1. `react-router-dom` 6 → 7 (redirections ouvertes, ReDoS ; PedaClic n'utilise pas d'adresse de redirection venue de l'URL) ;
+2. `firebase` 12 → 13 (`@grpc/grpc-js`, utilisé seulement hors navigateur) ;
+3. `xlsx` → version officielle 0.20.3 de SheetJS (hors npm) ; PedaClic n'utilise que l'écriture (export des notes).
+Ne pas lancer `npm audit fix --force`. `react-is` est désormais déclaré explicitement (requis par recharts).
