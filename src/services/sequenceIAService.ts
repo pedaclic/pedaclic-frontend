@@ -12,7 +12,7 @@ import type {
   TypeEvaluation,
   NiveauScolaire,
 } from '../types/sequencePedagogique.types';
-import { enTetesAppelIA } from './aiGeneratorService'; // ★ Phase 68 : jeton Firebase
+import { enTetesAppelIA, nouvelIdDemande } from './aiGeneratorService'; // ★ Phase 68 : jeton + quota
 
 // ─────────────────────────────────────────────────────────────
 // CONFIGURATION
@@ -201,6 +201,9 @@ async function appelBackendIA(options: AppelBackendOptions): Promise<string> {
     chapitre:   options.chapitre,
     options: {
       consignesSpeciales: options.consignes,
+      // ★ Phase 68 : un identifiant pour la séquence, commun aux nouvelles
+      //   tentatives ci-dessous (même corps) → décomptée une seule fois
+      idDemande: nouvelIdDemande(),
     },
   });
 

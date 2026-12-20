@@ -75,6 +75,13 @@ export interface GenerationOptions {
    * ne pas changer le comportement des quiz existants.
    */
   afficherCorpus?: boolean;
+  /**
+   * ★ Phase 68 — identifiant d'UNE génération. Le même identifiant accompagne
+   * tous les appels de cette génération (nouvelles tentatives, suite d'une
+   * réponse coupée, parties d'une correction) : le serveur ne la décompte
+   * qu'UNE fois du quota mensuel. Fabriqué par nouvelIdDemande().
+   */
+  idDemande?: string;
 }
 
 /** Requête de génération envoyée au backend */
@@ -437,6 +444,26 @@ export async function pingServeurIA(): Promise<void> {
   }
 }
 
+// ==================== IDENTIFIANT DE GÉNÉRATION (QUOTA) ====================
+
+/**
+ * ★ Phase 68 — nouvel identifiant de génération (format accepté par le
+ * serveur : 8 à 64 caractères parmi lettres, chiffres, « - » et « _ »).
+ */
+export function nouvelIdDemande(): string {
+  const brut =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  return `gen-${brut}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+}
+
+/** Ajoute un identifiant de génération à la requête si elle n'en a pas */
+function avecIdDemande(request: GenerationRequest): GenerationRequest {
+  if (request.options?.idDemande) return request;
+  return { ...request, options: { ...request.options, idDemande: nouvelIdDemande() } };
+}
+
 // ==================== AUTHENTIFICATION DES APPELS IA ====================
 
 /**
@@ -468,8 +495,10 @@ export async function enTetesAppelIA(): Promise<Record<string, string>> {
  * — Pas de retry imbriqué pour éviter de surcharger un serveur déjà lent.
  */
 export async function generateContent(
-  request: GenerationRequest
+  requestInitiale: GenerationRequest
 ): Promise<GenerationResponse> {
+  // ★ Phase 68 : un identifiant par génération, commun à toutes les tentatives
+  const request = avecIdDemande(requestInitiale);
   const url = `${API_BASE_URL}/api/generate`;
   const MAX_TENTATIVES = 3;
 
@@ -840,9 +869,11 @@ async function corrigerPartieAvecReprise(
  * @param onProgress - Rappel (partie en cours, nombre total) pour l'affichage
  */
 export async function generateCorrectionParParties(
-  request: GenerationRequest,
+  requestInitiale: GenerationRequest,
   onProgress?: (partie: number, total: number) => void
 ): Promise<GenerationResponse> {
+  // ★ Phase 68 : toutes les parties (et leurs reprises) = UNE génération pour le quota
+  const request = avecIdDemande(requestInitiale);
   const source = request.options?.sourceText?.trim() || '';
   const { entete, parties } = decouperSujetEnParties(source);
   const total = parties.length;

@@ -57,7 +57,7 @@
 - `src/types/premiumPlans.ts` : formules `prof_mensuel` et `prof_annuel` (prix, `dureeJours` 30 / 365), table `LIMITES_PROF` (tableau ci-dessus), `getLimitesProf(user)`, `getQuotaGenerations(user)` → 5 / 50 / 150, `typesGenerationAutorises(user)`.
 - Les formules élèves existantes restent **inchangées**.
 
-### Étape 2 — Serveur Railway (`pedaclic-backend`)
+### Étape 2 — Serveur Railway (`pedaclic-backend`) — ✅ PRÊTE le 20/12/2026 : PR #6 (https://github.com/pedaclic/pedaclic-backend/pull/6), non fusionnée ; site : `idDemande` ajouté (non commité)
 - ✅ **Correctifs S1 à S7 préparés le 19/12/2026** (voir `INTEGRATION-PHASE68-SECURITE.md`) ;
 - Puis, sur cette base : formules professeurs dans l'IPN, quota mensuel IA (ci-dessous).
 - `/api/payment/initiate` : accepte `prof_mensuel` / `prof_annuel` **seulement si le compte est professeur validé** ; le prix est lu côté serveur, jamais envoyé par le navigateur.
