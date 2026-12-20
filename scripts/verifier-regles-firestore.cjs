@@ -148,8 +148,12 @@ const INVARIANTS = [
   ['match /codes_parent/{code} {', "getUserData().get('codeParent', '') == code",
    'codes_parent : un élève n\'enregistre que SON code'],
   // Création de quiz réservée aux profs Premium, dans leurs propres groupes
-  ['match /quizzes/{quizId} {', 'isProfPremiumActif() &&',
-   'Quiz classiques : création réservée aux profs Premium actifs'],
+  // ★ Phase 68 : création ouverte au plan Basique, mais SOUS CONDITIONS
+  //   (Premium actif, OU jeton du serveur / quiz IA décompté + 10 questions max)
+  ['match /quizzes/{quizId} {', "(isProfPremiumActif() || (quizBasiqueValide(request.resource.data) && (jetonProf('quiz', null) || quizIaAutorise(quizId, request.resource.data)))))",
+   'Phase 68 : quiz classiques — Premium, ou jeton / quiz IA décompté et 10 questions max (Basique)'],
+  ['match /quizzes/{quizId} {', '(isProfPremiumActif() || quizBasiqueValide(request.resource.data))',
+   'Phase 68 : un quiz Basique ne dépasse pas 10 questions / 4 options, même modifié'],
   ['match /quizzes/{quizId} {', "groupeQuizAutorise(request.resource.data.get('groupeId', null))",
    'Quiz classiques : groupe cible appartenant au prof'],
   ['match /quizzes_v2/{quizId} {', 'isProfPremiumActif() &&',
@@ -175,6 +179,21 @@ const INVARIANTS = [
    'Phase 67 : aucun navigateur ne crée de résultat d\'évaluation surveillée'],
   ['match /quiz_results_v2/{resultId} {', "resource.data.get('modeEvaluation', null) != 'surveillee'",
    'Phase 67 : aucun navigateur ne modifie la note d\'une évaluation surveillée'],
+  // ★ Phase 68 — limites des formules professeurs (jetons du serveur)
+  ['match /jetons_creation/{jetonId} {', 'allow create, update: if false;',
+   'Phase 68 : aucun navigateur ne fabrique de jeton de création'],
+  ['match /groupes_prof/{groupeId} {', "jetonProf('classe', request.resource.data.get('matiereNom', null))",
+   'Phase 68 : classe Basique / Mensuel créée avec un jeton du serveur'],
+  ['match /cahiers_textes/{cahierId} {', "jetonProf('cahier', request.resource.data.get('matiere', null))",
+   'Phase 68 : cahier Basique / Mensuel créé avec un jeton du serveur'],
+  ['match /etablissements_prof/{etabId} {', "jetonProf('etablissement', null)",
+   'Phase 68 : établissement Basique / Mensuel créé avec un jeton du serveur'],
+  ['match /inscriptions_groupe/{inscriptionId} {', 'classeSansLimiteEleves(request.resource.data.groupeId) ||',
+   'Phase 68 : 8 élèves au plus dans une classe Basique (inscription)'],
+  ['match /inscriptions_groupe/{inscriptionId} {', 'classeSansLimiteEleves(resource.data.groupeId) ||',
+   'Phase 68 : 8 élèves au plus dans une classe Basique (réactivation)'],
+  ['match /membres_groupe/{membreId} {', 'classeSansLimiteEleves(request.resource.data.groupeId) ||',
+   'Phase 68 : 8 élèves au plus dans une classe Basique (adhésion par code)'],
   // Refus par défaut
   ['match /{document=**} {', 'allow read, write: if false;',
    'Règle finale : tout ce qui n\'est pas prévu est refusé'],

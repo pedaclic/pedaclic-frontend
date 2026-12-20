@@ -19,10 +19,13 @@ import {
   increment,
   updateDoc,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase'; // Adapter selon votre config
 // ★ Phase 61 — appartenance déterministe aux groupes (règles Firestore)
 import { ajouterMembre, retirerMembreSiPlusInscrit } from './membresGroupeService';
+// ★ Phase 68, étape 3b — classe d'un professeur Basique : 8 élèves au plus
+import { demanderJeton, consommerJeton } from './limitesService';
 
 // ─────────────────────────────────────────────────────────────
 // TYPES
@@ -216,12 +219,19 @@ export async function inscrireEleveDirect(
     sourceInscription: 'direct',
   };
 
-  const ref = await addDoc(collection(db, COL_INSCRIPTIONS), inscriptionData);
+  // ── 3 bis. ★ Phase 68 — jeton de place (classe Basique : 8 élèves) ──
+  //   null pour un professeur Mensuel / Annuel : rien ne change.
+  const jetonId = await demanderJeton({ type: 'eleve', groupeId, eleveId: eleve.uid });
 
-  // ── 4. Incrémenter le compteur du groupe ─────────────────────
-  await updateDoc(doc(db, COL_GROUPES, groupeId), {
+  // ── 4. Inscription + compteur + jeton : UN seul lot ───────────
+  const ref = doc(collection(db, COL_INSCRIPTIONS));
+  const lot = writeBatch(db);
+  lot.set(ref, inscriptionData);
+  lot.update(doc(db, COL_GROUPES, groupeId), {
     nombreInscrits: increment(1),
   });
+  consommerJeton(lot, jetonId);
+  await lot.commit();
 
   // ── 5. ★ Phase 61 — appartenance (accès aux quiz de la classe) ──
   //   Prof propriétaire du groupe ou admin (création de compte, Phase 57) :
@@ -330,9 +340,23 @@ export async function toggleStatutInscription(
   inscriptionId: string,
   nouveauStatut: 'actif' | 'suspendu'
 ): Promise<void> {
-  await updateDoc(doc(db, COL_INSCRIPTIONS, inscriptionId), {
-    statut: nouveauStatut,
-  });
+  if (nouveauStatut === 'actif') {
+    // ★ Phase 68 — une RÉACTIVATION reprend une place : en classe Basique,
+    //   elle exige un jeton (sinon suspendre / ajouter / réactiver
+    //   permettrait de dépasser 8 élèves).
+    const avant = await getDoc(doc(db, COL_INSCRIPTIONS, inscriptionId));
+    if (!avant.exists()) throw new Error('Inscription introuvable.');
+    const { groupeId, eleveId } = avant.data() as { groupeId: string; eleveId: string };
+    const jetonId = await demanderJeton({ type: 'eleve', groupeId, eleveId });
+    const lot = writeBatch(db);
+    lot.update(doc(db, COL_INSCRIPTIONS, inscriptionId), { statut: 'actif' });
+    consommerJeton(lot, jetonId);
+    await lot.commit();
+  } else {
+    await updateDoc(doc(db, COL_INSCRIPTIONS, inscriptionId), {
+      statut: nouveauStatut,
+    });
+  }
 
   // ★ Phase 61 — un élève suspendu perd l'accès aux quiz de la classe ;
   // une réactivation le lui rend. Non bloquant.
@@ -491,12 +515,18 @@ export async function inscrireEleveOffline(
     ...(remarque && remarque.trim() ? { remarque: remarque.trim() } : {}),
   };
 
-  const ref = await addDoc(collection(db, COL_INSCRIPTIONS), inscriptionData);
+  // ★ Phase 68 — jeton de place (classe Basique : 8 élèves, comptes ou non)
+  const jetonId = await demanderJeton({ type: 'eleve', groupeId, eleveId });
 
-  // Incrémenter le compteur de membres du groupe
-  await updateDoc(doc(db, COL_GROUPES, groupeId), {
+  // Inscription + compteur + jeton : UN seul lot
+  const ref = doc(collection(db, COL_INSCRIPTIONS));
+  const lot = writeBatch(db);
+  lot.set(ref, inscriptionData);
+  lot.update(doc(db, COL_GROUPES, groupeId), {
     nombreInscrits: increment(1),
   });
+  consommerJeton(lot, jetonId);
+  await lot.commit();
 
   return ref.id;
 }

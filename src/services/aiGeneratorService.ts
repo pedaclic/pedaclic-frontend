@@ -26,6 +26,7 @@ import {
   doc,
   deleteDoc,
   getDoc,
+  setDoc,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 // Enrichisseur de prompt — injecte automatiquement des garde-fous
@@ -1100,11 +1101,21 @@ export async function saveGeneratedQuiz(
       groupeId: null,
       source: 'ia_generator',
       ...corpusFields,
+      // ★ Phase 68 — génération d'origine (décomptée par le serveur)
+      ...(request.options?.idDemande ? { idDemande: request.options.idDemande } : {}),
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };
 
-    const docRef = await addDoc(collection(db, 'quizzes'), quizDoc);
+    // ★ Phase 68 — identifiant DÉTERMINISTE ia_{idDemande} : une génération
+    //   décomptée = un seul quiz. La règle Firestore s'appuie dessus pour
+    //   exempter les quiz IA de la limite des 3 quiz classiques du plan
+    //   Basique (vérification de idDemande dans quotas_ia). Un second
+    //   enregistrement de la même génération met à jour le même quiz.
+    const docRef = request.options?.idDemande
+      ? doc(db, 'quizzes', `ia_${request.options.idDemande}`)
+      : doc(collection(db, 'quizzes'));
+    await setDoc(docRef, quizDoc);
 
     console.log('[aiGeneratorService] Quiz sauvegardé:', docRef.id);
 

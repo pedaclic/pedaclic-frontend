@@ -86,6 +86,89 @@ service cloud.firestore {
               u.subscriptionEnd > request.time);
     }
 
+    // ══════════════════════════════════════════════════════════
+    // ★ PHASE 68 — FORMULES PROFESSEURS (20/12/2026)
+    //   Les règles ne savent pas COMPTER : pour un professeur Basique ou
+    //   Mensuel, le serveur Railway compte les vrais documents et dépose
+    //   un JETON À USAGE UNIQUE dans jetons_creation (10 min). Le site
+    //   crée le document ET supprime le jeton dans le même lot.
+    //   Grille : Basique 1 classe / 1 cahier / 1 matière / 1 établissement /
+    //   3 quiz classiques (≤ 10 questions, ≤ 4 options) / 8 élèves par classe ;
+    //   Mensuel 5 classes / 5 cahiers / 3 matières / 1 établissement ;
+    //   Annuel (et anciennes formules encore actives) : sans limite, sans jeton.
+    //   Un professeur au-delà d'une limite garde tout : seul l'AJOUT est bloqué.
+    // ══════════════════════════════════════════════════════════
+
+    // Professeur « Annuel » : Premium actif, formule autre que prof_mensuel
+    // (prof_annuel ET anciennes formules : droits conservés jusqu'à échéance).
+    function estProfAnnuel() {
+      return isProfPremiumActif() &&
+             getUserData().get('subscriptionPlan', '') != 'prof_mensuel';
+    }
+
+    // Écriture directe (sans jeton) : professeur Annuel ou administrateur
+    function sansLimite() {
+      return isAdmin() || estProfAnnuel();
+    }
+
+    function cheminJeton(id) {
+      return /databases/$(database)/documents/jetons_creation/$(id);
+    }
+
+    // Jeton valide du demandeur (existe, à lui, non expiré)
+    function jetonValide(id) {
+      return exists(cheminJeton(id)) &&
+             get(cheminJeton(id)).data.demandeur == request.auth.uid &&
+             get(cheminJeton(id)).data.expireLe > request.time;
+    }
+
+    // Jeton valide ET supprimé dans le même lot (usage unique)
+    function jetonConsomme(id) {
+      return jetonValide(id) && !existsAfter(cheminJeton(id));
+    }
+
+    // Ressource du professeur : jeton de ce type, pour CETTE matière
+    function jetonProf(type, matiere) {
+      return jetonConsomme(request.auth.uid + '_' + type) &&
+             get(cheminJeton(request.auth.uid + '_' + type)).data.get('matiere', null) == matiere;
+    }
+
+    // Classe dont le professeur n'a pas de limite d'élèves
+    // (Premium actif : Mensuel, Annuel, anciennes formules ; ou admin)
+    function classeSansLimiteEleves(gid) {
+      let p = get(/databases/$(database)/documents/users/$(
+                get(/databases/$(database)/documents/groupes_prof/$(gid)).data.profId)).data;
+      return p.get('role', '') == 'admin' ||
+             (p.get('isPremium', false) == true &&
+              (p.get('subscriptionEnd', null) == null || p.subscriptionEnd > request.time));
+    }
+
+    // Quiz classique du plan Basique : 10 questions et 4 options au plus
+    function optionsOk(q, i) {
+      return q.size() <= i || q[i].get('options', []).size() <= 4;
+    }
+    function quizBasiqueValide(d) {
+      return d.get('questions', []) is list &&
+             d.get('questions', []).size() <= 10 &&
+             optionsOk(d.questions, 0) && optionsOk(d.questions, 1) &&
+             optionsOk(d.questions, 2) && optionsOk(d.questions, 3) &&
+             optionsOk(d.questions, 4) && optionsOk(d.questions, 5) &&
+             optionsOk(d.questions, 6) && optionsOk(d.questions, 7) &&
+             optionsOk(d.questions, 8) && optionsOk(d.questions, 9);
+    }
+
+    // Quiz auto-généré : identifiant ia_{idDemande} et génération réellement
+    // décomptée par le serveur (quotas_ia) — hors limite des 3 quiz classiques.
+    function quizIaAutorise(quizId, d) {
+      return d.get('source', '') == 'ia_generator' &&
+             d.get('idDemande', '') is string &&
+             d.get('idDemande', '').size() >= 8 &&
+             quizId == 'ia_' + d.idDemande &&
+             exists(/databases/$(database)/documents/quotas_ia/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/quotas_ia/$(request.auth.uid))
+               .data.get('demandes', []).hasAny([d.idDemande]);
+    }
+
     // Un cours de prof reste hors catalogue public : jamais 'publie',
     // jamais Premium (ses élèves y ont accès sans abonnement), jamais
     // « réservé Pro ».
@@ -355,15 +438,23 @@ service cloud.firestore {
                         resource.data.auteurId == request.auth.uid ||
                         isAdmin()
                      ));
+      // ★ Phase 68 : Premium (Mensuel, Annuel) sans jeton ; Basique avec un
+      //   jeton (3 quiz classiques) ou pour un quiz IA décompté, et dans tous
+      //   les cas 10 questions / 4 options au plus.
       allow create: if isAdmin() ||
-                       (isProfPremiumActif() &&
+                       (isProf() &&
                         request.resource.data.get('profId', null) == request.auth.uid &&
-                        groupeQuizAutorise(request.resource.data.get('groupeId', null)));
+                        groupeQuizAutorise(request.resource.data.get('groupeId', null)) &&
+                        (isProfPremiumActif() ||
+                         (quizBasiqueValide(request.resource.data) &&
+                          (jetonProf('quiz', null) ||
+                           quizIaAutorise(quizId, request.resource.data)))));
       allow update: if isAdmin() ||
                        (isProf() &&
                         resource.data.get('profId', null) == request.auth.uid &&
                         request.resource.data.get('profId', null) == request.auth.uid &&
-                        groupeQuizInchangeOuAutorise());
+                        groupeQuizInchangeOuAutorise() &&
+                        (isProfPremiumActif() || quizBasiqueValide(request.resource.data)));
       allow delete: if isAdmin() || (isProf() && resource.data.profId == request.auth.uid);
     }
 
@@ -566,9 +657,12 @@ service cloud.firestore {
                      membreDe(groupeId) ||
                      parentDuGroupe(groupeId)
                    );
+      // ★ Phase 68 : Basique / Mensuel → jeton de la matière de la classe
       allow create: if isSignedIn() && (
-                       (isProf() && request.resource.data.profId == request.auth.uid) ||
-                       isAdmin()
+                       isAdmin() ||
+                       (isProf() && request.resource.data.profId == request.auth.uid &&
+                        (estProfAnnuel() ||
+                         jetonProf('classe', request.resource.data.get('matiereNom', null))))
                      );
       // CORRECTIF SÉCURITÉ : « isEleve() » seul laissait un élève modifier
       // N'IMPORTE QUEL champ de N'IMPORTE QUEL groupe — y compris profId
@@ -581,7 +675,12 @@ service cloud.firestore {
       // qu'un élève ne puisse ni prolonger ni remplacer un code expiré.
       // L'inscription (nombreInscrits, dateMiseAJour) reste autorisée.
       allow update: if isSignedIn() && (
-                       (isProf() && resource.data.profId == request.auth.uid) ||
+                       // ★ Phase 68 : la matière d'une classe n'est modifiable
+                       //   qu'en Annuel (sinon : contournement de la limite)
+                       (isProf() && resource.data.profId == request.auth.uid &&
+                        (estProfAnnuel() ||
+                         !request.resource.data.diff(resource.data).affectedKeys()
+                            .hasAny(['matiereNom', 'matiereId']))) ||
                        isAdmin() ||
                        // ★ Audit 09/12/2026 (E3) : liste BLANCHE — l'élève ne
                        //   modifie que le compteur d'inscrits (rejoindre / quitter).
@@ -677,13 +776,21 @@ service cloud.firestore {
                      estParentDe(resource.data.eleveId)
                    );
       allow create: if isSignedIn() && (
-        // ★ Audit 09/12/2026 (lot 2) : l'élève doit être MEMBRE de la classe
-        //   (appartenance obtenue avec le code en cours) pour s'y inscrire.
-        (isEleve() && request.resource.data.eleveId == request.auth.uid &&
-         membreDe(request.resource.data.groupeId)) ||
         isAdmin() ||
-        (isProf() &&
-         get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.groupeId)).data.profId == request.auth.uid)
+        (
+          (
+            // ★ Audit 09/12/2026 (lot 2) : l'élève doit être MEMBRE de la classe
+            //   (appartenance obtenue avec le code en cours) pour s'y inscrire.
+            (isEleve() && request.resource.data.eleveId == request.auth.uid &&
+             membreDe(request.resource.data.groupeId)) ||
+            (isProf() &&
+             get(/databases/$(database)/documents/groupes_prof/$(request.resource.data.groupeId)).data.profId == request.auth.uid)
+          ) &&
+          // ★ Phase 68 : classe d'un professeur Basique → 8 élèves (jeton consommé)
+          (classeSansLimiteEleves(request.resource.data.groupeId) ||
+           jetonValide('eleve_' + request.resource.data.groupeId + '_' + request.resource.data.eleveId) &&
+           !existsAfter(cheminJeton('eleve_' + request.resource.data.groupeId + '_' + request.resource.data.eleveId)))
+        )
       );
       // ★ Audit 09/12/2026 (E4) : seul le prof PROPRIÉTAIRE du groupe
       //   (avant : tout prof) modifie une inscription (retrait, suspension).
@@ -692,7 +799,12 @@ service cloud.firestore {
                get(/databases/$(database)/documents/groupes_prof/$(resource.data.groupeId))
                  .data.profId == request.auth.uid &&
                request.resource.data.groupeId == resource.data.groupeId &&
-               request.resource.data.eleveId == resource.data.eleveId);
+               request.resource.data.eleveId == resource.data.eleveId &&
+               // ★ Phase 68 : une RÉACTIVATION reprend une place (classe Basique)
+               (resource.data.get('statut', '') == 'actif' ||
+                request.resource.data.get('statut', '') != 'actif' ||
+                classeSansLimiteEleves(resource.data.groupeId) ||
+                jetonConsomme('eleve_' + resource.data.groupeId + '_' + resource.data.eleveId)));
       allow delete: if isAdmin() ||
               (isSignedIn() && isProf() &&
                get(/databases/$(database)/documents/groupes_prof/$(resource.data.groupeId))
@@ -771,7 +883,12 @@ service cloud.firestore {
                        (request.resource.data.eleveId == request.auth.uid &&
                         request.resource.data.source == 'code' &&
                         isEleve() &&
-                        codeInvitationValide(request.resource.data))
+                        codeInvitationValide(request.resource.data) &&
+                        // ★ Phase 68 : nouvelle adhésion à une classe Basique →
+                        //   jeton de place valide (consommé ensuite par l'inscription)
+                        (resource != null ||
+                         classeSansLimiteEleves(request.resource.data.groupeId) ||
+                         jetonValide('eleve_' + request.resource.data.groupeId + '_' + request.auth.uid)))
                      );
       allow delete: if isSignedIn() && (
                      proprietaireGroupe(membreId.split('_')[0]) ||
@@ -804,10 +921,19 @@ service cloud.firestore {
                      resource.data.isPartage == true ||
                      isAdmin()
                    );
+      // ★ Phase 68 : professeur validé ; Basique / Mensuel → jeton de la matière.
+      //   (Avant : tout compte connecté pouvait créer un cahier à son nom.)
       allow create: if isSignedIn() &&
-                       request.resource.data.profId == request.auth.uid;
-      allow update, delete: if isAdmin() ||
-                               (isSignedIn() && resource.data.profId == request.auth.uid);
+                       request.resource.data.profId == request.auth.uid &&
+                       (sansLimite() ||
+                        (isProf() &&
+                         jetonProf('cahier', request.resource.data.get('matiere', null))));
+      allow update: if isAdmin() ||
+                       (isSignedIn() && resource.data.profId == request.auth.uid &&
+                        (sansLimite() ||
+                         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['matiere'])));
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && resource.data.profId == request.auth.uid);
     }
 
     // ══════════════════════════════════════════════════════════
@@ -818,11 +944,13 @@ service cloud.firestore {
     match /etablissements_prof/{etabId} {
       allow read: if isSignedIn() &&
                      (resource.data.profId == request.auth.uid || isAdmin());
+      // ★ Phase 68 : Basique / Mensuel → 1 établissement (jeton)
       allow create: if isSignedIn() &&
                        request.resource.data.profId == request.auth.uid &&
                        request.resource.data.nom is string &&
                        request.resource.data.nom.size() > 0 &&
-                       request.resource.data.nom.size() <= 120;
+                       request.resource.data.nom.size() <= 120 &&
+                       (sansLimite() || (isProf() && jetonProf('etablissement', null)));
       allow update: if isSignedIn() &&
                        resource.data.profId == request.auth.uid &&
                        request.resource.data.profId == request.auth.uid;
@@ -1341,7 +1469,7 @@ service cloud.firestore {
                   || (request.auth != null && isAdmin());
 
       allow create: if request.auth != null
-        && (isAdmin() || isProf())       // ★ Audit 09/12/2026 : prof validé
+        && (isAdmin() || estProfAnnuel()) // ★ Phase 68 : réservé à l'Annuel (avant : tout prof validé)
         && request.resource.data.auteurId == request.auth.uid
         && request.resource.data.keys().hasAll([
           'titre', 'description', 'type', 'url', 'duree',
@@ -1432,7 +1560,7 @@ service cloud.firestore {
                        isSignedIn() &&
                        request.resource.data.profId == request.auth.uid &&
                        estCoursProfValide(request.resource.data) &&
-                       isProfPremiumActif()
+                       estProfAnnuel() // ★ Phase 68 : réservé à l'Annuel
                      );
       allow update: if isAdmin() || (
                        isSignedIn() &&
@@ -1589,7 +1717,7 @@ service cloud.firestore {
                      request.auth.uid in resource.data.membreIds || isAdmin()
                    );
       allow create: if isSignedIn() &&
-                       (isProfPremiumActif() || isAdmin()) &&
+                       (estProfAnnuel() || isAdmin()) && // ★ Phase 68 : réservé à l'Annuel
                        request.resource.data.animateurId == request.auth.uid &&
                        request.resource.data.membreIds == [request.auth.uid];
       // Animateur : gestion complète, sans pouvoir céder l'animation (MVP)
@@ -1893,6 +2021,20 @@ service cloud.firestore {
     // ──────────────────────────────────────────────────────────
     // DENY ALL par défaut
     // ──────────────────────────────────────────────────────────
+
+    // ══════════════════════════════════════════════════════════
+    // ★ PHASE 68 — JETONS DE CRÉATION (jetons_creation/{id})
+    //   Écrits UNIQUEMENT par le serveur Railway (SDK administrateur).
+    //   Le demandeur peut lire et supprimer SON jeton (consommation).
+    //   quotas_ia (compteur IA) n'a pas de règle : seul le serveur y accède.
+    // ══════════════════════════════════════════════════════════
+    match /jetons_creation/{jetonId} {
+      allow get: if isSignedIn() &&
+                    (resource == null || resource.data.demandeur == request.auth.uid);
+      allow list: if false;
+      allow create, update: if false;
+      allow delete: if isSignedIn() && resource.data.demandeur == request.auth.uid;
+    }
 
     match /{document=**} {
       allow read, write: if false;

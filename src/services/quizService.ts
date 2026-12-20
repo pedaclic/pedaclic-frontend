@@ -21,8 +21,11 @@ import {
   where,
   orderBy,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+// ★ Phase 68, étape 3b — jetons de création (Basique : 3 quiz classiques)
+import { demanderJeton, consommerJeton } from './limitesService';
 import { getGroupesEleve } from './profGroupeService';
 // ★ Phase 61 — requêtes scindées (compatibles règles Phase 60 et Phase 61)
 import { PHASE61_REQUETES_SCINDEES } from '../config/phase61';
@@ -169,20 +172,29 @@ export const createQuiz = async (
   options?: { asDraft?: boolean }
 ): Promise<string> => {
   try {
-    const doc: Record<string, any> = {
+    const donnees: Record<string, any> = {
       ...retirerUndefined(quizData as Record<string, any>), // ★ Phase 60
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };
     if (options?.asDraft !== undefined) {
-      doc.status = options.asDraft ? 'draft' : 'published';
+      donnees.status = options.asDraft ? 'draft' : 'published';
     }
     // ★ Phase 61 — champs toujours présents, pour que les requêtes élèves
     // where('groupeId','==',null) / where('status','==','published') les
     // trouvent. Sans statut explicite, un quiz était déjà traité comme publié.
-    if (doc.groupeId === undefined || doc.groupeId === '') doc.groupeId = null;
-    if (!doc.status) doc.status = 'published';
-    const docRef = await addDoc(quizzesRef, doc);
+    if (donnees.groupeId === undefined || donnees.groupeId === '') donnees.groupeId = null;
+    if (!donnees.status) donnees.status = 'published';
+
+    // ★ Phase 68 — quiz d'un professeur : jeton de création (Basique : 3 quiz
+    //   classiques). null pour Mensuel, Annuel et l'administrateur.
+    //   Quiz du catalogue (admin, sans profId) : aucun jeton.
+    const jetonId = donnees.profId ? await demanderJeton({ type: 'quiz' }) : null;
+    const docRef = doc(quizzesRef);
+    const lot = writeBatch(db);
+    lot.set(docRef, donnees);
+    consommerJeton(lot, jetonId);
+    await lot.commit();
     return docRef.id;
   } catch (error) {
     console.error('Erreur lors de la création du quiz :', error);

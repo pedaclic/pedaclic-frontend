@@ -42,6 +42,7 @@ import {
   GenerationResponse,
   GeneratedContent,
   QuizQuestion,
+  nouvelIdDemande, // ★ Phase 68 : identifiant de génération (quota + quiz IA)
 } from '../../services/aiGeneratorService';
 import {
   verifierQuotaRessources,
@@ -165,6 +166,10 @@ const AIGenerator: React.FC = () => {
   //           autres formules Premium              = 50 / mois ;
   // Reset automatique au 1er de chaque mois calendaire (cf. premiumProService).
   const [quotaInfo, setQuotaInfo] = useState<{ usage: number; limite: number | null } | null>(null);
+  // ★ Phase 68 — identifiant de la génération en cours : envoyé au serveur
+  //   (une génération = un décompte) puis réutilisé à l'enregistrement d'un
+  //   quiz IA (identifiant du quiz : ia_{idDemande}).
+  const [idDemandeCourant, setIdDemandeCourant] = useState<string | null>(null);
 
   // ---- Historique ----
   const [showHistory, setShowHistory] = useState(false);
@@ -347,8 +352,11 @@ const AIGenerator: React.FC = () => {
 
     try {
       // Construire les options avec la durée du cours
+      const idDemande = nouvelIdDemande();
+      setIdDemandeCourant(idDemande);
       const mergedOptions: GenerationOptions = {
         ...options,
+        idDemande,
         duree: typeof dureeCours === 'number' ? dureeCours : undefined,
         sourceText: sourceText.trim() || undefined,
         includeExercices:
@@ -450,6 +458,8 @@ const AIGenerator: React.FC = () => {
           // deux sont vérifiés (toggle ON + texte non vide).
           sourceText: sourceText.trim() || undefined,
           afficherCorpus: selectedType === 'quiz_auto' ? afficherCorpus : undefined,
+          // ★ Phase 68 — même identifiant que la génération
+          idDemande: idDemandeCourant ?? undefined,
         },
       };
 

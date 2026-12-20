@@ -57,7 +57,7 @@
 - `src/types/premiumPlans.ts` : formules `prof_mensuel` et `prof_annuel` (prix, `dureeJours` 30 / 365), table `LIMITES_PROF` (tableau ci-dessus), `getLimitesProf(user)`, `getQuotaGenerations(user)` → 5 / 50 / 150, `typesGenerationAutorises(user)`.
 - Les formules élèves existantes restent **inchangées**.
 
-### Étape 2 — Serveur Railway (`pedaclic-backend`) — ✅ PRÊTE le 20/12/2026 : PR #6 (https://github.com/pedaclic/pedaclic-backend/pull/6), non fusionnée ; site : `idDemande` ajouté (non commité)
+### Étape 2 — Serveur Railway (`pedaclic-backend`) — ✅ EN LIGNE le 20/12/2026 : site `ea565c3` (idDemande), serveur PR #6 fusionnée (`bfec3c3`)
 - ✅ **Correctifs S1 à S7 préparés le 19/12/2026** (voir `INTEGRATION-PHASE68-SECURITE.md`) ;
 - Puis, sur cette base : formules professeurs dans l'IPN, quota mensuel IA (ci-dessous).
 - `/api/payment/initiate` : accepte `prof_mensuel` / `prof_annuel` **seulement si le compte est professeur validé** ; le prix est lu côté serveur, jamais envoyé par le navigateur.
@@ -66,13 +66,25 @@
 - `/api/generate` : **contrôle et décompte du quota AVANT l'appel à l'IA**, compteur dans `quotas_ia/{uid}` (écrit uniquement par le serveur) ; Basique → `quiz_auto` seul, 10 questions max ; réponse 429 « quota atteint ».
 - `GET /api/quota` → `{ usage, limite, typesAutorises, resetLe }`.
 
-### Étape 3 — Règles Firestore
-- `users` : ajouter `usageMois`, `moisUsage`, `usageRessourcesTotal` à la liste protégée.
-- `quotas_ia/{uid}` : lecture par le propriétaire, aucune écriture navigateur.
-- Compteurs `compteurs_prof/{uid}` (matières, classes, cahiers, quiz actifs) mis à jour **dans le même lot** que la création ou la suppression ; la règle vérifie avec `getAfter()` que le compteur augmente de 1 et reste sous la limite du plan.
-- `quizzes` (classiques) : création ouverte au Basique dans ses limites ; `quizzes_v2` reste Premium.
-- `groupes_prof` : `nombreInscrits` ≤ 8 si le professeur n'est pas Premium.
-- `scripts/verifier-regles-firestore.cjs` : nouveaux contrôles Phase 68.
+### Étape 3 — Limites Basique / Mensuel : le serveur arbitre (décision du 20/12/2026)
+Les règles Firestore ne savent pas compter. Principe retenu : **jeton de création à usage unique**.
+Un professeur qui dépasse déjà une limite garde tout ; seul l'ajout est bloqué.
+
+- **3a — Serveur** ✅ PRÊTE : `POST /api/limites/autoriser` compte les vrais documents et dépose
+  `jetons_creation/{id}` (10 min). PR #7 : https://github.com/pedaclic/pedaclic-backend/pull/7 (sans effet tant que rien ne l'appelle).
+  - ressources du prof : `{uid}_classe`, `{uid}_cahier`, `{uid}_etablissement`, `{uid}_quiz` (+ matière) ;
+  - élèves d'une classe Basique : `eleve_{groupeId}_{eleveId}` (code d'invitation exigé pour l'élève).
+- **Tests des règles** ✅ 26/26 réussis sur l'émulateur (20/12/2026) ; PR #8 fusionnée (`58d2803`, quiz IA hors décompte).
+- **3b — Site** : avant chaque création (classe, cahier, établissement, quiz classique, inscription
+  d'élève par code ou directe), demander le jeton ; s'il y en a un, créer le document ET supprimer
+  le jeton dans le même `writeBatch`. Annuel / admin : inchangé.
+- **3c — Règles** (déployées AVEC 3b) :
+  - création sans jeton permise seulement aux professeurs Annuel (dont anciennes formules actives) et à l'admin ;
+  - sinon : jeton existant, valide, du demandeur, de la bonne matière, et supprimé dans le même lot ;
+  - quiz classiques Basique : ≤ 10 questions, ≤ 4 options (création ET modification) ;
+  - `jetons_creation` : lecture/suppression par le demandeur, aucune création navigateur ;
+  - fonctions réservées à l'Annuel (cellules, cours en ligne, médiathèque) : refusées au Mensuel ;
+  - `usageMois` / `moisUsage` / `usageRessourcesTotal` protégés **à l'étape 5** (quand le site cesse de les écrire).
 
 ### Étape 4 — Page Premium par rôle
 - `/premium` affiche `PremiumProfPage` pour un professeur, la page élève actuelle sinon.

@@ -21,6 +21,8 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+// ★ Phase 68, étape 3b — jetons de création (limites Basique / Mensuel)
+import { demanderJeton, consommerJeton } from './limitesService';
 import type {
   EtablissementProf,
   EtablissementFormData,
@@ -81,7 +83,11 @@ export async function creerEtablissement(
   ordre: number
 ): Promise<string> {
   const now = Timestamp.now();
-  const ref = await addDoc(collection(db, COL_ETABS), {
+  // ★ Phase 68 — jeton de création (Basique / Mensuel : 1 établissement)
+  const jetonId = await demanderJeton({ type: 'etablissement' });
+  const ref = doc(collection(db, COL_ETABS));
+  const lot = writeBatch(db);
+  lot.set(ref, {
     profId,
     nom:     form.nom.trim(),
     sigle:   form.sigle.trim(),
@@ -93,6 +99,8 @@ export async function creerEtablissement(
     createdAt: now,
     updatedAt: now,
   });
+  consommerJeton(lot, jetonId);
+  await lot.commit();
   return ref.id;
 }
 

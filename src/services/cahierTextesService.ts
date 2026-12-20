@@ -25,6 +25,8 @@ import {
   runTransaction,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+// ★ Phase 68, étape 3b — jetons de création (limites Basique / Mensuel)
+import { demanderJeton, consommerJeton } from './limitesService';
 // Phase 47 — notes privées hors du document de séance
 import {
   enregistrerNotePrivee,
@@ -385,7 +387,12 @@ export async function createCahier(
 ): Promise<string> {
   const now = Timestamp.now();
   const titreAuto = form.titre?.trim() || `${form.matiere} ${form.classe} ${form.anneeScolaire}`;
-  const ref = await addDoc(collection(db, COL_CAHIERS), {
+  // ★ Phase 68 — jeton de création (null pour un professeur Annuel ou l'admin) ;
+  //   le cahier et la suppression du jeton partent dans le MÊME lot.
+  const jetonId = await demanderJeton({ type: 'cahier', matiere: form.matiere });
+  const ref = doc(collection(db, COL_CAHIERS));
+  const lot = writeBatch(db);
+  lot.set(ref, {
     profId,
     titre:                titreAuto,
     matiere:              form.matiere,
@@ -410,6 +417,8 @@ export async function createCahier(
     createdAt: now,
     updatedAt: now,
   });
+  consommerJeton(lot, jetonId);
+  await lot.commit();
   return ref.id;
 }
 

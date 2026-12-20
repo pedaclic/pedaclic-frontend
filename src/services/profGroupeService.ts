@@ -45,6 +45,8 @@ import {
 
 // ★ Phase 61 — requêtes compatibles avec les brouillons réservés à leur auteur
 import { PHASE61_REQUETES_SCINDEES } from '../config/phase61';
+// ★ Phase 68, étape 3b — jetons de création (limites Basique / Mensuel)
+import { demanderJeton, consommerJeton } from './limitesService';
 import { lireQuizParChampProf, trierParDateDesc } from './quizAccesService';
 
 // ★ Phase 61 — appartenance déterministe aux groupes (règles Firestore)
@@ -282,7 +284,15 @@ export async function creerGroupe(
       dateMiseAJour: new Date()
     };
 
-    const docRef = await addDoc(collection(db, 'groupes_prof'), groupeData);
+    // ★ Phase 68 — jeton de création (null pour un professeur Annuel ou l'admin).
+    //   La classe et la suppression du jeton partent dans le MÊME lot : la règle
+    //   Firestore refuse une classe Basique / Mensuel créée sans jeton.
+    const jetonId = await demanderJeton({ type: 'classe', matiere: formData.matiereNom });
+    const docRef = doc(collection(db, 'groupes_prof'));
+    const lot = writeBatch(db);
+    lot.set(docRef, groupeData);
+    consommerJeton(lot, jetonId);
+    await lot.commit();
     console.log(`✅ Groupe "${formData.nom}" créé avec code: ${codeInvitation}`);
 
     // ★ Audit 09/12/2026 (E1) : correspondance code → classe, seule voie
@@ -479,6 +489,17 @@ export async function rejoindreGroupe(
       throw new Error('Code d\'invitation invalide. Vérifiez le code et réessayez.');
     }
 
+    // ★ Phase 68 — classe d'un professeur Basique (8 élèves au plus) :
+    //   le serveur vérifie la place et dépose un jeton ; la règle exige ce
+    //   jeton pour l'appartenance puis le consomme avec l'inscription.
+    //   (Professeur Mensuel / Annuel : aucun jeton, rien ne change.)
+    const jetonEleveId = await demanderJeton({
+      type: 'eleve',
+      groupeId: groupeIdTrouve,
+      eleveId,
+      code: codeNormalise,
+    });
+
     const membreOk = await ajouterMembre({
       groupeId: groupeIdTrouve,
       eleveId,
@@ -559,12 +580,16 @@ export async function rejoindreGroupe(
       dateInscription: new Date()
     };
 
-    const inscRef = await addDoc(collection(db, 'inscriptions_groupe'), inscriptionData);
-
-    await updateDoc(doc(db, 'groupes_prof', groupeDoc.id), {
+    // ★ Phase 68 — inscription + compteur + consommation du jeton : UN seul lot
+    const inscRef = doc(collection(db, 'inscriptions_groupe'));
+    const lotInscription = writeBatch(db);
+    lotInscription.set(inscRef, inscriptionData);
+    lotInscription.update(doc(db, 'groupes_prof', groupeDoc.id), {
       nombreInscrits: increment(1),
       dateMiseAJour: new Date()
     });
+    consommerJeton(lotInscription, jetonEleveId);
+    await lotInscription.commit();
 
     // (★ Phase 61 — l'appartenance est désormais écrite AU DÉBUT de
     //  l'adhésion : c'est elle qui ouvre la lecture de la classe.)
