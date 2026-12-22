@@ -854,12 +854,8 @@ const AIGenerator: React.FC = () => {
             Générez des cours, des exercices, des quiz et des sujets d'examen 
             adaptés au programme sénégalais en un clic !
           </p>
-          <div className="ai-generator__gate-price">
-            <span className="price">2 000 FCFA</span>
-            <span className="period">/mois</span>
-          </div>
           <Link to="/premium" className="btn btn--primary btn--lg">
-            Devenir Premium
+            Voir les formules Premium
           </Link>
         </div>
       </div>

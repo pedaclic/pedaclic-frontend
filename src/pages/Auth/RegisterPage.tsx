@@ -654,32 +654,15 @@ const RegisterPage: React.FC = () => {
 
         {/* <!-- Avantages inscription --> */}
         <div className="auth-welcome auth-welcome--register">
-          <h2>Rejoignez la communauté PedaClic</h2>
-          <p>Des milliers d'élèves et professeurs sénégalais nous font déjà confiance.</p>
+          <h2>Créez votre compte PedaClic</h2>
+          <p>L'inscription est gratuite, pour les élèves comme pour les professeurs.</p>
           
-          <div className="auth-stats">
-            <div className="auth-stat">
-              <span className="auth-stat-number">10 000+</span>
-              <span className="auth-stat-label">Élèves inscrits</span>
-            </div>
-            <div className="auth-stat">
-              <span className="auth-stat-number">500+</span>
-              <span className="auth-stat-label">Cours disponibles</span>
-            </div>
-            <div className="auth-stat">
-              <span className="auth-stat-number">95%</span>
-              <span className="auth-stat-label">Taux de satisfaction</span>
-            </div>
-          </div>
-          
-          <div className="auth-testimonial">
-            <p className="auth-testimonial-text">
-              "Grâce à PedaClic, j'ai amélioré mes notes en mathématiques de 4 points !"
-            </p>
-            <p className="auth-testimonial-author">
-              — Fatou N., élève de 3ème à Dakar
-            </p>
-          </div>
+          {/* <!-- Avantages réels de l'inscription (aucun chiffre non vérifié) --> */}
+          <ul className="auth-features">
+            <li>Cours et quiz du programme sénégalais</li>
+            <li>Suivi de votre progression</li>
+            <li>Lien direct avec la classe de votre professeur</li>
+          </ul>
         </div>
       </div>
     </div>

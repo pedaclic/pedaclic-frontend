@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { GraduationCap, Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, BookOpen, Users, FileText, Scale, Shield, HelpCircle, PlayCircle } from 'lucide-react';
+import { GraduationCap, Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, FileText, Scale, Shield, HelpCircle, PlayCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import './Footer.css';
 
@@ -56,12 +56,8 @@ const Footer: React.FC = () => {
               </div>
             </Link>
             <p className="footer__description">
-              PedaClic est la plateforme éducative de référence au Sénégal. Nous accompagnons les élèves du collège au lycée avec des cours, exercices et quiz de qualité.
+              PedaClic est une plateforme éducative sénégalaise. Elle accompagne les élèves du collège au lycée avec des cours, des exercices et des quiz.
             </p>
-            <div className="footer__stats">
-              <div className="footer__stat"><BookOpen size={18} /><span>500+ cours</span></div>
-              <div className="footer__stat"><Users size={18} /><span>10 000+ élèves</span></div>
-            </div>
           </div>
 
           <div className="footer__column">

@@ -346,13 +346,13 @@ export const EbookLibrary: React.FC<EbookLibraryProps> = ({ isPremium, currentUs
       {!isPremium && filteredEbooks.length > 0 && (
         <div className="ebook-premium-banner">
           <div className="premium-banner-content">
-            <h3>🌟 Accédez à tous les ebooks en illimité</h3>
+            <h3>🌟 Lisez les ebooks en entier</h3>
             <p>
-              Abonnez-vous à PedaClic Premium pour lire et télécharger tous les 
-              manuels, annales et fiches de révision sans limite.
+              Avec PedaClic Premium, les ebooks réservés aux abonnés s'ouvrent 
+              en intégralité, au-delà de l'aperçu gratuit.
             </p>
             <a href="/premium" className="btn-premium">
-              S'abonner — 2 000 FCFA/mois
+              Voir les formules Premium
             </a>
           </div>
         </div>

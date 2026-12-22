@@ -521,14 +521,10 @@ const ResourceView: React.FC = () => {
               <h2>Contenu Premium</h2>
               <p>
                 Cette ressource est réservée aux abonnés Premium.
-                Abonnez-vous pour accéder à tous les contenus pédagogiques !
+                Consultez les formules pour choisir celle qui vous convient.
               </p>
-              <div className="locked-price">
-                <span className="price">2 000 FCFA</span>
-                <span className="period">/mois</span>
-              </div>
               <Link to="/premium" className="btn btn--premium">
-                ⭐ Devenir Premium
+                ⭐ Voir les formules Premium
               </Link>
             </div>
 

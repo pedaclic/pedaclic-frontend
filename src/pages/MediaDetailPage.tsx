@@ -280,7 +280,7 @@ function LecteurVideo({
               et à toute la médiathèque.
             </p>
             <Link to="/premium" className="btn-premium-overlay">
-              ⭐ Devenir Premium — 2 000 FCFA/mois
+              ⭐ Voir les formules Premium
             </Link>
           </div>
         )}
@@ -413,7 +413,7 @@ function LecteurAudio({
           <h3>Aperçu terminé</h3>
           <p>Accédez à la totalité de cet audio avec PedaClic Premium.</p>
           <Link to="/premium" className="btn-premium-overlay">
-            ⭐ Devenir Premium — 2 000 FCFA/mois
+            ⭐ Voir les formules Premium
           </Link>
         </div>
       )}
@@ -695,20 +695,15 @@ export default function MediaDetailPage() {
           {media.isPremium && !aAccesPremium && (
             <div className="media-sidebar-premium">
               <p className="media-sidebar-premium__titre">
-                ⭐ Débloquez tout le contenu
-              </p>
-              <p className="media-sidebar-premium__prix">2 000 FCFA</p>
-              <p className="media-sidebar-premium__prix-annuel">
-                ou 20 000 FCFA / an (2 mois offerts)
+                ⭐ Contenu Premium
               </p>
               <Link to="/premium" className="btn-abonnement">
-                S&apos;abonner à Premium
+                Voir les formules
               </Link>
               <ul className="media-sidebar-premium__avantages">
-                <li>Vidéos et audios illimités</li>
-                <li>Tous les cours en ligne</li>
+                <li>Vidéos et audios en entier</li>
+                <li>Cours à la carte ou en illimité</li>
                 <li>Quiz et exercices premium</li>
-                <li>Téléchargement pour mode hors-ligne</li>
               </ul>
             </div>
           )}

@@ -531,7 +531,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
                       et le télécharger, passez à PedaClic Premium.
                     </p>
                     <button onClick={onGoPremium} className="btn-overlay-premium">
-                      Passer Premium — 2 000 FCFA/mois
+                      Voir les formules Premium
                     </button>
                     <button onClick={onBack} className="btn-overlay-back">
                       Retour à la bibliothèque
@@ -553,7 +553,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
                   avec un abonnement PedaClic Premium.
                 </p>
                 <button onClick={onGoPremium} className="btn-overlay-premium">
-                  Passer Premium — 2 000 FCFA/mois
+                  Voir les formules Premium
                 </button>
                 <button onClick={onBack} className="btn-overlay-back">
                   Retour à la bibliothèque

@@ -719,7 +719,7 @@ const QuizManager: React.FC = () => {
               onClick={() => setFormData((prev) => ({ ...prev, isPremium: !prev.isPremium }))}
             >
               <Star size={16} />
-              <span>{formData.isPremium ? 'Premium (2 000 FCFA/mois)' : 'Gratuit'}</span>
+              <span>{formData.isPremium ? 'Premium' : 'Gratuit'}</span>
             </div>
           </div>
 

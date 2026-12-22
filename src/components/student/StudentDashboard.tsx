@@ -839,7 +839,7 @@ const StudentDashboard: React.FC = () => {
           <div style={{ marginTop: '1.25rem', padding: '1rem', background: '#eff6ff', borderRadius: '12px', border: '1px solid #93c5fd' }}>
             <p style={{ fontWeight: 600, color: '#1e40af', marginBottom: '0.5rem' }}>Passer Premium</p>
             <p style={{ fontSize: '0.875rem', color: '#3b82f6', marginBottom: '0.75rem' }}>
-              Débloquez tous les cours premium et accédez aux quiz illimités.
+              Accédez aux cours et aux quiz Premium, à la carte ou en illimité.
             </p>
             <button
               className="sd-btn sd-btn-primary"

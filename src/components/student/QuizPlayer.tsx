@@ -299,7 +299,6 @@ const QuizPlayer: React.FC = () => {
           <Lock size={48} />
           <h3>Quiz Premium</h3>
           <p>Ce quiz est réservé aux abonnés Premium.</p>
-          <p className="qp-locked-price">À partir de <strong>2 000 FCFA/mois</strong></p>
           <div className="qp-locked-actions">
             <button className="qp-btn qp-btn-primary" onClick={() => navigate('/premium')}>
               <Star size={18} /> Devenir Premium

@@ -172,8 +172,7 @@ const BannierePremium: React.FC = () => (
     <div className="qg-banniere__texte">
       <h3>Débloquez les Quiz Avancés Premium</h3>
       <p>
-        Accédez à des centaines de quiz avancés avec corrections détaillées,
-        suivi de progression et bien plus encore.
+        Accédez aux quiz avancés réservés aux abonnés, avec leurs corrections.
       </p>
       <p className="qg-banniere__prix">
         <strong>Dès 10 000 FCFA / 3 mois</strong> — Accès illimité

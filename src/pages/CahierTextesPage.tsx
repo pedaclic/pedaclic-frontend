@@ -240,7 +240,7 @@ const CahierTextesPage: React.FC = () => {
             Passez au Premium pour organiser, planifier et suivre votre enseignement.
           </p>
           <button className="btn-primary" onClick={() => navigate('/premium')}>
-            🚀 Passer au Premium — 2 000 FCFA/mois
+            🚀 Voir les formules Premium
           </button>
         </div>
       </div>

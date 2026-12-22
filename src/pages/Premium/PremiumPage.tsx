@@ -29,17 +29,17 @@ const AVANTAGES = [
   {
     icone: '📚',
     titre: 'Accès illimité',
-    description: 'Tous les cours de la 6ème à la Terminale, sans restriction.',
+    description: 'Tous les cours de la 6ème à la Terminale, avec les formules « Tous les contenus » et « Accès illimité ».',
   },
   {
     icone: '🎬',
     titre: 'Vidéos explicatives',
-    description: 'Des cours en vidéo par des professeurs expérimentés.',
+    description: 'Des cours en vidéo pour revoir une notion à votre rythme.',
   },
   {
     icone: '✏️',
     titre: 'Exercices corrigés',
-    description: "Des milliers d'exercices avec corrections détaillées.",
+    description: 'Des exercices accompagnés de leur correction.',
   },
   {
     icone: '📊',
@@ -50,11 +50,6 @@ const AVANTAGES = [
     icone: '❓',
     titre: 'Quiz interactifs',
     description: 'Testez vos connaissances avec des quiz par matière.',
-  },
-  {
-    icone: '💬',
-    titre: 'Support prioritaire',
-    description: 'Assistance rapide pour toutes vos questions.',
   },
   {
     icone: '📱',
@@ -75,17 +70,12 @@ const FAQ = [
   {
     question: "Comment fonctionne l'abonnement Premium ?",
     reponse:
-      "Une fois votre paiement effectué via Wave, Orange Money ou carte bancaire, votre compte est instantanément mis à niveau. Vous avez accès à tous les contenus Premium pendant la durée de votre abonnement.",
-  },
-  {
-    question: 'Puis-je annuler mon abonnement ?',
-    reponse:
-      "Oui, vous pouvez annuler à tout moment depuis votre espace personnel. Vous conservez l'accès Premium jusqu'à la fin de la période payée.",
+      "Une fois votre paiement effectué via Wave, Orange Money ou carte bancaire, votre compte est mis à niveau dès que le paiement est confirmé. L'accès dépend de la formule : les cours choisis avec « Cours à la carte », tous les cours avec « Tous les contenus » et « Accès illimité ».",
   },
   {
     question: "L'abonnement se renouvelle-t-il automatiquement ?",
     reponse:
-      "Non, chez PedaClic, il n'y a pas de renouvellement automatique. Vous décidez quand renouveler votre abonnement.",
+      "Non, chez PedaClic, il n'y a pas de renouvellement automatique. Votre accès s'arrête à la fin de la période payée ; vous décidez s'il faut le renouveler.",
   },
   {
     question: 'Quels moyens de paiement acceptez-vous ?',
@@ -275,7 +265,7 @@ const PremiumPage: React.FC = () => {
           </h1>
           <p className="premium-hero__subtitle">
             Accédez à tous les cours, exercices corrigés, vidéos et quiz de la 6ème à la
-            Terminale. Réussissez vos examens !
+            Terminale, selon la formule choisie.
           </p>
         </div>
       </section>
@@ -314,14 +304,9 @@ const PremiumPage: React.FC = () => {
               (plan) => (
                 <div
                   key={plan.id}
-                  className={`pricing-card ${selectedPlan === plan.id ? 'pricing-card--selected' : ''} ${plan.popular ? 'pricing-card--popular' : ''}`}
+                  className={`pricing-card ${selectedPlan === plan.id ? 'pricing-card--selected' : ''}`}
                   onClick={() => setSelectedPlan(plan.id)}
                 >
-                  {/* Badge populaire */}
-                  {plan.popular && (
-                    <span className="pricing-card__badge">Le plus populaire</span>
-                  )}
-
                   {/* En-tête */}
                   <div className="pricing-card__header">
                     <h3 className="pricing-card__name">{plan.nom}</h3>
@@ -419,7 +404,7 @@ const PremiumPage: React.FC = () => {
         <div className="container">
           <h2 className="section-title">Tout ce que vous obtenez</h2>
           <p className="section-subtitle">
-            Un accès complet à toutes les ressources pédagogiques
+            Selon la formule choisie
           </p>
 
           <div className="features-grid">
@@ -488,7 +473,7 @@ const PremiumPage: React.FC = () => {
                 illimite: true,
               },
               {
-                feature: 'Quiz interactifs (QCM, glisser-déposer…)',
+                feature: 'Quiz Premium (QCM, glisser-déposer…)',
                 free: false,
                 a1: true,
                 a3: true,
@@ -498,7 +483,7 @@ const PremiumPage: React.FC = () => {
               },
               {
                 feature: 'Suivi de progression',
-                free: false,
+                free: true, // accessible sans abonnement (tableau de bord élève)
                 a1: true,
                 a3: true,
                 a7: true,
@@ -507,15 +492,6 @@ const PremiumPage: React.FC = () => {
               },
               {
                 feature: 'Téléchargement de documents',
-                free: false,
-                a1: true,
-                a3: true,
-                a7: true,
-                tous: true,
-                illimite: true,
-              },
-              {
-                feature: 'Support prioritaire',
                 free: false,
                 a1: true,
                 a3: true,
@@ -576,60 +552,6 @@ const PremiumPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ========== SECTION TÉMOIGNAGES ========== */}
-      <section className="premium-testimonials">
-        <div className="container">
-          <h2 className="section-title">Ils ont choisi Premium</h2>
-
-          <div className="testimonials-grid">
-            <div className="testimonial-card">
-              <div className="testimonial-card__stars">{'★'.repeat(5)}</div>
-              <p className="testimonial-card__text">
-                "Grâce à PedaClic Premium, j'ai eu 16/20 au BFEM. Les exercices corrigés m'ont
-                beaucoup aidé !"
-              </p>
-              <div className="testimonial-card__author">
-                <div className="testimonial-card__avatar">AN</div>
-                <div>
-                  <p className="testimonial-card__name">Aminata Ndiaye</p>
-                  <p className="testimonial-card__info">3ème - Dakar</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="testimonial-card">
-              <div className="testimonial-card__stars">{'★'.repeat(5)}</div>
-              <p className="testimonial-card__text">
-                "Les vidéos sont très bien expliquées. Je comprends mieux les maths maintenant.
-                Merci PedaClic !"
-              </p>
-              <div className="testimonial-card__author">
-                <div className="testimonial-card__avatar">IF</div>
-                <div>
-                  <p className="testimonial-card__name">Ibrahima Fall</p>
-                  <p className="testimonial-card__info">Terminale S - Thiès</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="testimonial-card">
-              <div className="testimonial-card__stars">{'★'.repeat(5)}</div>
-              <p className="testimonial-card__text">
-                "20 000 FCFA pour 6 mois, c'est vraiment abordable. Mon fils a accès à tout ce
-                dont il a besoin."
-              </p>
-              <div className="testimonial-card__author">
-                <div className="testimonial-card__avatar">FD</div>
-                <div>
-                  <p className="testimonial-card__name">Fatou Diop</p>
-                  <p className="testimonial-card__info">Parent d'élève - Saint-Louis</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ========== SECTION FAQ ========== */}
       <section className="premium-faq">
         <div className="container">
@@ -663,9 +585,9 @@ const PremiumPage: React.FC = () => {
       {/* ========== CTA FINALE ========== */}
       <section className="premium-cta-final">
         <div className="container">
-          <h2>Prêt à réussir vos examens ?</h2>
+          <h2>Prêt à commencer ?</h2>
           <p>
-            Rejoignez des milliers d'élèves sénégalais qui ont choisi PedaClic Premium
+            Choisissez la formule qui correspond à vos besoins.
           </p>
           <button
             className="btn btn--white btn--lg"

@@ -224,8 +224,8 @@ export default function CoursPage() {
         <div className="cours-catalogue__hero-content">
           <h1 className="cours-catalogue__hero-titre">📚 Cours en ligne</h1>
           <p className="cours-catalogue__hero-sous-titre">
-            Des cours complets du programme sénégalais — de la 6ème au Bac.
-            Créés par vos professeurs, accessibles partout, même hors-ligne.
+            Des cours du programme sénégalais, de la 6ème au Bac,
+            accessibles sur ordinateur, tablette et téléphone.
           </p>
           {isALaCarte && (
             <button

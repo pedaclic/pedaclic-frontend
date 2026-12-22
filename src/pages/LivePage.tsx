@@ -490,7 +490,7 @@ function LiveDetailPage() {
           </p>
           {session.acces === 'premium' && (
             <Link to="/premium" className="live-btn live-btn--premium">
-              ⭐ Passer Premium — 2 000 FCFA/mois
+              ⭐ Voir les formules Premium
             </Link>
           )}
           <Link to="/live" className="live-btn live-btn--ghost">

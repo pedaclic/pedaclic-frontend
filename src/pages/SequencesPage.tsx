@@ -202,8 +202,8 @@ const SequencesPage: React.FC = () => {
           Passez à Premium pour créer des séquences structurées et les exporter vers
           votre Cahier de Textes.
         </p>
-        <button className="btn-primary" onClick={() => navigate('/prof/premium')}>
-          🌟 Passer à Premium — 2 000 FCFA/mois
+        <button className="btn-primary" onClick={() => navigate('/premium')}>
+          🌟 Voir les formules Premium
         </button>
       </div>
     );

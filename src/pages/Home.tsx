@@ -6,8 +6,6 @@
  * Page d'accueil avec :
  * - Hero section avec CTA
  * - Section fonctionnalités
- * - Section statistiques
- * - Section témoignages
  * - Section CTA Premium
  * 
  * @author PedaClic Team
@@ -20,13 +18,11 @@ import {
   BookOpen,
   Trophy,
   CheckCircle,
-  Star,
   ArrowRight,
   Play,
   Zap,
   Shield,
-  Clock,
-  Award
+  Clock
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useNiveauxContenu } from '../hooks/useNiveauxContenu';
@@ -46,15 +42,9 @@ const Home: React.FC = () => {
       {/* ===== HERO SECTION ===== */}
       <section className="home-page__hero">
         <div className="home-page__hero-content">
-          {/* Badge */}
-          <div className="home-page__hero-badge">
-            <Star size={14} />
-            <span>Plateforme N°1 au Sénégal</span>
-          </div>
-
           {/* Titre principal */}
           <h1 className="home-page__hero-title">
-            Réussis tes examens avec
+            Prépare tes examens avec
             <span className="home-page__hero-highlight"> PedaClic</span>
           </h1>
 
@@ -85,21 +75,6 @@ const Home: React.FC = () => {
             )}
           </div>
 
-          {/* Stats rapides */}
-          <div className="home-page__hero-stats">
-            <div className="home-page__hero-stat">
-              <strong>10 000+</strong>
-              <span>Élèves inscrits</span>
-            </div>
-            <div className="home-page__hero-stat">
-              <strong>500+</strong>
-              <span>Cours disponibles</span>
-            </div>
-            <div className="home-page__hero-stat">
-              <strong>95%</strong>
-              <span>Taux de réussite</span>
-            </div>
-          </div>
         </div>
 
         {/* Image/Illustration */}
@@ -179,8 +154,7 @@ const Home: React.FC = () => {
               </div>
               <h3>Cours complets</h3>
               <p>
-                Des cours structurés et conformes au programme sénégalais, 
-                rédigés par des enseignants expérimentés.
+                Des cours structurés, organisés selon le programme sénégalais.
               </p>
             </div>
 
@@ -213,10 +187,10 @@ const Home: React.FC = () => {
               <div className="home-page__feature-icon home-page__feature-icon--success">
                 <Shield size={28} />
               </div>
-              <h3>Contenu vérifié</h3>
+              <h3>Pensé par un enseignant</h3>
               <p>
-                Tous nos contenus sont validés par des professeurs certifiés 
-                pour garantir leur qualité.
+                Une plateforme conçue par un professeur en exercice, à partir 
+                des besoins réels de la classe.
               </p>
             </div>
 
@@ -232,17 +206,6 @@ const Home: React.FC = () => {
               </p>
             </div>
 
-            {/* Feature 6 */}
-            <div className="home-page__feature-card">
-              <div className="home-page__feature-icon home-page__feature-icon--premium">
-                <Award size={28} />
-              </div>
-              <h3>Certificats</h3>
-              <p>
-                Obtenez des certificats de réussite pour valoriser 
-                vos compétences acquises.
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -255,14 +218,13 @@ const Home: React.FC = () => {
               <span className="home-page__premium-badge">⭐ Premium</span>
               <h2>Passez à la vitesse supérieure</h2>
               <p>
-                Accédez à tous les quiz, exercices corrigés et ressources 
-                exclusives pour seulement <strong>2 000 FCFA/mois</strong>.
+                Des formules à la carte ou un accès illimité à tous les cours, 
+                <strong>dès 10 000 FCFA pour 3 mois</strong>.
               </p>
               <ul className="home-page__premium-features">
-                <li><CheckCircle size={18} /> Quiz illimités dans toutes les matières</li>
+                <li><CheckCircle size={18} /> Quiz réservés aux abonnés</li>
                 <li><CheckCircle size={18} /> Corrections détaillées des exercices</li>
-                <li><CheckCircle size={18} /> Annales des examens (BFEM, BAC)</li>
-                <li><CheckCircle size={18} /> Support prioritaire</li>
+                <li><CheckCircle size={18} /> Sans renouvellement automatique</li>
               </ul>
               <Link to="/premium" className="home-page__btn home-page__btn--premium">
                 Découvrir Premium
@@ -271,84 +233,18 @@ const Home: React.FC = () => {
             </div>
             <div className="home-page__premium-pricing">
               <div className="home-page__pricing-card">
-                <span className="home-page__pricing-popular">Plus populaire</span>
-                <h3>Accès illimité 6 mois</h3>
+                <h3>Accès illimité 1 an</h3>
                 <div className="home-page__pricing-price">
-                  <span className="home-page__pricing-amount">20 000</span>
+                  <span className="home-page__pricing-amount">30 000</span>
                   <span className="home-page__pricing-currency">FCFA</span>
-                  <span className="home-page__pricing-period">/6 mois</span>
+                  <span className="home-page__pricing-period">/an</span>
                 </div>
                 <p className="home-page__pricing-save">
-                  Économisez 10 000 FCFA vs 2×3 mois
+                  Économisez 10 000 FCFA par rapport à 4 × 3 mois
                 </p>
                 <Link to="/premium" className="home-page__btn home-page__btn--primary home-page__btn--block">
-                  Choisir ce plan
+                  Voir les formules
                 </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===== SECTION TÉMOIGNAGES ===== */}
-      <section className="home-page__testimonials">
-        <div className="home-page__container">
-          <h2 className="home-page__section-title">
-            Ce qu'en disent nos élèves
-          </h2>
-          
-          <div className="home-page__testimonials-grid">
-            {/* Témoignage 1 */}
-            <div className="home-page__testimonial-card">
-              <div className="home-page__testimonial-stars">
-                {[1, 2, 3, 4, 5].map(i => <Star key={i} size={16} fill="#f59e0b" color="#f59e0b" />)}
-              </div>
-              <p className="home-page__testimonial-text">
-                "Grâce à PedaClic, j'ai obtenu mon BFEM avec mention. 
-                Les quiz m'ont vraiment aidé à me préparer !"
-              </p>
-              <div className="home-page__testimonial-author">
-                <div className="home-page__testimonial-avatar">FA</div>
-                <div>
-                  <strong>Fatou Aïdara</strong>
-                  <span>Élève en 3ème - Dakar</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Témoignage 2 */}
-            <div className="home-page__testimonial-card">
-              <div className="home-page__testimonial-stars">
-                {[1, 2, 3, 4, 5].map(i => <Star key={i} size={16} fill="#f59e0b" color="#f59e0b" />)}
-              </div>
-              <p className="home-page__testimonial-text">
-                "Les cours de maths sont très bien expliqués. 
-                J'ai enfin compris les équations du second degré !"
-              </p>
-              <div className="home-page__testimonial-author">
-                <div className="home-page__testimonial-avatar">MD</div>
-                <div>
-                  <strong>Moussa Diallo</strong>
-                  <span>Élève en Terminale S - Thiès</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Témoignage 3 */}
-            <div className="home-page__testimonial-card">
-              <div className="home-page__testimonial-stars">
-                {[1, 2, 3, 4, 5].map(i => <Star key={i} size={16} fill="#f59e0b" color="#f59e0b" />)}
-              </div>
-              <p className="home-page__testimonial-text">
-                "Je recommande PedaClic à tous les parents. 
-                Ma fille a beaucoup progressé depuis qu'elle l'utilise."
-              </p>
-              <div className="home-page__testimonial-author">
-                <div className="home-page__testimonial-avatar">AN</div>
-                <div>
-                  <strong>Aminata Ndiaye</strong>
-                  <span>Parent d'élève - Saint-Louis</span>
-                </div>
               </div>
             </div>
           </div>
@@ -358,8 +254,8 @@ const Home: React.FC = () => {
       {/* ===== SECTION CTA FINAL ===== */}
       <section className="home-page__final-cta">
         <div className="home-page__container">
-          <h2>Prêt à réussir ?</h2>
-          <p>Rejoignez les milliers d'élèves qui font confiance à PedaClic</p>
+          <h2>Prêt à commencer ?</h2>
+          <p>L'inscription est gratuite. Choisissez votre classe et ouvrez votre premier cours.</p>
           {!currentUser && (
             <Link to="/inscription" className="home-page__btn home-page__btn--large">
               Créer mon compte gratuit

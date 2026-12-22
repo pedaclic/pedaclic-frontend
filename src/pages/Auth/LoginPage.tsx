@@ -389,7 +389,7 @@ const LoginPage: React.FC = () => {
         {/* <!-- Message de bienvenue --> */}
         <div className="auth-welcome">
           <h2>Bienvenue sur PedaClic !</h2>
-          <p>L'école en un clic - Accédez à des milliers de cours, exercices et quiz.</p>
+          <p>L'école en un clic : retrouvez vos cours, exercices et quiz.</p>
           <ul className="auth-features">
             <li>
               <svg viewBox="0 0 24 24" fill="currentColor">
