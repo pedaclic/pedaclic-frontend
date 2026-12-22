@@ -218,7 +218,7 @@ const Home: React.FC = () => {
               <span className="home-page__premium-badge">⭐ Premium</span>
               <h2>Passez à la vitesse supérieure</h2>
               <p>
-                Des formules à la carte ou un accès illimité à tous les cours, 
+                Des formules à la carte ou un accès illimité à tous les cours,{' '}
                 <strong>dès 10 000 FCFA pour 3 mois</strong>.
               </p>
               <ul className="home-page__premium-features">
