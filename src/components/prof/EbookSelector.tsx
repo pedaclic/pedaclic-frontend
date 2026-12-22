@@ -255,9 +255,12 @@ const EbookSelector: React.FC<EbookSelectorProps> = ({
         <div className="ebooks-lies">
           {ebooksLies.map(ebook => (
             <span key={ebook.ebookId} className="ebook-chip">
-              {/* Lien vers la page de lecture de l'ebook */}
+              {/* Lien vers la lecture de l'ebook (EbooksPage lit « ?livre= »).
+                  Nouvel onglet : une séance en cours de saisie n'est pas perdue. */}
               <a
-                href={`/bibliotheque/${ebook.ebookId}`}
+                href={`/ebooks?livre=${encodeURIComponent(ebook.ebookId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="ebook-chip"
                 style={{ textDecoration: 'none' }}
                 title={`Lire : ${ebook.titre}`}

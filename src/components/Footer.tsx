@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { GraduationCap, Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, FileText, Scale, Shield, HelpCircle, PlayCircle } from 'lucide-react';
+import { GraduationCap, Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, FileText, Scale, Shield, PlayCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import './Footer.css';
 
@@ -31,8 +31,8 @@ const Footer: React.FC = () => {
   const resourceLinks = [
     { label: 'Cours en ligne', path: '/cours', badge: 'Nouveau', icon: <PlayCircle size={14} /> },
     { label: 'Exercices corrigés', path: '/disciplines' },
-    { label: 'Annales examens', path: '/disciplines' },
-    { label: 'Fiches de révision', path: '/disciplines' }
+    { label: 'Annales examens', path: '/ebooks' },
+    { label: 'Guides de révision', path: '/ebooks' }
   ];
 
   const socialLinks = [
@@ -128,7 +128,6 @@ const Footer: React.FC = () => {
             <Link to="/mentions-legales" className="footer__legal-link"><FileText size={14} /> Mentions légales</Link>
             <Link to="/cgu" className="footer__legal-link"><Scale size={14} /> CGU</Link>
             <Link to="/confidentialite" className="footer__legal-link"><Shield size={14} /> Confidentialité</Link>
-            <Link to="/aide" className="footer__legal-link"><HelpCircle size={14} /> Aide</Link>
           </nav>
         </div>
       </div>

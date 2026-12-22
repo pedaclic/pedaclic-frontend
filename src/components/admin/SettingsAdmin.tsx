@@ -254,7 +254,8 @@ const SettingsAdmin: React.FC = () => {
         <div className="settings-section__header">
           <h2 className="settings-section__title">🏫 Informations générales</h2>
           <p className="settings-section__description">
-            Informations de base de la plateforme
+            Informations de base de la plateforme.{' '}
+            <strong>Pour information : ces valeurs sont enregistrées, mais le site ne les utilise pas encore.</strong>
           </p>
         </div>
 
@@ -310,7 +311,8 @@ const SettingsAdmin: React.FC = () => {
         <div className="settings-section__header">
           <h2 className="settings-section__title">💰 Tarifs Premium</h2>
           <p className="settings-section__description">
-            Montants des abonnements en FCFA
+            Montants des abonnements en FCFA.{' '}
+            <strong>Pour information : modifier ces montants ne change pas les prix affichés ni payés (fixés dans le code du site et du serveur).</strong>
           </p>
         </div>
 
@@ -358,7 +360,8 @@ const SettingsAdmin: React.FC = () => {
         <div className="settings-section__header">
           <h2 className="settings-section__title">🧩 Paramètres des Quiz</h2>
           <p className="settings-section__description">
-            Valeurs par défaut pour la création de quiz
+            Valeurs par défaut pour la création de quiz.{' '}
+            <strong>Pour information : ces valeurs sont enregistrées, mais le site ne les utilise pas encore.</strong>
           </p>
         </div>
 

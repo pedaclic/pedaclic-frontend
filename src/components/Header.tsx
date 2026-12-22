@@ -18,7 +18,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Menu, 
   X, 
-  User, 
   LogOut, 
   Settings, 
   BookOpen,
@@ -715,10 +714,6 @@ const Header: React.FC = () => {
 		      </Link>
 		    )}
 
-                    <Link to="/profil" className="header__dropdown-link">
-                      <User size={18} />
-                      <span>Mon profil</span>
-                    </Link>
                     
                     {/* Lien Admin (admin uniquement) */}
                     {currentUser.role === 'admin' && (

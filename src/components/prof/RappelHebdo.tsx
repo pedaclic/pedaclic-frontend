@@ -3,7 +3,8 @@
 // ------------------------------------------------------------
 // À la PREMIÈRE ouverture de la semaine (quel que soit le jour), résume
 // les cours non saisis de la semaine précédente, cahier par cahier.
-//   • « Mettre à jour »  : affiche les cahiers à mettre à jour ;
+//   • « Mettre à jour »  : affiche les cahiers à mettre à jour (le rappel
+//     reste visible tant qu'il manque des séances) ;
 //   • « Plus tard »      : masque le rappel jusqu'à la semaine suivante.
 // Le masquage est mémorisé dans le NAVIGATEUR (localStorage, par
 // professeur et par semaine) : aucune écriture en base.
@@ -64,7 +65,7 @@ const RappelHebdo: React.FC<Props> = ({ profId, cahiers, semainePrecedente, onMe
       </div>
       <div className="rappel-hebdo-actions">
         <button type="button" className="rappel-hebdo-btn rappel-hebdo-btn--principal"
-          onClick={() => { masquer(); onMettreAJour(); }}>Mettre à jour</button>
+          onClick={onMettreAJour}>Mettre à jour</button>
         <button type="button" className="rappel-hebdo-btn" onClick={masquer}>Plus tard (jusqu'à la semaine prochaine)</button>
       </div>
     </div>

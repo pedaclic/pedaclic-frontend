@@ -4,22 +4,50 @@
  * ============================================================================
  * Connecte EbookLibrary et EbookViewer au contexte d'authentification.
  * Gère la navigation entre la liste et la lecture d'un ebook.
+ * Lien direct : /ebooks?livre=<id> ouvre l'ebook (séances du cahier de textes).
  * 
  * @author PedaClic Team
  * @version 1.0.0 - Phase 20
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Ebook } from '../types/ebook.types';
 import { EbookLibrary } from './EbookLibrary';
 import { EbookViewer } from './EbookViewer';
+import { getEbookById } from '../services/ebookService';
+import { useToast } from '../contexts/ToastContext';
 
 const EbooksPage: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, loading } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedEbook, setSelectedEbook] = useState<Ebook | null>(null);
+
+  // --- Lien direct vers un ebook (?livre=<id>) ---
+  // Mêmes limites que la bibliothèque : un ebook désactivé reste réservé à
+  // l'admin et à son auteur ; l'aperçu Premium est géré par EbookViewer.
+  const livreId = searchParams.get('livre');
+  const uid = currentUser?.uid;
+  const estAdmin = currentUser?.role === 'admin';
+  useEffect(() => {
+    if (!livreId || loading) return; // session en cours de restauration : on attend
+    // La lecture des ebooks exige un compte (règles Firestore)
+    if (!uid) { toast.error('Connectez-vous pour ouvrir cet ebook.'); return; }
+    let annule = false;
+    getEbookById(livreId)
+      .then((ebook) => {
+        if (annule) return;
+        const visible = ebook && (ebook.isActive !== false || estAdmin || ebook.userId === uid);
+        if (visible) setSelectedEbook(ebook);
+        else toast.error("Cet ebook n'est plus disponible.");
+      })
+      .catch(() => { if (!annule) toast.error("Impossible d'ouvrir cet ebook. Réessayez."); });
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [livreId, uid, estAdmin, loading]);
 
   // --- Ouvrir un ebook dans le viewer ---
   const handleReadEbook = (ebook: Ebook) => {
@@ -29,6 +57,7 @@ const EbooksPage: React.FC = () => {
   // --- Retour à la bibliothèque ---
   const handleBack = () => {
     setSelectedEbook(null);
+    if (livreId) setSearchParams({}, { replace: true });
   };
 
   // --- Redirection vers la page Premium ---

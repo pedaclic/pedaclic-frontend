@@ -103,7 +103,11 @@ const ProfDashboard: React.FC = () => {
   const location = useLocation();
 
   // ===== États : navigation =====
-  const [vueActive, setVueActive] = useState<VueDashboard>('overview');
+  // `state.vue: 'groupes'` ouvre directement « Mes groupes-classes »
+  // (bouton « Créer un groupe » du formulaire de cahier).
+  const [vueActive, setVueActive] = useState<VueDashboard>(
+    (location.state as { vue?: string } | null)?.vue === 'groupes' ? 'groupes' : 'overview'
+  );
   const [groupeSelectionne, setGroupeSelectionne] = useState<GroupeProf | null>(null);
   // ✨ Onglet à pré-sélectionner dans GroupeDetail quand on l'ouvre via
   //    une navigation programmée (location.state.openTab).
