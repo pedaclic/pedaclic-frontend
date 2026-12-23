@@ -89,6 +89,9 @@ import '../styles/CahierEnrichi.css';
 import '../styles/Organisateur.css';
 import { useEtablissements } from '../hooks/useEtablissements';
 import { basculerEpingleCahier } from '../services/etablissementsService';
+import '../styles/CahierDesign.css'; // charte « Tissage et Cahier » : toujours en dernier
+import { couleurCahier } from '../utils/couleurCahier';
+import { Archive, ArchiveRestore, CalendarDays, MessageCircle, Pencil, Pin, Plus, Trash2 } from 'lucide-react';
 import OrganisateurFiltres from '../components/prof/OrganisateurFiltres';
 import EtablissementManager from '../components/prof/EtablissementManager';
 import ClassementLotModal from '../components/prof/ClassementLotModal';
@@ -603,15 +606,15 @@ const CahierTextesPage: React.FC = () => {
       {/* ── En-tête ── */}
       <div className="cahier-page-header">
         <div>
-          <h1 className="cahier-page-title">📒 Cahier de Textes</h1>
+          <h1 className="cahier-page-title">Cahiers de textes</h1>
           <p className="cahier-page-subtitle">Organisez et planifiez votre enseignement</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div className="cahier-page-actions">
           <button
             className="btn-secondary"
             onClick={() => { setEdtClasse(undefined); setEdtEtab(undefined); setEdtVue(undefined); setEdtOpen(true); }}
           >
-            📅 Emploi du temps
+            <CalendarDays size={18} aria-hidden="true" /> Emploi du temps
           </button>
           {/* Phase 54 — Espace classe : annonces, forum, messages privés */}
           <button
@@ -619,10 +622,10 @@ const CahierTextesPage: React.FC = () => {
             onClick={() => navigate('/prof/communication')}
             title="Communiquer avec vos élèves (annonces, forum, messages privés)"
           >
-            💬 Espace classe
+            <MessageCircle size={18} aria-hidden="true" /> Espace classe
           </button>
           <button className="btn-primary" onClick={handleNouveauCahier}>
-            + Nouveau cahier
+            <Plus size={18} aria-hidden="true" /> Nouveau cahier
           </button>
         </div>
       </div>
@@ -662,8 +665,9 @@ const CahierTextesPage: React.FC = () => {
 
       {/* ── Filtres ── */}
       <div className="cahier-filtres">
-        <label style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>Année scolaire :</label>
+        <label className="cahier-filtres-annee" htmlFor="filtre-annee">Année scolaire</label>
         <select
+          id="filtre-annee"
           className="filtre-select"
           value={filtreAnnee}
           onChange={e => { filtreAnneeChoisi.current = true; setFiltreAnnee(e.target.value); }}
@@ -674,7 +678,7 @@ const CahierTextesPage: React.FC = () => {
             <option key={a} value={a}>{a}{a === anneeCourante ? ' (en cours)' : ''}</option>
           ))}
         </select>
-        <div className="cahier-filtres-archive" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginLeft: '1.5rem' }}>
+        <div className="cahier-filtres-archive">
           <button
             type="button"
             className={`filtre-btn ${filtreArchive === 'actif' ? 'active' : ''}`}
@@ -751,7 +755,7 @@ const CahierTextesPage: React.FC = () => {
       {!loading && !bandeauMasque && nbNonClasses > 0 && (
         <div className="org-bandeau" role="status">
           <span>
-            🗂️ <strong>{nbNonClasses} cahier{nbNonClasses > 1 ? 's' : ''}</strong>{' '}
+            <strong>{nbNonClasses} cahier{nbNonClasses > 1 ? 's' : ''}</strong>{' '}
             {nbNonClasses > 1 ? 'ne sont rattachés' : 'n\'est rattaché'} à aucun établissement.
           </span>
           <div className="org-bandeau-actions">
@@ -771,7 +775,6 @@ const CahierTextesPage: React.FC = () => {
       ) : cahiersFiltres.length > 0 && cahiersAffiches.length === 0 ? (
         /* Phase 46 — des cahiers existent mais aucun ne correspond aux filtres */
         <div className="empty-state">
-          <div style={{ fontSize: '3rem', opacity: 0.3, marginBottom: '0.75rem' }}>🔎</div>
           <h3>Aucun cahier ne correspond à ces filtres</h3>
           <button
             className="btn-secondary"
@@ -783,7 +786,6 @@ const CahierTextesPage: React.FC = () => {
         </div>
       ) : cahiersFiltres.length === 0 ? (
         <div className="empty-state">
-          <div style={{ fontSize: '3rem', opacity: 0.3, marginBottom: '0.75rem' }}>📒</div>
           <h3>{filtreArchive === 'archive' ? 'Aucun cahier archivé' : 'Aucun cahier pour ' + (filtreAnnee || 'cette période')}</h3>
           <p>{filtreArchive === 'archive'
             ? 'Vos cahiers archivés apparaîtront ici.'
@@ -833,20 +835,20 @@ const CahierTextesPage: React.FC = () => {
                   className={`cahier-row ${isArchived ? 'cahier-row--archived' : ''}`}
                   onClick={() => navigate(`/prof/cahiers/${cahier.id}`)}
                 >
-                  <div className="cahier-row-color" style={{ background: cahier.couleur }} />
+                  <div className="cahier-row-color" style={{ backgroundColor: couleurCahier(cahier.couleur) }} />
                   <div className="cahier-row-main">
                     <div className="cahier-row-top">
-                      <h3 className="cahier-row-titre">{cahier.epingle && <span className="org-epingle-marque" aria-label="Épinglé">📌</span>}{cahier.titre}</h3>
+                      <h3 className="cahier-row-titre">{cahier.epingle && <Pin className="org-epingle-marque" size={15} aria-label="Épinglé" />}{cahier.titre}</h3>
                       <div className="cahier-row-badges">
                         <span className="badge-classe">{libelleClasse(cahier)}</span>
                         <span className="badge-matiere">{cahier.matiere}</span>
                         {renderBadgesOrganisateur(cahier)}
                         <span className="badge-annee">{cahier.anneeScolaire}</span>
                         {renderBadgeASaisir(cahier) /* Phase 64 */}
-                        {isArchived && <span className="badge-archive">📦 Archivé</span>}
+                        {isArchived && <span className="badge-archive">Archivé</span>}
                         {(cahier.groupeIds?.length ?? 0) > 0 && (
                           <span className={`badge-partage ${cahier.isPartage ? 'actif' : ''}`}>
-                            {cahier.isPartage ? '👁️' : '🔒'} {cahier.groupeIds.length} gr.
+                            {cahier.isPartage ? 'Partagé' : 'Privé'}, {cahier.groupeIds.length} gr.
                           </span>
                         )}
                       </div>
@@ -859,7 +861,7 @@ const CahierTextesPage: React.FC = () => {
                   </div>
                   <div className="cahier-row-progress">
                     <div className="cahier-row-progress-bar-bg">
-                      <div className="cahier-row-progress-bar-fill" style={{ width: `${pct}%`, background: cahier.couleur }} />
+                      <div className="cahier-row-progress-bar-fill" style={{ width: `${pct}%`, backgroundColor: couleurCahier(cahier.couleur) }} />
                     </div>
                     <span className="cahier-row-progress-label">{pct}% · {cahier.nombreSeancesRealise}/{cahier.nombreSeancesPrevu}</span>
                   </div>
@@ -873,13 +875,13 @@ const CahierTextesPage: React.FC = () => {
                       title={cahier.epingle ? 'Désépingler' : 'Épingler en tête'}
                       aria-pressed={!!cahier.epingle}
                     >
-                      📌
+                      <Pin size={17} aria-hidden="true" />
                     </button>
                     <button className="btn-icon-sm" onClick={e => handleToggleArchive(cahier, e)} title={isArchived ? 'Restaurer' : 'Archiver'}>
-                      {isArchived ? '↩️' : '📦'}
+                      {isArchived ? <ArchiveRestore size={17} aria-hidden="true" /> : <Archive size={17} aria-hidden="true" />}
                     </button>
-                    <button className="btn-icon-sm" onClick={e => handleEditCahier(cahier, e)} title="Modifier">✏️</button>
-                    <button className="btn-icon-sm btn-icon-sm--danger" onClick={e => handleDelete(cahier, e)} title="Supprimer">🗑️</button>
+                    <button className="btn-icon-sm" onClick={e => handleEditCahier(cahier, e)} title="Modifier" aria-label="Modifier"><Pencil size={17} aria-hidden="true" /></button>
+                    <button className="btn-icon-sm btn-icon-sm--danger" onClick={e => handleDelete(cahier, e)} title="Supprimer" aria-label="Supprimer"><Trash2 size={17} aria-hidden="true" /></button>
                   </div>
                 </div>
               );
@@ -892,22 +894,22 @@ const CahierTextesPage: React.FC = () => {
                 className={`cahier-card cahier-card--compact ${isArchived ? 'cahier-card-archived' : ''}`}
                 onClick={() => navigate(`/prof/cahiers/${cahier.id}`)}
               >
-                <div className="cahier-card-color-bar" style={{ background: cahier.couleur }} />
+                <div className="cahier-card-color-bar" style={{ backgroundColor: couleurCahier(cahier.couleur) }} />
 
                 <div className="cahier-card-header">
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <h3 className="cahier-card-titre">{cahier.epingle && <span className="org-epingle-marque" aria-label="Épinglé">📌</span>}{cahier.titre}</h3>
+                    <h3 className="cahier-card-titre">{cahier.epingle && <Pin className="org-epingle-marque" size={15} aria-label="Épinglé" />}{cahier.titre}</h3>
                     <div className="cahier-card-meta">
                       <span className="badge-classe">{libelleClasse(cahier)}</span>
                       <span className="badge-matiere">{cahier.matiere}</span>
                         {renderBadgesOrganisateur(cahier)}
                       <span className="badge-annee">{cahier.anneeScolaire}</span>
                       {renderBadgeASaisir(cahier) /* Phase 64 */}
-                      {isArchived && <span className="badge-archive">📦</span>}
+                      {isArchived && <span className="badge-archive">Archivé</span>}
                     </div>
                     {(cahier.groupeIds?.length ?? 0) > 0 && (
-                      <span className={`badge-partage ${cahier.isPartage ? 'actif' : ''}`} style={{ marginTop: 4, display: 'inline-flex', fontSize: '0.68rem' }}>
-                        {cahier.isPartage ? '👁️' : '🔒'} {cahier.groupeIds.length} groupe{cahier.groupeIds.length > 1 ? 's' : ''}
+                      <span className={`badge-partage ${cahier.isPartage ? 'actif' : ''}`}>
+                        {cahier.isPartage ? 'Partagé avec' : 'Non partagé,'} {cahier.groupeIds.length} groupe{cahier.groupeIds.length > 1 ? 's' : ''}
                       </span>
                     )}
                   </div>
@@ -922,10 +924,10 @@ const CahierTextesPage: React.FC = () => {
                   <div className="progression-bar-wrap">
                     <div className="progression-label">
                       <span>Progression</span>
-                      <span style={{ fontWeight: 700, color: cahier.couleur }}>{pct}%</span>
+                      <strong>{pct} %</strong>
                     </div>
                     <div className="progression-bar-bg">
-                      <div className="progression-bar-fill" style={{ width: `${pct}%`, background: cahier.couleur }} />
+                      <div className="progression-bar-fill" style={{ width: `${pct}%`, backgroundColor: couleurCahier(cahier.couleur) }} />
                     </div>
                     <div className="progression-seances-label">
                       {cahier.nombreSeancesRealise} / {cahier.nombreSeancesPrevu} séances
@@ -944,13 +946,13 @@ const CahierTextesPage: React.FC = () => {
                       title={cahier.epingle ? 'Désépingler' : 'Épingler en tête'}
                       aria-pressed={!!cahier.epingle}
                     >
-                      📌
+                      <Pin size={17} aria-hidden="true" />
                     </button>
                     <button className="btn-icon-sm" onClick={e => handleToggleArchive(cahier, e)} title={isArchived ? 'Restaurer' : 'Archiver'}>
-                      {isArchived ? '↩️' : '📦'}
+                      {isArchived ? <ArchiveRestore size={17} aria-hidden="true" /> : <Archive size={17} aria-hidden="true" />}
                     </button>
-                    <button className="btn-icon-sm" onClick={e => handleEditCahier(cahier, e)} title="Modifier">✏️</button>
-                    <button className="btn-icon-sm btn-icon-sm--danger" onClick={e => handleDelete(cahier, e)} title="Supprimer">🗑️</button>
+                    <button className="btn-icon-sm" onClick={e => handleEditCahier(cahier, e)} title="Modifier" aria-label="Modifier"><Pencil size={17} aria-hidden="true" /></button>
+                    <button className="btn-icon-sm btn-icon-sm--danger" onClick={e => handleDelete(cahier, e)} title="Supprimer" aria-label="Supprimer"><Trash2 size={17} aria-hidden="true" /></button>
                   </div>
                 </div>
               </div>
@@ -969,7 +971,7 @@ const CahierTextesPage: React.FC = () => {
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <h2 className="modal-title">
-              📒 {editCahier ? 'Modifier le cahier' : 'Nouveau cahier de textes'}
+              {editCahier ? 'Modifier le cahier' : 'Nouveau cahier de textes'}
             </h2>
 
             <form onSubmit={handleSubmit}>
@@ -1147,7 +1149,7 @@ const CahierTextesPage: React.FC = () => {
                     <div
                       key={c}
                       className={`couleur-option ${form.couleur === c ? 'selected' : ''}`}
-                      style={{ background: c }}
+                      style={{ background: couleurCahier(c) }}
                       onClick={() => setForm(f => ({ ...f, couleur: c }))}
                       title={c}
                     />
@@ -1223,7 +1225,7 @@ const CahierTextesPage: React.FC = () => {
                       checked={form.isPartage ?? false}
                       onChange={e => setForm(f => ({ ...f, isPartage: e.target.checked }))}
                     />
-                    <span>👁️ Rendre visible aux élèves des groupes liés</span>
+                    <span>Rendre visible aux élèves des groupes liés</span>
                   </label>
                 )}
               </div>
@@ -1233,7 +1235,7 @@ const CahierTextesPage: React.FC = () => {
               {besoinEmploi && (
                 <div className="edt-gate-warning">
                   <span>
-                    ⚠️ Aucun emploi du temps pour la {form.classe}
+                    Aucun emploi du temps pour la {form.classe}
                     {form.etablissementId ? ` — ${etabsParId.get(form.etablissementId)?.nom ?? form.etablissementNom}` : ''}.
                     Créez-le d'abord — les cahiers déjà existants ne sont pas affectés.
                   </span>
@@ -1247,7 +1249,7 @@ const CahierTextesPage: React.FC = () => {
                       setEdtOpen(true);
                     }}
                   >
-                    📅 Créer l'emploi du temps
+                    Créer l'emploi du temps
                   </button>
                 </div>
               )}

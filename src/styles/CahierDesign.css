@@ -1,0 +1,236 @@
+/* ============================================================
+   PEDACLIC — CAHIERS DE TEXTES : CHARTE « TISSAGE ET CAHIER »
+   ------------------------------------------------------------
+   Habillage de la page /prof/cahiers. Tout est préfixé par
+   .cahier-textes-page : les autres pages ne sont pas touchées,
+   et les règles d'origine restent dans leurs fichiers.
+   Sections : 1. En-tête  2. Rappel  3. Ruban du jour
+              4. Filtres  5. Cahiers  6. Téléphone
+   Couleurs : variables --color-*, donc mode sombre compris.
+   ============================================================ */
+
+.cahier-textes-page {
+  /* Losanges clairs à poser sur n'importe quelle couleur de cahier */
+  --tissage-clair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath fill='%23fff' fill-opacity='.32' fill-rule='evenodd' d='M10 1l9 9-9 9-9-9zM10 5.500l4.500 4.500-4.500 4.500-4.500-4.500z'/%3E%3C/svg%3E");
+  /* Fond d'alerte douce : séance à saisir, rappel */
+  --fond-alerte: #fdf3de;
+  --encre-alerte: #7a4f00;
+  color: var(--color-text);
+}
+[data-theme="dark"] .cahier-textes-page { --fond-alerte: #3a2a0a; --encre-alerte: #fbd58a; }
+
+/* ─── 1. En-tête ──────────────────────────────────────────── */
+.cahier-textes-page .cahier-page-header { margin-bottom: 1.5rem; }
+.cahier-textes-page .cahier-page-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(1.75rem, 3.4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.cahier-textes-page .cahier-page-subtitle { margin: 0.25rem 0 0; color: var(--color-text-light); }
+.cahier-textes-page .cahier-page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Boutons : aplat, sans ombre, hauteur confortable */
+.cahier-textes-page .btn-primary,
+.cahier-textes-page .btn-secondary { min-height: 44px; border-radius: 6px; box-shadow: none; font-weight: 600; }
+.cahier-textes-page .btn-primary:hover,
+.cahier-textes-page .btn-secondary:hover { transform: none; box-shadow: none; }
+.cahier-textes-page .btn-secondary { background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text); }
+.cahier-textes-page .btn-secondary:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+/* ─── 2. Rappel hebdomadaire ──────────────────────────────── */
+.cahier-textes-page .rappel-hebdo { margin-bottom: 1.25rem; border: 0; border-radius: 10px; background: var(--fond-alerte); }
+.cahier-textes-page .rappel-hebdo-texte strong { color: var(--color-text); font-size: 1rem; }
+.cahier-textes-page .rappel-hebdo-texte span { color: var(--color-text); font-size: 0.875rem; }
+.cahier-textes-page .rappel-hebdo-btn.rappel-hebdo-btn { min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--color-primary); }
+.cahier-textes-page .rappel-hebdo-btn.rappel-hebdo-btn--principal { background: var(--pc-600); color: #ffffff; }
+
+/* ─── 3. Ruban du jour ────────────────────────────────────── */
+.cahier-textes-page .edt-aujourdhui {
+  margin-bottom: 1.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+}
+.cahier-textes-page .edt-aujourdhui-titre { flex-wrap: wrap; margin-bottom: 0.75rem; color: var(--color-text); }
+.cahier-textes-page .edt-aujourdhui-titre h2 { margin: 0; font-size: 1.4rem; line-height: 1.2; }
+.cahier-textes-page .edt-aujourdhui-lien { min-height: 44px; color: var(--color-primary); font-size: 0.9375rem; }
+
+/* Semaine : ‹ Du … au … › et « Aujourd'hui » */
+.cahier-textes-page .edt-semaine-nav { gap: 0.5rem; margin-bottom: 1rem; }
+.cahier-textes-page .edt-semaine-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-primary);
+}
+.cahier-textes-page .edt-semaine-libelle { min-width: 11.5rem; color: var(--color-text); font-size: 0.9375rem; text-align: center; }
+.cahier-textes-page .edt-semaine-btn--auj { padding: 0 1rem; border-color: transparent; background: transparent; color: var(--color-primary); font-size: 0.9375rem; text-decoration: underline; }
+.cahier-textes-page .edt-semaine-btn--auj:hover { background: var(--color-bg-secondary); }
+
+/* Les six jours, en largeur égale */
+.cahier-textes-page .edt-semaine-jours {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  overflow: visible;
+}
+.cahier-textes-page .edt-semaine-jour.edt-semaine-jour {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 56px;
+  padding: 0.35rem 0.15rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+.cahier-textes-page .edt-semaine-jour.edt-semaine-jour:hover { border-color: var(--color-primary); }
+.cahier-textes-page .edt-semaine-jour.edt-semaine-jour--auj { border-color: var(--color-primary); }
+.cahier-textes-page .edt-semaine-jour.edt-semaine-jour--actif { background: var(--pc-600); border-color: var(--pc-600); color: #ffffff; }
+.cahier-textes-page .edt-semaine-jour .edt-semaine-jour-nb { padding: 0; background: none; color: inherit; font-size: 0.8125rem; font-weight: 400; line-height: 1.3; }
+/* Jour sans cours : seule la date est barrée */
+.cahier-textes-page .edt-semaine-jour--off:not(.edt-semaine-jour--actif) { text-decoration: none; opacity: 1; }
+.cahier-textes-page .edt-semaine-jour--off .edt-semaine-jour-nom { text-decoration: line-through; }
+
+/* Les cours du jour : une grille, plus de défilement caché */
+.cahier-textes-page .edt-aujourdhui-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 0.75rem; overflow: visible; padding: 0; }
+.cahier-textes-page .edt-aujourdhui-item {
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-left: 10px solid var(--pc-600);        /* couleur de l'établissement si définie */
+  border-radius: 4px 8px 8px 4px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+.cahier-textes-page .edt-aujourdhui-item strong { color: var(--color-text); font-size: 1rem; line-height: 1.3; }
+.cahier-textes-page .edt-aujourdhui-item:hover { box-shadow: 0 0 0 1px var(--color-primary); }
+.cahier-textes-page .edt-aujourdhui-item--passe { opacity: 1; }
+.cahier-textes-page .edt-aujourdhui-item--maintenant { box-shadow: 0 0 0 2px var(--color-primary); }
+/* Séance passée non saisie : fond safran pâle, visible d'un coup d'œil */
+.cahier-textes-page .edt-aujourdhui-item--s-en-retard { background: var(--fond-alerte); }
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance { max-width: 100%; margin-top: 0.4rem; padding: 0; background: none; font-size: 0.875rem; }
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance--saisie { color: var(--color-secondary); }
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance--a-saisir { color: var(--color-primary); }
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance--en-retard,
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance--planifiee,
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance--sans-cahier { color: var(--encre-alerte); }
+.cahier-textes-page .edt-aujourdhui-seance.edt-aujourdhui-seance--sans-cours { color: var(--color-text-light); }
+.cahier-textes-page .edt-aujourdhui-vide { color: var(--color-text-light); font-size: 0.9375rem; font-style: normal; }
+
+/* ─── 4. Filtres ──────────────────────────────────────────── */
+.cahier-textes-page .cahier-filtres { margin-bottom: 1rem; }
+.cahier-textes-page .cahier-filtres-annee { color: var(--color-text-light); font-size: 0.9375rem; font-weight: 600; }
+.cahier-textes-page .cahier-filtres-archive { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.cahier-textes-page .filtre-select { min-height: 42px; border: 1px solid var(--color-border); border-radius: 6px; background-color: var(--color-bg); color: var(--color-text); font-size: 0.9rem; }
+.cahier-textes-page .filtre-btn.filtre-btn { min-height: 42px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--color-primary); font-size: 0.9rem; }
+.cahier-textes-page .filtre-btn.filtre-btn:hover { border-color: var(--color-border); }
+.cahier-textes-page .filtre-btn.filtre-btn.active { background: var(--pc-600); border-color: var(--pc-600); color: #ffffff; }
+.cahier-textes-page .cahier-vue-toggle { background: var(--color-bg-secondary); }
+.cahier-textes-page .vue-toggle-btn { width: 42px; height: 38px; color: var(--color-text-light); }
+.cahier-textes-page .vue-toggle-btn.active { background: var(--color-bg); color: var(--color-primary); box-shadow: none; }
+
+.cahier-textes-page .org-filtres { border: 0; border-radius: 10px; background: var(--color-bg-secondary); }
+.cahier-textes-page .org-recherche { min-height: 44px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text-light); }
+.cahier-textes-page .org-recherche input[type="search"] { background: transparent; color: var(--color-text); font-size: 0.9375rem; }
+.cahier-textes-page .org-regroupement { color: var(--color-text-light); font-size: 0.9rem; }
+.cahier-textes-page .org-pastille { min-height: 36px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); }
+.cahier-textes-page .org-pastille.active { background: var(--org-couleur); border-color: var(--org-couleur); color: #ffffff; }
+
+/* ─── 5. Cahiers ──────────────────────────────────────────── */
+.cahier-textes-page .org-section-entete { border-bottom: 0; padding: 0; min-height: 44px; margin-bottom: 0.6rem; color: var(--color-text); }
+.cahier-textes-page .org-section-entete h2 { font-size: 1.4rem; line-height: 1.2; }
+.cahier-textes-page .org-section-sous-titre,
+.cahier-textes-page .org-section-nb,
+.cahier-textes-page .org-chevron { color: var(--color-text-light); font-size: 0.9rem; }
+
+.cahier-textes-page .cahiers-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.1rem; }
+
+/* Carte = cahier : tranche tissée à gauche, page à droite */
+.cahier-textes-page .cahier-card {
+  padding-left: 20px;                           /* largeur de la tranche */
+  border: 1px solid var(--color-border);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+.cahier-textes-page .cahier-card:hover { border-color: var(--color-primary); box-shadow: none; }
+.cahier-textes-page .cahier-card-color-bar { position: absolute; inset: 0 auto 0 0; width: 20px; height: auto; border-radius: 0; background-image: var(--tissage-clair); }
+.cahier-textes-page .cahier-card--compact .cahier-card-header { padding: 1.1rem 1.1rem 0.6rem; }
+.cahier-textes-page .cahier-card--compact .cahier-card-titre { color: var(--color-text); font-size: 1.25rem; line-height: 1.25; white-space: normal; }
+
+/* Classe, matière, année : du texte simple plutôt que des pastilles */
+.cahier-textes-page .cahier-card-meta,
+.cahier-textes-page .cahier-row-badges { gap: 0.25rem 0.7rem; align-items: center; }
+.cahier-textes-page .badge-classe.badge-classe,
+.cahier-textes-page .badge-matiere.badge-matiere,
+.cahier-textes-page .badge-annee.badge-annee,
+.cahier-textes-page .badge-etab.badge-etab,
+.cahier-textes-page .badge-partage.badge-partage {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-light);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.cahier-textes-page .badge-classe.badge-classe { color: var(--color-text); font-weight: 600; }
+.cahier-textes-page .badge-partage.badge-partage.actif { color: var(--color-secondary); }
+.cahier-textes-page .badge-a-saisir { min-height: 28px; border: 0; border-radius: 4px; background: var(--fond-alerte); color: var(--encre-alerte); font-size: 0.8125rem; }
+.cahier-textes-page .badge-a-saisir:hover { box-shadow: inset 0 0 0 1px currentColor; }
+
+.cahier-textes-page .cahier-card-body--compact { padding: 0 1.1rem 0.9rem; }
+.cahier-textes-page .cahier-card-desc-compact,
+.cahier-textes-page .cahier-row-desc { color: var(--color-text-light); font-size: 0.875rem; }
+.cahier-textes-page .progression-label { color: var(--color-text-light); font-size: 0.875rem; }
+.cahier-textes-page .progression-label strong { color: var(--color-text); }
+/* La progression est un liseré qui se tisse */
+.cahier-textes-page .progression-bar-bg,
+.cahier-textes-page .cahier-row-progress-bar-bg { height: 10px; border-radius: 2px; background: var(--color-bg-tertiary); }
+.cahier-textes-page .progression-bar-fill,
+.cahier-textes-page .cahier-row-progress-bar-fill { border-radius: 2px; background-image: var(--tissage-clair); background-size: 10px 10px; }
+.cahier-textes-page .progression-seances-label,
+.cahier-textes-page .cahier-row-progress-label,
+.cahier-textes-page .cahier-row-date,
+.cahier-textes-page .cahier-card-date { color: var(--color-text-light); font-size: 0.8125rem; }
+
+.cahier-textes-page .cahier-card-footer--compact { padding: 0.35rem 0.5rem 0.35rem 1.1rem; border-top: 1px solid var(--color-border); }
+.cahier-textes-page .cahier-actions { gap: 0; }
+.cahier-textes-page .btn-icon-sm { width: 40px; height: 40px; color: var(--color-text-light); }
+.cahier-textes-page .btn-icon-sm:hover { background: var(--color-bg-secondary); color: var(--color-primary); }
+.cahier-textes-page .btn-icon-sm--danger:hover { color: var(--color-error); }
+.cahier-textes-page .btn-icon-sm.org-epingle--active { background: var(--fond-alerte); color: var(--encre-alerte); }
+.cahier-textes-page .org-epingle-marque { margin-right: 0.35rem; vertical-align: -1px; color: var(--encre-alerte); }
+
+/* Vue liste */
+.cahier-textes-page .cahier-row { position: relative; padding-left: calc(20px + 1rem); overflow: hidden; border: 1px solid var(--color-border); border-radius: 4px 8px 8px 4px; background: var(--color-bg); }
+.cahier-textes-page .cahier-row:hover { border-color: var(--color-primary); box-shadow: none; transform: none; }
+.cahier-textes-page .cahier-row-color { position: absolute; inset: 0 auto 0 0; width: 20px; border-radius: 0; background-image: var(--tissage-clair); }
+.cahier-textes-page .cahier-row-titre { color: var(--color-text); font-size: 1.05rem; }
+
+/* ─── 6. Téléphone ────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .cahier-textes-page { padding: 1.25rem 1rem 2rem; }
+  .cahier-textes-page .edt-aujourdhui { padding: 1rem 0.85rem; }
+  .cahier-textes-page .edt-aujourdhui-titre h2 { font-size: 1.2rem; }
+  .cahier-textes-page .edt-semaine-libelle { flex: 1; min-width: 0; }
+  .cahier-textes-page .edt-semaine-jours { gap: 4px; }
+  .cahier-textes-page .edt-semaine-jour.edt-semaine-jour { font-size: 0.875rem; }
+  .cahier-textes-page .edt-semaine-jour .edt-semaine-jour-nb { font-size: 0.75rem; }
+  .cahier-textes-page .edt-aujourdhui-liste { grid-template-columns: 1fr; }
+  .cahier-textes-page .cahiers-grid { grid-template-columns: 1fr; }
+}

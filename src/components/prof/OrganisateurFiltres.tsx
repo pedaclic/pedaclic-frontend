@@ -8,6 +8,7 @@
 // ============================================================
 
 import React from 'react';
+import { Search } from 'lucide-react';
 import { NIVEAUX_SCOLAIRES, CLASSES_PAR_NIVEAU, CLASSES } from '../../types/cahierTextes.types';
 import type { NiveauScolaire } from '../../types/cahierTextes.types';
 import {
@@ -62,7 +63,7 @@ const OrganisateurFiltres: React.FC<OrganisateurFiltresProps> = ({
       {/* ── Ligne 1 : recherche + regroupement ─────────────── */}
       <div className="org-filtres-ligne">
         <div className="org-recherche">
-          <span aria-hidden="true">🔎</span>
+          <Search size={18} aria-hidden="true" />
           <input
             type="search"
             value={filtres.recherche}
@@ -86,10 +87,10 @@ const OrganisateurFiltres: React.FC<OrganisateurFiltresProps> = ({
         </label>
 
         <button type="button" className="btn-secondary org-btn-gerer" onClick={onGererEtablissements}>
-          🏫 Mes établissements
+          Mes établissements
         </button>
         <button type="button" className="btn-secondary org-btn-gerer" onClick={onClasserEnLot}>
-          🗂️ Classer
+          Classer
         </button>
 
         {nbActifs > 0 && (

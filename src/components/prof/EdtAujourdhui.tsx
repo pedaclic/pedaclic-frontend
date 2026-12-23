@@ -23,6 +23,7 @@
 // ============================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { subscribeEmploisProfAnnee } from '../../services/emploiDuTempsService';
 import { getEntreesCahierPeriode } from '../../services/cahierTextesService';
 import type { EmploiDuTempsProf, JourSemaine } from '../../types/emploiDuTemps.types';
@@ -168,10 +169,11 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
     <section className="edt-aujourdhui" aria-label="Mes cours de la semaine">
       {/* ── Ligne 1 : titre du jour + raccourci « Ma semaine » ── */}
       <div className="edt-aujourdhui-titre">
-        <span>
-          {estAujourdhui ? '📍 Aujourd\'hui' : `📅 ${fmtJourComplet(dateSel).replace(/^./, m => m.toUpperCase())}`}
-          {' — '}{coursDuJour.length} cours
-        </span>
+        <h2>
+          {estAujourdhui
+            ? `Aujourd'hui, ${fmtJourComplet(dateSel)}`
+            : fmtJourComplet(dateSel).replace(/^./, m => m.toUpperCase())}
+        </h2>
         <button type="button" className="edt-aujourdhui-lien" onClick={onVoirSemaine}>
           Ma semaine →
         </button>
@@ -186,11 +188,11 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
           title="Semaine précédente"
           aria-label="Semaine précédente"
         >
-          ‹ <span className="edt-semaine-btn-txt">Semaine préc.</span>
+          <ChevronLeft size={20} aria-hidden="true" />
         </button>
 
         <span className="edt-semaine-libelle" aria-live="polite">
-          Semaine du {fmtJourMois(lundi)} au {fmtJourMois(samedi)}
+          Du {fmtJourMois(lundi)} au {fmtJourMois(samedi)}
         </span>
 
         <button
@@ -200,7 +202,7 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
           title="Semaine suivante"
           aria-label="Semaine suivante"
         >
-          <span className="edt-semaine-btn-txt">Semaine suiv.</span> ›
+          <ChevronRight size={20} aria-hidden="true" />
         </button>
 
         {/* Retour rapide, visible seulement si on s'est éloigné du jour courant */}
@@ -229,8 +231,9 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
                 onClick={() => setJourSel(j.valeur)}
                 title={motifJour ? `${j.label} ${fmtJourMois(d)} — pas de cours (${motifJour})` : `${j.label} ${fmtJourMois(d)} — ${nb} cours`}
               >
-                {j.court} {d.getDate()}
-                {nb > 0 && <span className="edt-semaine-jour-nb">{nb}</span>}
+                <span className="edt-semaine-jour-nom">{j.court} {d.getDate()}</span>
+                {/* Nombre de cours en toutes lettres ; « Libre » si aucun */}
+                <span className="edt-semaine-jour-nb">{motifJour ? 'Congé' : nb > 0 ? `${nb} cours` : 'Libre'}</span>
               </button>
             );
           })}
@@ -262,24 +265,24 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
             //     • orange (planifiee)  : séance saisie à l'avance (statut « planifié ») ;
             //     • vert   (saisie)     : séance saisie (réalisée, annulée, reportée).
             const statut = !cahier
-              ? { cls: 'sans-cahier', txt: '＋ Créer le cahier', aide: 'Aucun cahier pour cette classe — créer le cahier' }
+              ? { cls: 'sans-cahier', txt: 'Créer le cahier', aide: 'Aucun cahier pour cette classe — créer le cahier' }
               : seancesSemaine === null
                 ? { cls: 'chargement', txt: '…', aide: 'Vérification de la séance' }
                 : seance
                   ? seance.statut === 'planifie'
-                    ? { cls: 'planifiee', txt: `🕒 ${seance.chapitre || 'Séance planifiée'}`, aide: `Séance planifiée « ${seance.chapitre} » — l'ouvrir pour la valider` }
-                    : { cls: 'saisie', txt: `✓ ${seance.chapitre || 'Séance saisie'}`, aide: `Ouvrir la séance « ${seance.chapitre} »` }
+                    ? { cls: 'planifiee', txt: `Planifiée : ${seance.chapitre || 'sans titre'}`, aide: `Séance planifiée « ${seance.chapitre} » — l'ouvrir pour la valider` }
+                    : { cls: 'saisie', txt: `Saisie : ${seance.chapitre || 'sans titre'}`, aide: `Ouvrir la séance « ${seance.chapitre} »` }
                   : motif
-                    ? { cls: 'sans-cours', txt: `Pas de cours — ${motif}`, aide: `Jour sans cours (${motif}) : aucune séance n'est réclamée` }
+                    ? { cls: 'sans-cours', txt: `Pas de cours, ${motif}`, aide: `Jour sans cours (${motif}) : aucune séance n'est réclamée` }
                   : etat === 'passe'
-                    ? { cls: 'en-retard', txt: '＋ Séance à saisir', aide: 'Séance passée non saisie — la saisir maintenant' }
-                    : { cls: 'a-saisir', txt: '＋ Séance à saisir', aide: 'Créer la séance de ce cours' };
+                    ? { cls: 'en-retard', txt: 'À saisir', aide: 'Séance passée non saisie — la saisir maintenant' }
+                    : { cls: 'a-saisir', txt: 'À préparer', aide: 'Créer la séance de ce cours' };
 
             return (
               <button
                 key={c.cle}
                 type="button"
-                className={`edt-aujourdhui-item edt-aujourdhui-item--${etat}`}
+                className={`edt-aujourdhui-item edt-aujourdhui-item--${etat} edt-aujourdhui-item--s-${statut.cls}`}
                 style={etab ? { borderLeftColor: etab.couleur } : undefined}
                 onClick={() => onOuvrirCahier({
                   classe: c.classe,
@@ -296,8 +299,8 @@ const EdtAujourdhui: React.FC<EdtAujourdhuiProps> = ({
                 })}
                 title={statut.aide}
               >
-                <span>{estAujourdhui && etat === 'maintenant' ? '🟢 ' : ''}{c.heureDebut}–{c.heureFin}</span>
-                <strong>{c.groupeNom ?? c.classe}{c.matiere ? ` · ${c.matiere}` : ''}</strong>
+                <span>{c.heureDebut} à {c.heureFin}{estAujourdhui && etat === 'maintenant' ? ', en cours' : ''}</span>
+                <strong>{c.groupeNom ?? c.classe}{c.matiere ? `, ${c.matiere}` : ''}</strong>
                 <span>{etab ? libelleCourtEtablissement(etab) : (c.etablissementNom || '—')} · {c.salle}</span>
                 <span className={`edt-aujourdhui-seance edt-aujourdhui-seance--${statut.cls}`}>{statut.txt}</span>
               </button>
