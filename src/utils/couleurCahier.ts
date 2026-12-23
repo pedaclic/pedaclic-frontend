@@ -11,6 +11,7 @@ const TEINTES: Record<string, string> = {
   '#2563eb': '#1e2470', // Bleu   → indigo PedaClic
   '#7c3aed': '#66408f', // Violet → aubergine
   '#059669': '#0b6b57', // Vert   → vert profond
+  '#16a34a': '#2e7d4f', // Vert vif (rubriques) → vert feuille
   '#d97706': '#b97a10', // Ambre  → ocre
   '#dc2626': '#9c3848', // Rouge  → brique
   '#0891b2': '#1c6f8c', // Cyan   → bleu canard

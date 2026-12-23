@@ -247,7 +247,7 @@ const EbookSelector: React.FC<EbookSelectorProps> = ({
           margin: '0 0 8px',
         }}
       >
-        📚 Ebooks de la bibliothèque
+        Ebooks de la bibliothèque
       </h4>
 
       {/* Chips des ebooks sélectionnés */}
@@ -287,7 +287,7 @@ const EbookSelector: React.FC<EbookSelectorProps> = ({
       {/* Message vide */}
       {ebooksLies.length === 0 && !readonly && (
         <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0 0 8px' }}>
-          Aucun ebook lié. Associez un ebook de la bibliothèque à cette séance.
+          Associer un ebook à cette séance.
         </p>
       )}
 
@@ -299,7 +299,7 @@ const EbookSelector: React.FC<EbookSelectorProps> = ({
           onClick={() => setModalOuverte(true)}
           style={{ marginTop: 8 }}
         >
-          📚 Choisir dans la bibliothèque
+          Choisir un ebook
         </button>
       )}
 

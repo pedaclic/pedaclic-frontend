@@ -91,11 +91,11 @@ const PlanificationWidget: React.FC<PlanificationWidgetProps> = ({
   if (compact) {
     return (
       // Carte bleue claire — résumé sur une ligne
-      <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
+      <div className="planification-resume bg-blue-50 rounded-lg p-3 border border-blue-100">
         <p className="text-sm font-medium text-blue-700">
-          📅 Planification — {entrees.length} séance
+          Planification : {entrees.length} séance
           {entrees.length !== 1 ? 's' : ''}
-          {cahier?.titre ? ` · ${cahier.titre}` : ''}
+          {cahier?.titre ? `, ${cahier.titre}` : ''}
         </p>
       </div>
     );

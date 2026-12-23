@@ -206,7 +206,7 @@ const ContenuIASelector: React.FC<ContenuIASelectorProps> = ({
   return (
     <section aria-label="Contenus IA liés à la séance" style={{ marginTop: 16 }}>
       <h4 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#111827', margin: '0 0 8px' }}>
-        🤖 Contenus générés par l'IA
+        Contenus générés par l'IA
       </h4>
 
       {contenuIA.length > 0 && (
@@ -234,7 +234,7 @@ const ContenuIASelector: React.FC<ContenuIASelectorProps> = ({
 
       {contenuIA.length === 0 && !readonly && (
         <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0 0 8px' }}>
-          Aucun contenu IA lié. Associez un contenu généré à cette séance.
+          Associer un contenu déjà généré à cette séance.
         </p>
       )}
 
@@ -245,7 +245,7 @@ const ContenuIASelector: React.FC<ContenuIASelectorProps> = ({
           onClick={() => setModalOuverte(true)}
           style={{ marginTop: 8 }}
         >
-          🤖 Choisir un contenu IA
+          Choisir un contenu
         </button>
       )}
 

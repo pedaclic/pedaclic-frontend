@@ -64,6 +64,10 @@ import { indexerSeancesParTitre, seancesDuTitre } from '../utils/liensSeances';
 import CopierRubriquesModal from '../components/prof/CopierRubriquesModal';
 import '../styles/CahierTextes.css';
 import '../styles/CahierEnrichi.css';
+import '../styles/CahierDesign.css';  // charte « Tissage et Cahier »
+import '../styles/SeanceDesign.css';  // éditeur et page d'un cahier : toujours en dernier
+import { couleurCahier } from '../utils/couleurCahier';
+import { ChevronDown, Copy, GripVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
 // Phase 58 — lien de séance + onglet Médias partagés
 import BoutonLienSeance from '../components/prof/BoutonLienSeance';
 import OngletMediasCahier from '../components/cahier/OngletMediasCahier';
@@ -971,43 +975,25 @@ const CahierDetailPage: React.FC = () => {
 
         <div
           className="cahier-detail-couleur-barre"
-          style={{ background: cahier.couleur }}
+          style={{ backgroundColor: couleurCahier(cahier.couleur) }}
         />
 
         <div className="cahier-detail-info">
           <h1 className="cahier-detail-titre">{cahier.titre}</h1>
           <div className="cahier-detail-badges">
-            <span className="badge-classe" title="Classe liée">📋 {cahier.classe}</span>
+            <span className="badge-classe" title="Classe liée">{cahier.classe}</span>
             <span className="badge-matiere">{cahier.matiere}</span>
             <span className="badge-annee">{cahier.anneeScolaire}</span>
             {cahier.isPartage && (
-              <span className="badge-partage">👥 Partagé</span>
+              <span className="badge-partage actif">Partagé avec la classe</span>
             )}
             {(cahier.isArchived ?? false) && (
-              <span className="badge-archive">📦 Archivé</span>
+              <span className="badge-archive">Archivé</span>
             )}
           </div>
           {cahier.description && (
             <p className="cahier-detail-description">{cahier.description}</p>
           )}
-          {/* Progression */}
-          <div className="cahier-detail-progression">
-            <div className="progression-bar-bg" style={{ width: 200 }}>
-              <div
-                className="progression-bar-fill"
-                style={{
-                  width: `${progressionPct}%`,
-                  background: cahier.couleur,
-                }}
-              />
-            </div>
-            <span className="progression-pct">
-              {entrees.filter(e => e.statut === 'realise').length} / {seancesPrevuesCumul} séances ({progressionPct}%)
-              {seancesPrevuesCumul > 0 && seancesPrevuesCumul !== cahier.nombreSeancesPrevu && (
-                <span style={{ fontSize: '0.7rem', color: '#9ca3af', marginLeft: 4 }}>(cumul rubriques)</span>
-              )}
-            </span>
-          </div>
         </div>
 
         {/* Actions en-tête */}
@@ -1023,7 +1009,7 @@ const CahierDetailPage: React.FC = () => {
             }}
             title={(cahier.isArchived ?? false) ? 'Restaurer le cahier' : 'Archiver le cahier'}
           >
-            {(cahier.isArchived ?? false) ? '↩️ Restaurer' : '📦 Archiver'}
+            {(cahier.isArchived ?? false) ? 'Restaurer' : 'Archiver'}
           </button>
           {pdfEnabled && (
             <button
@@ -1032,33 +1018,29 @@ const CahierDetailPage: React.FC = () => {
               disabled={pdfExporting}
               title="Télécharger en PDF"
             >
-              {pdfExporting ? '⏳' : '📄'} PDF
+              {pdfExporting ? 'Préparation du PDF…' : 'Télécharger en PDF'}
             </button>
           )}
           {showPdfModal && cahier && (
             <div className="cahier-pdf-modal-overlay" onClick={() => setShowPdfModal(false)}>
               <div className="cahier-pdf-modal" onClick={e => e.stopPropagation()}>
-                <h3>📄 Télécharger le cahier en PDF</h3>
+                <h3>Télécharger le cahier en PDF</h3>
                 <p className="cahier-pdf-modal-desc">Choisissez la période à exporter :</p>
                 <div className="cahier-pdf-modal-options">
                   <button className="cahier-pdf-option" onClick={() => handleConfirmExportPDF('tout')}>
-                    <span className="cahier-pdf-option-icon">📚</span>
                     <span className="cahier-pdf-option-label">Tout le cahier</span>
                     <span className="cahier-pdf-option-count">{entrees.length} séance{entrees.length !== 1 ? 's' : ''}</span>
                   </button>
                   {moisDisponibles.length > 0 && moisDisponibles.map(mois => (
                     <button key={mois} className="cahier-pdf-option" onClick={() => handleConfirmExportPDF('mois', mois)}>
-                      <span className="cahier-pdf-option-icon">📅</span>
                       <span className="cahier-pdf-option-label">{formatMoisLabel(mois)}</span>
                       <span className="cahier-pdf-option-count">{countParMois.get(mois) || 0} séance{(countParMois.get(mois) || 0) !== 1 ? 's' : ''}</span>
                     </button>
                   ))}
                   <button className="cahier-pdf-option" onClick={() => handleConfirmExportPDF('trimestre')}>
-                    <span className="cahier-pdf-option-icon">📆</span>
                     <span className="cahier-pdf-option-label">Trimestre en cours</span>
                   </button>
                   <button className="cahier-pdf-option" onClick={() => handleConfirmExportPDF('semestre')}>
-                    <span className="cahier-pdf-option-icon">📆</span>
                     <span className="cahier-pdf-option-label">Semestre en cours</span>
                   </button>
                 </div>
@@ -1095,7 +1077,7 @@ const CahierDetailPage: React.FC = () => {
                   title="Aucun groupe classe n'est lié à ce cahier — éditez le cahier pour lier un groupe puis accédez à sa feuille de notes."
                   style={{ opacity: 0.6, cursor: 'not-allowed' }}
                 >
-                  📝 Feuille de notes
+                  Feuille de notes
                 </button>
               );
             }
@@ -1112,7 +1094,7 @@ const CahierDetailPage: React.FC = () => {
                     })
                   }
                 >
-                  📝 Feuille de notes
+                  Feuille de notes
                 </button>
               );
             }
@@ -1130,15 +1112,8 @@ const CahierDetailPage: React.FC = () => {
                     state: { openGroupeId: gId, openTab: 'notes' },
                   });
                 }}
-                style={{
-                  padding: '0.45rem 0.9rem',
-                  borderRadius: 8,
-                  cursor: 'pointer',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                }}
               >
-                <option value="" disabled>📝 Feuille de notes…</option>
+                <option value="" disabled>Feuille de notes…</option>
                 {groupeIds.map((gid, i) => (
                   <option key={gid} value={gid}>
                     {groupeNoms[i] ?? `Groupe ${i + 1}`}
@@ -1181,7 +1156,7 @@ const CahierDetailPage: React.FC = () => {
                   title="Aucun groupe classe n'est lié à ce cahier — l'appel n'est pas possible tant qu'un groupe n'est pas rattaché."
                   style={{ opacity: 0.6, cursor: 'not-allowed' }}
                 >
-                  📋 Faire l'appel
+                  Faire l'appel
                 </button>
               );
             }
@@ -1197,16 +1172,8 @@ const CahierDetailPage: React.FC = () => {
                       state: { openGroupeId: groupeIds[0], openTab: 'appel' },
                     })
                   }
-                  style={{
-                    /* Mise en avant légère : bordure ambre pour
-                       différencier de « Feuille de notes » qui est
-                       neutre. L'appel est une action plus engageante. */
-                    borderColor: '#f59e0b',
-                    color: '#92400e',
-                    fontWeight: 700,
-                  }}
                 >
-                  📋 Faire l'appel
+                  Faire l'appel
                 </button>
               );
             }
@@ -1224,17 +1191,8 @@ const CahierDetailPage: React.FC = () => {
                     state: { openGroupeId: gId, openTab: 'appel' },
                   });
                 }}
-                style={{
-                  padding: '0.45rem 0.9rem',
-                  borderRadius: 8,
-                  cursor: 'pointer',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  color: '#92400e',
-                  borderColor: '#f59e0b',
-                }}
               >
-                <option value="" disabled>📋 Faire l'appel…</option>
+                <option value="" disabled>Faire l'appel…</option>
                 {groupeIds.map((gid, i) => (
                   <option key={gid} value={gid}>
                     {groupeNoms[i] ?? `Groupe ${i + 1}`}
@@ -1245,28 +1203,37 @@ const CahierDetailPage: React.FC = () => {
           })()}
 
           <button
-            className="btn-primary"
+            className="btn-primary cahier-detail-nouvelle"
             onClick={() => navigate(`/prof/cahiers/${cahierId}/nouvelle`)}
           >
-            + Nouvelle séance
+            <Plus size={18} aria-hidden="true" /> Nouvelle séance
           </button>
           <button
             className="btn-secondary"
             onClick={() => navigate(`/prof/cahiers/${cahierId}/planification`)}
-            style={{
-              padding: '0.45rem 0.9rem',
-              borderRadius: 8,
-              border: '1px solid #d1d5db',
-              background: '#fff',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              color: '#374151',
-            }}
             title="Voir la planification complète"
           >
-            📅 Planification
+            Planification
           </button>
+        </div>
+      </div>
+
+      {/* ── Progression de l'année : un liseré qui se tisse ── */}
+      <div className="cahier-detail-progression">
+        <div className="cahier-detail-progression__texte">
+          <span>Progression du cahier</span>
+          <span className="progression-pct">
+            {entrees.filter(e => e.statut === 'realise').length} séances sur {seancesPrevuesCumul} ({progressionPct} %)
+            {seancesPrevuesCumul > 0 && seancesPrevuesCumul !== cahier.nombreSeancesPrevu && (
+              <small> cumul des rubriques</small>
+            )}
+          </span>
+        </div>
+        <div className="progression-bar-bg">
+          <div
+            className="progression-bar-fill"
+            style={{ width: `${Math.min(100, progressionPct)}%`, backgroundColor: couleurCahier(cahier.couleur) }}
+          />
         </div>
       </div>
 
@@ -1275,7 +1242,7 @@ const CahierDetailPage: React.FC = () => {
         <CahierProgressionWidget
           entrees={entrees}
           rubriques={rubriques}
-          titre="Progression du cahier"
+          titre="Détail de la progression"
           /* Phase 37 — Affiche la matière dans la section « Titres restants »
              pour rappel visuel quand le prof ouvre plusieurs cahiers. */
           matiere={cahier?.matiere}
@@ -1289,11 +1256,19 @@ const CahierDetailPage: React.FC = () => {
               aria-expanded={!rubriquesRepliees}
               title={rubriquesRepliees ? 'Afficher les rubriques' : 'Masquer les rubriques'}
             >
-              <span className={`cahier-rubriques-chevron ${rubriquesRepliees ? 'collapsed' : ''}`}>▾</span>
+              <ChevronDown size={20} className={`cahier-rubriques-chevron ${rubriquesRepliees ? 'collapsed' : ''}`} aria-hidden="true" />
               <h3 className="cahier-rubriques-titre">
-                📂 Rubriques
-                <span className="cahier-rubriques-count">{rubriques.length}</span>
+                Rubriques
               </h3>
+              {/* Résumé : nombre de rubriques et de titres achevés */}
+              <span className="cahier-rubriques-resume">
+                {(() => {
+                  const tous = rubriques.flatMap(x => x.titres ?? []);
+                  const faits = tous.filter(t => t.statut === 'acheve').length;
+                  return `${rubriques.length} rubrique${rubriques.length > 1 ? 's' : ''}`
+                    + (tous.length > 0 ? `, ${faits} titre${faits > 1 ? 's' : ''} achevé${faits > 1 ? 's' : ''} sur ${tous.length}` : '');
+                })()}
+              </span>
             </button>
             {!rubriquesRepliees && (
               <div className="cahier-rubriques-header-actions">
@@ -1304,7 +1279,7 @@ const CahierDetailPage: React.FC = () => {
                     onClick={() => setCopieRubriquesIds([])}
                     title="Copier ces rubriques dans un autre cahier de textes"
                   >
-                    ⧉ Copier vers…
+                    <Copy size={18} aria-hidden="true" /> Copier vers un autre cahier
                   </button>
                 )}
                 <button
@@ -1312,7 +1287,7 @@ const CahierDetailPage: React.FC = () => {
                   onClick={ouvrirAjoutRubrique}
                   title="Ajouter une rubrique"
                 >
-                  + Ajouter
+                  <Plus size={18} aria-hidden="true" /> Ajouter une rubrique
                 </button>
               </div>
             )}
@@ -1329,14 +1304,6 @@ const CahierDetailPage: React.FC = () => {
                 <div className="cahier-rubriques-list cahier-rubriques-list--reorder">
                   {/* Phase 41 — Région invisible annonçant les déplacements aux lecteurs d'écran */}
                   <span className="pc-sr-only" role="status" aria-live="polite">{annonceOrdre}</span>
-                  <div className="cahier-rubriques-list-header">
-                    {/* Phase 41 — colonne vide alignée sur les poignées ⠿ */}
-                    <span className="cahier-rubriques-col-handle" aria-hidden="true" />
-                    <span className="cahier-rubriques-col-nom">Module</span>
-                    <span className="cahier-rubriques-col-seances">Séances</span>
-                    <span className="cahier-rubriques-col-titres">Titres</span>
-                    <span className="cahier-rubriques-col-actions" />
-                  </div>
                   {rubriques.map((r, rIdx) => {
                     const titres = r.titres ?? [];
                     const nbAcheves = titres.filter(t => t.statut === 'acheve').length;
@@ -1350,7 +1317,7 @@ const CahierDetailPage: React.FC = () => {
                           rubriques.map(x => x.id), r.id, dragRubriques.draggingId, dragRubriques.overId,
                         )}
                       >
-                        <div className="cahier-rubrique-item">
+                        <div className="cahier-rubrique-item" style={{ '--c-rubrique': couleurCahier(r.couleur ?? '#64748b') } as React.CSSProperties}>
                           {/* Phase 41 — Poignée : glisser (souris/doigt) ou flèches ↑/↓ au clavier */}
                           <button
                             type="button"
@@ -1359,28 +1326,25 @@ const CahierDetailPage: React.FC = () => {
                             aria-label={`Déplacer la rubrique « ${r.nom} », position ${rIdx + 1} sur ${rubriques.length}. Utilisez les flèches haut et bas.`}
                             {...dragRubriques.getHandleProps(r.id)}
                           >
-                            ⠿
+                            <GripVertical size={20} aria-hidden="true" />
                           </button>
-                          <span
-                            className="cahier-rubrique-badge"
-                            style={{
-                              backgroundColor: (r.couleur ?? '#64748b') + '1a',
-                              borderColor: r.couleur ?? '#64748b',
-                              color: r.couleur ?? '#64748b',
-                            }}
+                          {/* Nom + résumé : un clic ouvre ou replie les titres */}
+                          <button
+                            type="button"
+                            className="cahier-rubrique-ouvrir"
+                            onClick={() => setRubriqueOuverteId(isOpen ? null : r.id)}
+                            aria-expanded={isOpen}
+                            disabled={titres.length === 0}
+                            title={titres.length === 0 ? 'Aucun titre dans cette rubrique' : isOpen ? 'Replier' : 'Voir les titres'}
                           >
-                            {r.nom}
-                          </span>
-                          <span className="cahier-rubrique-seances-prevu">
-                            {getNombreSeancesEffectif(r) > 0
-                              ? `${getNombreSeancesEffectif(r)}`
-                              : '—'}
-                          </span>
-                          <span className="cahier-rubrique-titres-count">
-                            {titres.length > 0
-                              ? <span className="titres-badge">{nbAcheves}/{titres.length}</span>
-                              : '—'}
-                          </span>
+                            <strong>{r.nom}</strong>
+                            <span>
+                              {titres.length > 0
+                                ? `${nbAcheves} titre${nbAcheves > 1 ? 's' : ''} achevé${nbAcheves > 1 ? 's' : ''} sur ${titres.length}`
+                                : 'Aucun titre'}
+                              {getNombreSeancesEffectif(r) > 0 && `, ${getNombreSeancesEffectif(r)} séance${getNombreSeancesEffectif(r) > 1 ? 's' : ''} prévue${getNombreSeancesEffectif(r) > 1 ? 's' : ''}`}
+                            </span>
+                          </button>
                           <div className="cahier-rubrique-actions">
                             {titres.length > 0 && (
                               <button
@@ -1389,7 +1353,7 @@ const CahierDetailPage: React.FC = () => {
                                 title={isOpen ? 'Replier' : 'Voir les titres'}
                                 aria-label={isOpen ? 'Replier' : 'Voir les titres'}
                               >
-                                {isOpen ? '▾' : '▸'}
+                                <ChevronDown size={20} className={isOpen ? '' : 'collapsed'} aria-hidden="true" />
                               </button>
                             )}
                             {/* Phase 53 — copier cette seule rubrique vers un autre cahier */}
@@ -1399,7 +1363,7 @@ const CahierDetailPage: React.FC = () => {
                               title="Copier vers un autre cahier"
                               aria-label={`Copier la rubrique "${r.nom}" vers un autre cahier`}
                             >
-                              ⧉
+                              <Copy size={18} aria-hidden="true" />
                             </button>
                             <button
                               className="cahier-rubrique-btn-edit"
@@ -1407,7 +1371,7 @@ const CahierDetailPage: React.FC = () => {
                               title="Modifier"
                               aria-label={`Modifier la rubrique "${r.nom}"`}
                             >
-                              ✏️
+                              <Pencil size={18} aria-hidden="true" />
                             </button>
                             <button
                               className="cahier-rubrique-btn-delete"
@@ -1415,7 +1379,7 @@ const CahierDetailPage: React.FC = () => {
                               title="Supprimer"
                               aria-label={`Supprimer la rubrique "${r.nom}"`}
                             >
-                              🗑️
+                              <Trash2 size={18} aria-hidden="true" />
                             </button>
                           </div>
                         </div>
@@ -1444,10 +1408,9 @@ const CahierDetailPage: React.FC = () => {
                                       aria-label={`Déplacer le titre « ${t.nom} », position ${tIdx + 1} sur ${titres.length}. Utilisez les flèches haut et bas.`}
                                       {...dragTitres.getHandleProps(cle)}
                                     >
-                                      ⠿
+                                      <GripVertical size={20} aria-hidden="true" />
                                     </button>
                                   )}
-                                  <span className="cahier-titre-num">{tIdx + 1}.</span>
                                   {/* Phase 52 — Le titre devient un lien :
                                        • séance existante (en cours / achevée) → ouverture de la séance ;
                                        • aucune séance → nouvelle séance pré-remplie (module + titre).
@@ -1472,22 +1435,22 @@ const CahierDetailPage: React.FC = () => {
                                         <span className="cahier-titre-lien-texte">{t.nom}</span>
                                         {derniere ? (
                                           <span className="cahier-titre-lien-meta" aria-hidden="true">
-                                            📅 {dateTxt}{seances.length > 1 ? ` · ${seances.length}` : ''}
+                                            Séance du {dateTxt}{seances.length > 1 ? ` (${seances.length})` : ''}
                                           </span>
                                         ) : (
-                                          <span className="cahier-titre-lien-meta cahier-titre-lien-meta--plus" aria-hidden="true">＋ Saisir</span>
+                                          <span className="cahier-titre-lien-meta cahier-titre-lien-meta--plus" aria-hidden="true">Saisir la séance</span>
                                         )}
                                       </Link>
                                     );
                                   })()}
                                   <select
-                                    className="cahier-titre-statut-select"
+                                    className={`cahier-titre-statut-select cahier-titre-statut-select--${t.statut}`}
+                                    aria-label={`Avancement de « ${t.nom} »`}
                                     value={t.statut}
                                     onChange={e => handleChangerStatutTitre(r.id, t.id, e.target.value as StatutTitre)}
-                                    style={{ backgroundColor: cfg.bg, color: cfg.color, borderColor: cfg.color + '55' }}
                                   >
                                     {(Object.entries(STATUT_TITRE_CONFIG) as [StatutTitre, typeof cfg][]).map(([k, v]) => (
-                                      <option key={k} value={k}>{v.emoji} {v.label}</option>
+                                      <option key={k} value={k}>{v.label}</option>
                                     ))}
                                   </select>
                                 </div>
@@ -1570,28 +1533,18 @@ const CahierDetailPage: React.FC = () => {
                       key={couleur}
                       type="button"
                       className={`cahier-couleur-swatch${formRubriqueCouleur === couleur ? ' swatch-selected' : ''}`}
-                      style={{ backgroundColor: couleur }}
+                      style={{ backgroundColor: couleurCahier(couleur) }}
                       onClick={() => setFormRubriqueCouleur(couleur)}
                       aria-label={`Couleur ${couleur}`}
                       title={couleur}
                     />
                   ))}
                 </div>
-                <span
-                  className="cahier-couleur-apercu"
-                  style={{
-                    backgroundColor: formRubriqueCouleur + '1a',
-                    borderColor: formRubriqueCouleur,
-                    color: formRubriqueCouleur,
-                  }}
-                >
-                  {formRubriqueNom || 'Aperçu'}
-                </span>
               </div>
               {/* Phase 33 — Organisateur de titres (leçons) */}
               <div className="cahier-rubrique-form-field">
                 <label className="cahier-rubrique-form-label">
-                  📝 Titres / Leçons
+                  Titres des leçons
                   <span className="cahier-rubrique-form-hint" style={{ marginLeft: '0.5rem' }}>
                     ({formTitres.length} titre{formTitres.length !== 1 ? 's' : ''})
                   </span>
@@ -1616,7 +1569,7 @@ const CahierDetailPage: React.FC = () => {
                             aria-label={`Déplacer le titre ${idx + 1} sur ${formTitres.length}. Utilisez les flèches haut et bas.`}
                             {...dragTitresForm.getHandleProps(t.id)}
                           >
-                            ⠿
+                            <GripVertical size={20} aria-hidden="true" />
                           </button>
                         )}
                         <span className="cahier-titre-form-num">{idx + 1}.</span>
@@ -1633,8 +1586,9 @@ const CahierDetailPage: React.FC = () => {
                           className="cahier-titre-form-delete"
                           onClick={() => supprimerTitreForm(t.id)}
                           title="Supprimer ce titre"
+                          aria-label={`Supprimer le titre ${idx + 1}`}
                         >
-                          ✕
+                          <X size={18} aria-hidden="true" />
                         </button>
                       </div>
                     ))}
@@ -1645,7 +1599,7 @@ const CahierDetailPage: React.FC = () => {
                   className="cahier-titre-form-add"
                   onClick={ajouterTitreForm}
                 >
-                  + Ajouter un titre
+                  <Plus size={18} aria-hidden="true" /> Ajouter un titre
                 </button>
               </div>
 
@@ -1658,7 +1612,7 @@ const CahierDetailPage: React.FC = () => {
                   onClick={handleSauvegarderRubrique}
                   disabled={savingRubrique}
                 >
-                  {savingRubrique ? 'Enregistrement…' : rubriqueEnEdition ? 'Modifier' : 'Ajouter'}
+                  {savingRubrique ? 'Enregistrement…' : 'Enregistrer la rubrique'}
                 </button>
                 <button
                   className="cahier-btn-cancel"
@@ -1676,12 +1630,12 @@ const CahierDetailPage: React.FC = () => {
       {/* ── Tabs de vue ── */}
       <div className="view-tabs no-print">
         {([
-          { id: 'liste', label: '📋 Liste' },
-          { id: 'calendrier', label: '📅 Calendrier' },
-          { id: 'travaux', label: `📝 Travaux${travauxCahier.length > 0 ? ` (${travauxCahier.length})` : ''}` },
-          { id: 'signets', label: '📌 Signets' },
-          { id: 'stats', label: '📊 Statistiques' },
-          { id: 'medias', label: `📎 Médias${nbMedias > 0 ? ` (${nbMedias})` : ''}` }, // Phase 58
+          { id: 'liste', label: 'Séances' },
+          { id: 'calendrier', label: 'Calendrier' },
+          { id: 'travaux', label: `Travaux${travauxCahier.length > 0 ? ` (${travauxCahier.length})` : ''}` },
+          { id: 'signets', label: 'Signets' },
+          { id: 'stats', label: 'Statistiques' },
+          { id: 'medias', label: `Médias${nbMedias > 0 ? ` (${nbMedias})` : ''}` }, // Phase 58
         ] as { id: VueActive; label: string }[]).map(tab => (
           <button
             key={tab.id}
@@ -1732,7 +1686,7 @@ const CahierDetailPage: React.FC = () => {
                 <p style={{ color: '#6b7280', padding: '2rem', textAlign: 'center' }}>Chargement des travaux…</p>
               ) : travauxCahier.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#6b7280' }}>
-                  <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>📝 Aucun travail lié à ce cahier</p>
+                  <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Aucun travail lié à ce cahier</p>
                   <p style={{ fontSize: '0.85rem' }}>Les travaux assignés depuis l’onglet « Travaux » d’un groupe-classe apparaissent ici lorsqu’ils sont rattachés à ce cahier.</p>
                 </div>
               ) : (
@@ -1746,8 +1700,8 @@ const CahierDetailPage: React.FC = () => {
                       onChange={e => setFiltreTravCorrige(e.target.value as any)}
                     >
                       <option value="tous">Tous statuts</option>
-                      <option value="corrige">✅ Fait & corrigé</option>
-                      <option value="non_corrige">⏳ Non corrigé</option>
+                      <option value="corrige">Fait et corrigé</option>
+                      <option value="non_corrige">Non corrigé</option>
                     </select>
                     {rubriquesUniques.size > 0 && (
                       <select
@@ -1757,7 +1711,7 @@ const CahierDetailPage: React.FC = () => {
                       >
                         <option value="tous">Toutes rubriques</option>
                         {[...rubriquesUniques.entries()].map(([id, nom]) => (
-                          <option key={id} value={id}>📂 {nom}</option>
+                          <option key={id} value={id}>{nom}</option>
                         ))}
                         <option value="__sans_rubrique__">— Sans rubrique</option>
                       </select>
@@ -1809,16 +1763,16 @@ const CahierDetailPage: React.FC = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                               <strong style={t.corrige ? { textDecoration: 'line-through', color: '#6b7280' } : { color: '#1e293b' }}>{t.titre}</strong>
                               {t.rubriqueNom && (
-                                <span style={{ fontSize: '0.7rem', background: 'var(--pc-50)', color: 'var(--pc-600)', padding: '2px 8px', borderRadius: 9999, fontWeight: 600 }}>📂 {t.rubriqueNom}</span>
+                                <span style={{ fontSize: '0.7rem', background: 'var(--pc-50)', color: 'var(--pc-600)', padding: '2px 8px', borderRadius: 9999, fontWeight: 600 }}>{t.rubriqueNom}</span>
                               )}
                             </div>
                             {t.description && (
                               <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.25rem', lineHeight: 1.4 }} dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }} />
                             )}
                             <span style={{ fontSize: '0.8rem', color: 'var(--pc-600)', marginTop: '0.25rem', display: 'block' }}>
-                              📅 {t.dateEcheance instanceof Date ? t.dateEcheance.toLocaleDateString('fr-FR') : new Date(t.dateEcheance).toLocaleDateString('fr-FR')}
+                              Pour le {t.dateEcheance instanceof Date ? t.dateEcheance.toLocaleDateString('fr-FR') : new Date(t.dateEcheance).toLocaleDateString('fr-FR')}
                               {t.heureEcheance && ` à ${t.heureEcheance}`}
-                              {t.groupeNom && ` • 👥 ${t.groupeNom}`}
+                              {t.groupeNom && `, ${t.groupeNom}`}
                             </span>
                           </div>
                         </div>
@@ -1863,8 +1817,7 @@ const CahierDetailPage: React.FC = () => {
           {/* ─── Colonne gauche : navigation ─────────────── */}
           <aside className="cahier-nav-sidebar no-print">
             <div className="nav-sidebar-header">
-              <span className="nav-sidebar-icon">🗓️</span>
-              <span className="nav-sidebar-title">Navigation</span>
+              <span className="nav-sidebar-title">Périodes</span>
             </div>
 
             {/* Tout afficher */}
@@ -1987,7 +1940,7 @@ const CahierDetailPage: React.FC = () => {
                     .filter(t => t.actif || entrees.some(e => e.typeContenu === t.cle))
                     .map(t => [t.cle, t] as const)
                     .map(([k, cfg]) => (
-                    <option key={k} value={k}>{cfg.emoji} {cfg.label}</option>
+                    <option key={k} value={k}>{cfg.label}</option>
                   ))}
                 </select>
 
@@ -1999,7 +1952,7 @@ const CahierDetailPage: React.FC = () => {
                   >
                     <option value="tous">Toutes rubriques</option>
                     {rubriques.map(r => (
-                      <option key={r.id} value={r.id}>📂 {r.nom}</option>
+                      <option key={r.id} value={r.id}>{r.nom}</option>
                     ))}
                     <option value="__sans_rubrique__">— Sans rubrique</option>
                   </select>
@@ -2011,7 +1964,7 @@ const CahierDetailPage: React.FC = () => {
                   onClick={() => setSortDirection(d => d === 'asc' ? 'desc' : 'asc')}
                   title={sortDirection === 'asc' ? 'Ordre croissant (cliquer pour inverser)' : 'Ordre décroissant (cliquer pour inverser)'}
                 >
-                  {sortDirection === 'asc' ? '↑ Plus ancien' : '↓ Plus récent'}
+                  {sortDirection === 'asc' ? 'Plus anciennes d\'abord' : 'Plus récentes d\'abord'}
                 </button>
               </div>
             </div>
@@ -2053,7 +2006,6 @@ const CahierDetailPage: React.FC = () => {
               <div className="loading-spinner"><div className="spinner-circle" /></div>
             ) : entreesFiltrees.length === 0 ? (
               <div className="empty-state">
-                <div style={{ fontSize: '2.5rem', opacity: 0.3, marginBottom: '0.5rem' }}>📝</div>
                 <h3>
                   {filtreStatut !== 'tous' || filtreType !== 'tous' || filtreMois !== 'tous'
                     ? 'Aucune séance correspondant aux filtres'
@@ -2114,13 +2066,15 @@ const CahierDetailPage: React.FC = () => {
                        l'effet de scroll auto vers la dernière activité. */
                     data-entree-id={entree.id}
                     className="entree-card"
-                    style={{ borderLeftColor: typeCfg.color }}
                     onClick={() => navigate(`/prof/cahiers/${cahierId}/modifier/${entree.id}`)}
                   >
+                    {/* Heure à gauche ; sinon, rang de la séance */}
                     <div className="entree-num">
-                      <span style={{ background: typeCfg.color }}>
-                        {rangsSeances.get(entree.id) ?? (sortDirection === 'asc' ? idx + 1 : entreesFiltrees.length - idx)}
-                      </span>
+                      {entree.heureDebut ? (
+                        <><strong>{entree.heureDebut}</strong>{entree.heureFin && <span>{entree.heureFin}</span>}</>
+                      ) : (
+                        <strong>n° {rangsSeances.get(entree.id) ?? (sortDirection === 'asc' ? idx + 1 : entreesFiltrees.length - idx)}</strong>
+                      )}
                     </div>
 
                     <div className="entree-card-inner">
@@ -2128,19 +2082,9 @@ const CahierDetailPage: React.FC = () => {
                         <div className="entree-card-gauche">
                           {showDate && (
                             <div className="entree-date">
-                              📅 {dateSeance.toLocaleDateString('fr-FR', {
+                              {dateSeance.toLocaleDateString('fr-FR', {
                                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
                               })}
-                              {entree.heureDebut && (
-                                <span className="entree-heure">
-                                  🕐 {entree.heureDebut}{entree.heureFin ? ` → ${entree.heureFin}` : ''}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          {!showDate && entree.heureDebut && (
-                            <div className="entree-date" style={{ fontSize: '0.78rem' }}>
-                              🕐 {entree.heureDebut}{entree.heureFin ? ` → ${entree.heureFin}` : ''}
                             </div>
                           )}
                           <h3 className="entree-chapitre">{entree.chapitre}</h3>
@@ -2160,15 +2104,15 @@ const CahierDetailPage: React.FC = () => {
                               .map(e => `« ${e.chapitre} » (${e.heureDebut}${e.heureFin ? ` → ${e.heureFin}` : ''})`);
                             return (
                               <div className="entree-chevauchement" role="note">
-                                ⚠️ Horaire qui chevauche {autres.join(', ')}
+                                Horaire qui chevauche {autres.join(', ')}
                               </div>
                             );
                           })()}
                           <div className="entree-badges">
-                            <span className="entree-type-badge" style={{ background: typeCfg.color }}>
-                              {typeCfg.emoji} {typeCfg.label}
+                            <span className="entree-type-badge">
+                              {typeCfg.label}
                             </span>
-                            <span className="entree-statut-badge" style={{ background: statutCfg.bg, color: statutCfg.color }}>
+                            <span className={`entree-statut-badge entree-statut-badge--${entree.statut}`} style={{ background: statutCfg.bg, color: statutCfg.color }}>
                               {statutCfg.label}
                             </span>
                             {(() => {
@@ -2178,11 +2122,7 @@ const CahierDetailPage: React.FC = () => {
                                 return (
                                   <span
                                     className="entree-card-rubrique-badge"
-                                    style={{
-                                      backgroundColor: (r.couleur ?? '#64748b') + '1a',
-                                      borderColor: r.couleur ?? '#64748b',
-                                      color: r.couleur ?? '#64748b',
-                                    }}
+                                    style={{ '--c-rubrique': couleurCahier(r.couleur ?? '#64748b') } as React.CSSProperties}
                                   >
                                     {r.nom}
                                   </span>
@@ -2194,17 +2134,17 @@ const CahierDetailPage: React.FC = () => {
                               return null;
                             })()}
                             {entree.isMarqueEvaluation && (
-                              <span className="signet-badge">📌 Évaluation</span>
+                              <span className="signet-badge">Évaluation prévue</span>
                             )}
                             {entree.piecesJointes && entree.piecesJointes.length > 0 && (
-                              <span className="badge-pj">📎 {entree.piecesJointes.length}</span>
+                              <span className="badge-pj">{entree.piecesJointes.length} pièce{entree.piecesJointes.length > 1 ? 's' : ''} jointe{entree.piecesJointes.length > 1 ? 's' : ''}</span>
                             )}
                           </div>
                           {/* Séance reportée : on affiche la nouvelle date ET
                               l'heure précise de report (si renseignées). */}
                           {entree.statut === 'reporte' && entree.dateReport && (
                             <div className="entree-report-info" style={{ fontSize: '0.8rem', color: 'var(--pc-600)', marginTop: '0.25rem', fontWeight: 600 }}>
-                              🔁 Reporté au {entree.dateReport.toDate().toLocaleDateString('fr-FR', {
+                              Reporté au {entree.dateReport.toDate().toLocaleDateString('fr-FR', {
                                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
                               })}
                               {entree.heureReport && ` à ${entree.heureReport}`}
@@ -2223,12 +2163,12 @@ const CahierDetailPage: React.FC = () => {
                               <div className="entree-exos-inline" aria-label="Activités liées à la séance">
                                 {aExoJour && (
                                   <span className="entree-exos-inline__badge entree-exos-inline__badge--jour" title="Exercice du jour renseigné">
-                                    🎯 Exercice du jour
+                                    Exercice du jour
                                   </span>
                                 )}
                                 {aExoDomicile && (
                                   <span className="entree-exos-inline__badge entree-exos-inline__badge--domicile" title="Exercice à domicile renseigné">
-                                    🏠 Exercice à domicile
+                                    Exercice à domicile
                                   </span>
                                 )}
                                 {nbQuiz > 0 && (
@@ -2236,7 +2176,7 @@ const CahierDetailPage: React.FC = () => {
                                     className="entree-exos-inline__badge entree-exos-inline__badge--quiz"
                                     title={`${nbQuiz} quiz rattaché${nbQuiz > 1 ? 's' : ''} à la séance`}
                                   >
-                                    🧩 Quiz{nbQuiz > 1 ? ` (${nbQuiz})` : ''}
+                                    Quiz{nbQuiz > 1 ? ` (${nbQuiz})` : ''}
                                   </span>
                                 )}
                               </div>
@@ -2244,19 +2184,19 @@ const CahierDetailPage: React.FC = () => {
                           })()}
                         </div>
                         <div className="entree-actions no-print">
-                          <button className="btn-icon" onClick={e => { e.stopPropagation(); navigate(`/prof/cahiers/${cahierId}/modifier/${entree.id}`); }} title="Modifier la séance">✏️</button>
+                          <button className="btn-icon" onClick={e => { e.stopPropagation(); navigate(`/prof/cahiers/${cahierId}/modifier/${entree.id}`); }} title="Modifier la séance" aria-label="Modifier la séance"><Pencil size={18} aria-hidden="true" /></button>
                           {/* Phase 58 — lien direct vers la séance (copier / WhatsApp) */}
                           <BoutonLienSeance entreeId={entree.id} titre={entree.chapitre} />
                           {/* Phase 34 — Dupliquer : raccourci pour créer une séance similaire */}
-                          <button className="btn-icon btn-icon--duplicate" onClick={e => handleDuplicateEntree(entree, e)} title="Dupliquer la séance (raccourci de mise à jour)">🗐</button>
-                          <button className="btn-icon btn-icon--danger" onClick={e => { e.stopPropagation(); handleDeleteEntree(entree); }} title="Supprimer la séance">🗑️</button>
+                          <button className="btn-icon btn-icon--duplicate" onClick={e => handleDuplicateEntree(entree, e)} title="Dupliquer la séance (raccourci de mise à jour)" aria-label="Dupliquer la séance"><Copy size={18} aria-hidden="true" /></button>
+                          <button className="btn-icon btn-icon--danger" onClick={e => { e.stopPropagation(); handleDeleteEntree(entree); }} title="Supprimer la séance" aria-label="Supprimer la séance"><Trash2 size={18} aria-hidden="true" /></button>
                         </div>
                       </div>
                       {entree.contenu && (
                         <div className="entree-contenu-preview" dangerouslySetInnerHTML={{ __html: htmlRiche(entree.contenu) }} />
                       )}
                       {entree.objectifs && (
-                        <div className="entree-objectifs">🎯 <em>{entree.objectifs}</em></div>
+                        <div className="entree-objectifs">{entree.objectifs}</div>
                       )}
                       <div className="entree-card-footer no-print">
                         <div className="entree-statuts-rapides">
@@ -2266,8 +2206,8 @@ const CahierDetailPage: React.FC = () => {
                             return (
                               <button
                                 key={s}
-                                className={`statut-quick-btn ${isActive ? 'active' : ''}`}
-                                style={isActive ? { borderColor: cfg.color, background: cfg.bg, color: cfg.color } : {}}
+                                className={`statut-quick-btn statut-quick-btn--${s} ${isActive ? 'active' : ''}`}
+                                aria-pressed={isActive}
                                 onClick={e => { e.stopPropagation(); handleStatutChange(entree, s); }}
                               >
                                 {cfg.label}
@@ -2276,7 +2216,7 @@ const CahierDetailPage: React.FC = () => {
                           })}
                         </div>
                         {entree.notesPrivees && (
-                          <span className="entree-has-notes" title="Contient des notes privées">🔒 Notes privées</span>
+                          <span className="entree-has-notes" title="Contient des notes privées">Notes privées</span>
                         )}
                       </div>
                     </div>
@@ -2303,41 +2243,11 @@ const CahierDetailPage: React.FC = () => {
                           type="button"
                           className="entrees-jour-header"
                           onClick={() => toggleJour(groupe.cleJour)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            width: '100%',
-                            padding: '0.6rem 1rem',
-                            background: '#f1f5f9',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: estReplie ? '8px' : '8px 8px 0 0',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                            fontSize: '0.9rem',
-                            color: '#1e293b',
-                            textAlign: 'left',
-                          }}
                           aria-expanded={!estReplie}
                         >
-                          <span style={{
-                            display: 'inline-block',
-                            transition: 'transform 0.2s',
-                            transform: estReplie ? 'rotate(-90deg)' : 'rotate(0)',
-                            fontSize: '0.85rem',
-                          }}>
-                            ▾
-                          </span>
-                          <span>📅 {groupe.labelJour}</span>
-                          <span style={{
-                            marginLeft: 'auto',
-                            fontSize: '0.75rem',
-                            fontWeight: 500,
-                            color: '#6b7280',
-                            background: '#e2e8f0',
-                            padding: '2px 8px',
-                            borderRadius: 9999,
-                          }}>
+                          <ChevronDown size={20} className={estReplie ? 'collapsed' : ''} aria-hidden="true" />
+                          <span className="entrees-jour-header__date">{groupe.labelJour}</span>
+                          <span className="entrees-jour-header__nb">
                             {nbSeances} séances
                           </span>
                           {/* ★ 13/12/2026 — pastille si des séances de ce jour se chevauchent */}
@@ -2345,13 +2255,13 @@ const CahierDetailPage: React.FC = () => {
                             const nb = groupe.entrees.filter(({ entree }) => chevauchements.has(entree.id)).length;
                             return nb > 0 ? (
                               <span className="entrees-jour-alerte" title="Des séances de ce jour ont des horaires qui se chevauchent">
-                                ⚠️ Horaires à vérifier
+                                Horaires à vérifier
                               </span>
                             ) : null;
                           })()}
                         </button>
                         {!estReplie && (
-                          <div style={{ borderLeft: '2px solid #cbd5e1', marginLeft: '0.75rem', paddingLeft: '0.75rem', paddingTop: '0.25rem' }}>
+                          <div className="entrees-jour-liste">
                             {groupe.entrees.map(({ entree, globalIdx }) =>
                               renderEntreeCard(entree, globalIdx, false)
                             )}

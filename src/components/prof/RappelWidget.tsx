@@ -92,12 +92,11 @@ const RappelWidget: React.FC<RappelWidgetProps> = ({ profId, cahierId }) => {
   const rappelsAVenir = rappels.filter(r => r.dateRappel.toDate() > maintenant);
 
   return (
-    <div style={{ background: 'white', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+    <div style={{ background: 'var(--color-bg)', color: 'var(--color-text)', borderRadius: 10, border: '1px solid var(--color-border)', overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '1.1rem' }}>🔔</span>
-          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1f2937' }}>Rappels</span>
+          <span style={{ fontWeight: 700, fontSize: '1.1rem', fontFamily: 'var(--font-titre)' }}>Rappels</span>
           {rappelsEnRetard.length > 0 && (
             <span style={{ background: '#dc2626', color: 'white', borderRadius: 20, padding: '1px 7px', fontSize: '0.7rem', fontWeight: 700 }}>
               {rappelsEnRetard.length}
@@ -109,13 +108,13 @@ const RappelWidget: React.FC<RappelWidgetProps> = ({ profId, cahierId }) => {
           style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
           onClick={() => setShowForm(v => !v)}
         >
-          + Ajouter
+          Ajouter
         </button>
       </div>
 
       {/* Formulaire d'ajout */}
       {showForm && (
-        <form onSubmit={handleCreate} style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #f3f4f6', background: '#f9fafb' }}>
+        <form onSubmit={handleCreate} style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--color-border)', background: 'var(--color-bg-secondary)', display: 'grid', gap: '0.75rem' }}>
           <div className="form-group">
             <input
               className="form-input"
@@ -132,7 +131,7 @@ const RappelWidget: React.FC<RappelWidgetProps> = ({ profId, cahierId }) => {
               onChange={e => setForm(f => ({ ...f, typeRappel: e.target.value as TypeRappel }))}
             >
               {Object.entries(TYPE_RAPPEL_CONFIG).map(([k, cfg]) => (
-                <option key={k} value={k}>{cfg.emoji} {cfg.label}</option>
+                <option key={k} value={k}>{cfg.label}</option>
               ))}
             </select>
           </div>
@@ -152,7 +151,7 @@ const RappelWidget: React.FC<RappelWidgetProps> = ({ profId, cahierId }) => {
               onChange={e => setForm(f => ({ ...f, priorite: e.target.value as Priorite }))}
             >
               <option value="normale">Normale</option>
-              <option value="urgente">🚨 Urgente</option>
+              <option value="urgente">Urgente</option>
             </select>
             <select
               className="form-select"
@@ -177,10 +176,9 @@ const RappelWidget: React.FC<RappelWidgetProps> = ({ profId, cahierId }) => {
       {/* Liste des rappels */}
       <div style={{ padding: '0.75rem 1.25rem' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', color: '#9ca3af', padding: '1rem', fontSize: '0.85rem' }}>Chargement...</div>
+          <div style={{ textAlign: 'center', color: 'var(--color-text-light)', padding: '1rem', fontSize: '0.9375rem' }}>Chargement...</div>
         ) : rappels.length === 0 ? (
-          <div style={{ textAlign: 'center', color: '#9ca3af', padding: '1rem', fontSize: '0.85rem' }}>
-            <div>🔕</div>
+          <div style={{ textAlign: 'center', color: 'var(--color-text-light)', padding: '1rem', fontSize: '0.9375rem' }}>
             <div>Aucun rappel actif</div>
           </div>
         ) : (
@@ -189,7 +187,7 @@ const RappelWidget: React.FC<RappelWidgetProps> = ({ profId, cahierId }) => {
             {rappelsEnRetard.length > 0 && (
               <div style={{ marginBottom: '0.75rem' }}>
                 <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#dc2626', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
-                  ⚠️ En retard
+                  En retard
                 </div>
                 {rappelsEnRetard.map(r => (
                   <RappelItem key={r.id} rappel={r} onDone={handleDone} onDelete={handleDelete} />

@@ -139,7 +139,7 @@ const LienForm: React.FC<LienFormProps> = ({ onAjouter, onAnnuler }) => {
           Annuler
         </button>
         <button className="btn-pedaclic" onClick={handleSubmit} type="button">
-          ➕ Ajouter
+          Ajouter
         </button>
       </div>
     </div>
@@ -206,7 +206,7 @@ const LienExterneEditor: React.FC<LienExterneEditorProps> = ({
   return (
     <section className="liens-section" aria-label="Liens externes">
       {/* En-tête de la section */}
-      <h4>🔗 Liens et ressources</h4>
+      <h4>Liens et ressources</h4>
 
       {/* Liste des liens existants */}
       {liens.length > 0 && (
@@ -260,7 +260,7 @@ const LienExterneEditor: React.FC<LienExterneEditorProps> = ({
       {/* Message si aucun lien (mode édition) */}
       {liens.length === 0 && !readonly && (
         <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: '0 0 12px' }}>
-          Aucun lien ajouté. Ajoutez des ressources pour enrichir cette séance.
+          Vidéo, article ou exercice en ligne.
         </p>
       )}
 
@@ -278,7 +278,7 @@ const LienExterneEditor: React.FC<LienExterneEditorProps> = ({
               onClick={() => setAfficherForm(true)}
               type="button"
             >
-              ➕ Ajouter un lien
+              Ajouter un lien
             </button>
           )}
         </>

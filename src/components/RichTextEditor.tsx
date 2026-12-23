@@ -53,6 +53,8 @@ export interface RichTextEditorProps {
   disabled?: boolean;
   /** Classe CSS supplémentaire pour le wrapper */
   className?: string;
+  /** Affiché entre la barre d'outils et la zone de saisie (ex. titre de la leçon) */
+  entete?: React.ReactNode;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -318,6 +320,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   minHeight = 220,
   disabled = false,
   className = '',
+  entete,
 }) => {
   // ── Références ──────────────────────────────────────────────
   /** Référence vers la div contentEditable */
@@ -1260,6 +1263,8 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
           </button>
         </div>
       )}
+
+      {entete}
 
       <div
         ref={zoneRef}

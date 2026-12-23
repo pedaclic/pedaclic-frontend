@@ -62,6 +62,8 @@ import { notifierElevesSeance } from '../services/communicationService'; // Phas
 import '../styles/CahierTextes.css';
 import '../styles/CahierEnrichi.css';
 import '../styles/Phase32.css';
+import { couleurCahier } from '../utils/couleurCahier';
+import { Plus, X } from 'lucide-react';
 // Phase 58 — bouton « Copier le lien » de la séance (mode saisie)
 import BoutonLienSeance from '../components/prof/BoutonLienSeance';
 // Phase 66 — types de séance modifiables (catalogue commun + types du professeur)
@@ -71,6 +73,8 @@ import TypesSeanceProfModal from '../components/prof/TypesSeanceProfModal';
 // ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
 import { htmlRiche } from '../utils/htmlSur';
 import '../styles/TypesSeance.css';
+import '../styles/CahierDesign.css';  // charte « Tissage et Cahier »
+import '../styles/SeanceDesign.css';  // éditeur et page d'un cahier : toujours en dernier
 
 // ─── Formulaire vide ─────────────────────────────────────────
 const emptyForm = (): EntreeFormData => ({
@@ -630,18 +634,17 @@ const EntreeEditorPage: React.FC = () => {
       {/* ── En-tête ── */}
       <div className="editor-header">
         <button
+          type="button"
+          className="editor-retour"
           onClick={() => navigate(`/prof/cahiers/${cahierId}`)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', fontSize: '1.2rem' }}
+          title="Retour au cahier"
+          aria-label="Retour au cahier"
         >
           ←
         </button>
         <div>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#1f2937', margin: '0 0 0.2rem' }}>
-            {isEdit ? '✏️ Modifier la séance' : '➕ Nouvelle séance'}
-          </h1>
-          <div style={{ fontSize: '0.85rem', color: '#6b7280' }}>
-            {cahier.titre} • {cahier.classe} • {cahier.matiere}
-          </div>
+          <h1>{isEdit ? 'Modifier la séance' : 'Nouvelle séance'}</h1>
+          <p>{cahier.titre}, {cahier.matiere}</p>
         </div>
         {/* Phase 58 — lien direct : uniquement pour une séance déjà
             enregistrée (une nouvelle séance n'a pas encore d'ID). */}
@@ -655,22 +658,20 @@ const EntreeEditorPage: React.FC = () => {
       <div className="editor-layout">
       <form onSubmit={handleSubmit} className="editor-layout__form">
         {/* ── Informations de base (Phase 21 — inchangé) ── */}
-        <div className="editor-card">
-          <div className="editor-section-title">📋 Informations de la séance</div>
-
-          <div className="form-row" style={{ gridTemplateColumns: '1.5fr 1fr 1fr' }}>
-            <div className="form-group">
+        <section className="seance-champs" aria-label="Informations de la séance">
+          <div className="form-row">
+            <div className="form-group seance-champ--tiers seance-champ--date">
               <label className="form-label">Date *</label>
               <input type="date" className="form-input" value={form.date}
                 onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required />
             </div>
-            <div className="form-group">
-              <label className="form-label">Heure début</label>
+            <div className="form-group seance-champ--tiers">
+              <label className="form-label">Début</label>
               <input type="time" className="form-input" value={form.heureDebut}
                 onChange={e => setForm(f => ({ ...f, heureDebut: e.target.value }))} />
             </div>
-            <div className="form-group">
-              <label className="form-label">Heure fin</label>
+            <div className="form-group seance-champ--tiers">
+              <label className="form-label">Fin</label>
               <input type="time" className="form-input" value={form.heureFin}
                 onChange={e => setForm(f => ({ ...f, heureFin: e.target.value }))} />
             </div>
@@ -679,19 +680,38 @@ const EntreeEditorPage: React.FC = () => {
           {/* ★ 13/12/2026 — Cohérence chronologique (information seulement, n'empêche pas l'enregistrement) */}
           {infoJournee && infoJournee.conflits.length > 0 && (
             <div className="editor-alerte-horaire" role="status">
-              ⚠️ <strong>Chevauchement :</strong>{' '}
+              <strong>Chevauchement :</strong>{' '}
               {infoJournee.conflits.map(e => `« ${e.chapitre} » (${e.heureDebut}${e.heureFin ? ` → ${e.heureFin}` : ''})`).join(', ')}
               {' '}est déjà prévue ce jour-là. Vous pouvez enregistrer quand même.
             </div>
           )}
-          {infoJournee && infoJournee.total > 1 && form.heureDebut && infoJournee.conflits.length === 0 && (
-            <p className="editor-info-horaire">
-              Cette séance sera la {infoJournee.rang}<sup>{infoJournee.rang === 1 ? 're' : 'e'}</sup> sur {infoJournee.total} de la journée.
-            </p>
+
+          {/* Phase 29 — Rubrique (progression). Placée avant le titre : c'est elle
+              qui détermine les titres proposés. */}
+          {cahier?.rubriques && cahier.rubriques.length > 0 && (
+            <div className="entree-form-field form-group">
+              <label htmlFor="entree-rubrique" className="form-label">
+                Rubrique
+              </label>
+              <select
+                id="entree-rubrique"
+                value={rubriqueId}
+                onChange={e => setRubriqueId(e.target.value)}
+                className="form-select entree-rubrique-select"
+                /* Liseré de la couleur de la rubrique choisie */
+                style={rubriqueId ? { borderLeft: `10px solid ${couleurCahier(cahier.rubriques.find(x => x.id === rubriqueId)?.couleur ?? '#64748b')}` } : undefined}
+                title="La rubrique choisie compte dans la progression du cahier"
+              >
+                <option value="">Sans rubrique</option>
+                {cahier.rubriques.map(r => (
+                  <option key={r.id} value={r.id}>{r.nom}</option>
+                ))}
+              </select>
+            </div>
           )}
 
-          <div className="form-group">
-            <label className="form-label">Chapitre / Titre de la séance *</label>
+          <div className={`form-group${cahier.rubriques?.length ? '' : ' seance-champ--large'}`}>
+            <label className="form-label">Titre de la leçon *</label>
             {(() => {
               const rubSel = cahier?.rubriques?.find(r => r.id === rubriqueId);
               const titresDispos = rubSel?.titres ?? [];
@@ -708,12 +728,12 @@ const EntreeEditorPage: React.FC = () => {
                         if (titre) setForm(f => ({ ...f, chapitre: titre.nom }));
                       }}
                     >
-                      <option value="">— Sélectionner un titre —</option>
+                      <option value="">Choisir un titre</option>
                       {titresDispos.map(t => {
                         const cfg = STATUT_TITRE_CONFIG[t.statut];
                         return (
                           <option key={t.id} value={t.id}>
-                            {cfg.emoji} {t.nom}
+                            {t.nom} ({cfg.label.toLowerCase()})
                           </option>
                         );
                       })}
@@ -735,46 +755,6 @@ const EntreeEditorPage: React.FC = () => {
             })()}
           </div>
 
-          {/* Phase 29 — Module du cahier (utilisé pour la progression par rubrique) */}
-          {cahier?.rubriques && cahier.rubriques.length > 0 && (
-            <div className="entree-form-field form-group">
-              <label htmlFor="entree-rubrique" className="form-label">
-                Module du cahier <span className="entree-form-hint">(progression)</span>
-              </label>
-              <select
-                id="entree-rubrique"
-                value={rubriqueId}
-                onChange={e => setRubriqueId(e.target.value)}
-                className="form-select entree-rubrique-select"
-              >
-                <option value="">— Sans rubrique —</option>
-                {cahier.rubriques.map(r => (
-                  <option key={r.id} value={r.id}>{r.nom}</option>
-                ))}
-              </select>
-              {rubriqueId && (() => {
-                const r = cahier.rubriques!.find(x => x.id === rubriqueId);
-                if (!r) return null;
-                return (
-                  <span
-                    className="entree-rubrique-apercu"
-                    style={{
-                      backgroundColor: (r.couleur ?? '#64748b') + '1a',
-                      borderColor: r.couleur ?? '#64748b',
-                      color: r.couleur ?? '#64748b',
-                    }}
-                  >
-                    {r.nom}
-                  </span>
-                );
-              })()}
-              <p className="entree-rubrique-progression-hint">
-                Ce choix compte pour les barres « par rubrique ». Si vous aviez renseigné une sous-rubrique (liste admin)
-                dont le libellé est identique au nom d’un module, elle est reconnue automatiquement pour la progression.
-              </p>
-            </div>
-          )}
-
           {/* ══════════════════════════════════════════════════════
               ★ 13/12/2026 — ACTIVITÉS COMPLÉMENTAIRES
               Une séance peut dérouler plusieurs activités : le titre
@@ -784,9 +764,11 @@ const EntreeEditorPage: React.FC = () => {
               ══════════════════════════════════════════════════════ */}
           {(cahier?.rubriques ?? []).some(r => (r.titres?.length ?? 0) > 0) && (
             <div className="activites-sec">
-              <div className="activites-sec__titre">
-                Activités complémentaires <small>(facultatif, {MAX_ACTIVITES_SECONDAIRES} au plus)</small>
-              </div>
+              {activitesSec.length > 0 && (
+                <div className="activites-sec__titre">
+                  Activités complémentaires <small>({MAX_ACTIVITES_SECONDAIRES} au plus)</small>
+                </div>
+              )}
 
               {activitesSec.map((a, idx) => {
                 const rub = cahier?.rubriques?.find(r => r.id === a.rubriqueId);
@@ -803,7 +785,7 @@ const EntreeEditorPage: React.FC = () => {
                         setActivitesSec(l => l.map((x, i) => i === idx ? { rubriqueId: rid, titreId: null, titre: '' } : x));
                       }}
                     >
-                      <option value="">— Module —</option>
+                      <option value="">Rubrique</option>
                       {(cahier?.rubriques ?? []).filter(r => (r.titres?.length ?? 0) > 0).map(r => (
                         <option key={r.id} value={r.id}>{r.nom}</option>
                       ))}
@@ -821,9 +803,9 @@ const EntreeEditorPage: React.FC = () => {
                           ? { ...x, titreId: t?.id ?? null, titre: t?.nom ?? '' } : x));
                       }}
                     >
-                      <option value="">— Titre —</option>
+                      <option value="">Titre</option>
                       {titres.map(t => (
-                        <option key={t.id} value={t.id}>{STATUT_TITRE_CONFIG[t.statut]?.emoji} {t.nom}</option>
+                        <option key={t.id} value={t.id}>{t.nom}</option>
                       ))}
                       {/* Titre enregistré qui n'existe plus dans le module : on le garde visible */}
                       {a.titreId && !titres.some(t => t.id === a.titreId) && (
@@ -837,7 +819,7 @@ const EntreeEditorPage: React.FC = () => {
                       aria-label={`Retirer l'activité ${idx + 1}`}
                       title="Retirer cette activité"
                       onClick={() => setActivitesSec(l => l.filter((_, i) => i !== idx))}
-                    >✕</button>
+                    ><X size={18} aria-hidden="true" /></button>
                   </div>
                 );
               })}
@@ -848,27 +830,25 @@ const EntreeEditorPage: React.FC = () => {
                   className="activites-sec__ajouter"
                   onClick={() => setActivitesSec(l => [...l, { rubriqueId: rubriqueId || null, titreId: null, titre: '' }])}
                 >
-                  + Ajouter une activité
+                  <Plus size={18} aria-hidden="true" /> Ajouter une activité complémentaire
                 </button>
               )}
-              <p className="activites-sec__aide">
-                Le titre de chaque activité passe « En cours » ou « Achevé » comme le titre principal.
-                Seul le module principal compte dans la barre de progression.
-              </p>
+              {activitesSec.length > 0 && (
+                <p className="activites-sec__aide">
+                  Le titre de chaque activité passe « En cours » ou « Achevé » comme le titre principal.
+                  Seule la rubrique principale compte dans la progression.
+                </p>
+              )}
             </div>
           )}
 
-          <div className="form-row" style={
-            cahierRubriques.length > 0 && !(cahier?.rubriques && cahier.rubriques.length > 0)
-              ? { gridTemplateColumns: '1fr 1fr 1fr' }
-              : undefined
-          }>
+          <div className="form-row">
             <div className="form-group">
               {/* Phase 66 — libellé + lien « Gérer mes types… » (Premium) */}
               <div className="ts-label-ligne">
                 <label className="form-label" htmlFor="type-seance">Type de séance</label>
                 {peutGererTypes && (
-                  <button type="button" className="ts-gerer" onClick={() => setShowTypesProf(true)}>Gérer mes types…</button>
+                  <button type="button" className="ts-gerer" onClick={() => setShowTypesProf(true)}>Gérer mes types</button>
                 )}
               </div>
               {(() => {
@@ -880,18 +860,18 @@ const EntreeEditorPage: React.FC = () => {
                   <select id="type-seance" className="form-select" value={form.typeContenu}
                     onChange={e => setForm(f => ({ ...f, typeContenu: e.target.value as TypeContenu, typeInfo: null }))}>
                     {m.actuelHorsListe && (
-                      <option value={m.actuelHorsListe.cle}>{m.actuelHorsListe.emoji} {m.actuelHorsListe.label} (actuel)</option>
+                      <option value={m.actuelHorsListe.cle}>{m.actuelHorsListe.label} (actuel)</option>
                     )}
                     {m.perso.length > 0 ? (
                       <>
                         <optgroup label="Types communs">
-                          {m.communs.map(t => <option key={t.cle} value={t.cle}>{t.emoji} {t.label}</option>)}
+                          {m.communs.map(t => <option key={t.cle} value={t.cle}>{t.label}</option>)}
                         </optgroup>
                         <optgroup label="Mes types">
-                          {m.perso.map(t => <option key={t.cle} value={t.cle}>{t.emoji} {t.label}</option>)}
+                          {m.perso.map(t => <option key={t.cle} value={t.cle}>{t.label}</option>)}
                         </optgroup>
                       </>
-                    ) : m.communs.map(t => <option key={t.cle} value={t.cle}>{t.emoji} {t.label}</option>)}
+                    ) : m.communs.map(t => <option key={t.cle} value={t.cle}>{t.label}</option>)}
                   </select>
                 );
               })()}
@@ -923,7 +903,7 @@ const EntreeEditorPage: React.FC = () => {
           </div>
 
           {form.statut === 'annule' && (
-            <div className="form-group">
+            <div className="form-group seance-champ--large">
               <label className="form-label">Motif d'annulation</label>
               <input className="form-input" placeholder="Ex: Grève enseignants, sortie scolaire..."
                 value={form.motifAnnulation}
@@ -935,7 +915,7 @@ const EntreeEditorPage: React.FC = () => {
               précise (heure) à la nouvelle date, pour que la séance reportée
               soit reprogrammée sans ambiguïté côté prof comme côté élève. */}
           {form.statut === 'reporte' && (
-            <div className="form-row" style={{ gridTemplateColumns: '1.5fr 1fr' }}>
+            <div className="form-row">
               <div className="form-group">
                 <label className="form-label">Nouvelle date (report)</label>
                 <input type="date" className="form-input" value={form.dateReport}
@@ -948,7 +928,7 @@ const EntreeEditorPage: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
+        </section>
 
         {/* ══════════════════════════════════════════════════════
             Phase 34 — Contenu pédagogique + Exercices (tabbed)
@@ -958,8 +938,12 @@ const EntreeEditorPage: React.FC = () => {
                   - Exercice du jour (exercice d'application)
                   - Exercice à domicile
             ═══════════════════════════════════════════════════════ */}
-        <div className="editor-card">
-          <div className="editor-section-title">📝 Cahier de textes — contenu à saisir</div>
+        {/* La page du cahier : tranche tissée de la couleur du cahier, marge rouge */}
+        <section
+          className={`seance-page${couleurCahier(cahier.couleur) === '#1e2470' ? ' seance-page--indigo' : ''}`}
+          style={{ '--c-tranche': couleurCahier(cahier.couleur) } as React.CSSProperties}
+          aria-label="Contenu de la séance"
+        >
 
           {/* Barre d'onglets */}
           <div className="cahier-contenu-tabs" role="tablist" aria-label="Type de contenu à saisir">
@@ -970,7 +954,7 @@ const EntreeEditorPage: React.FC = () => {
               className={`cahier-contenu-tab ${ongletContenu === 'contenu' ? 'cahier-contenu-tab--actif' : ''}`}
               onClick={() => setOngletContenu('contenu')}
             >
-              📘 Contenu de la leçon
+              Contenu de la leçon
             </button>
             <button
               type="button"
@@ -979,7 +963,7 @@ const EntreeEditorPage: React.FC = () => {
               className={`cahier-contenu-tab ${ongletContenu === 'exercices' ? 'cahier-contenu-tab--actif' : ''}`}
               onClick={() => setOngletContenu('exercices')}
             >
-              📝 Exercices liés à la leçon
+              Exercices
               {/* Pastille de présence : indique à l'enseignant qu'au moins un exercice est déjà renseigné */}
               {(form.exerciceJour || form.exerciceDomicile) && (
                 <span className="cahier-contenu-tab-dot" aria-hidden="true" />
@@ -994,7 +978,7 @@ const EntreeEditorPage: React.FC = () => {
               onClick={() => setOngletContenu('quiz')}
               title={!isEdit ? 'Enregistrez d’abord la séance pour rattacher un quiz' : undefined}
             >
-              🎯 Quiz
+              Quiz
               {isEdit && (entreeOriginale?.quizIds?.length ?? 0) > 0 && (
                 <span className="cahier-contenu-tab-dot" aria-hidden="true" />
               )}
@@ -1004,8 +988,14 @@ const EntreeEditorPage: React.FC = () => {
           {/* ── Onglet 1 : Contenu de la leçon ── */}
           {ongletContenu === 'contenu' && (
             <div className="form-group" role="tabpanel" aria-label="Contenu de la leçon">
-              <label className="form-label">Contenu (mise en forme riche)</label>
               <RichTextEditor
+                className="rte-wrapper--page"
+                /* Titre de la leçon à la plume, repris du champ « Titre » */
+                entete={
+                  <p className={`seance-page__titre ecriture-cursive${form.chapitre.trim() ? '' : ' seance-page__titre--vide'}`} aria-hidden="true">
+                    {form.chapitre.trim() || 'Titre de la leçon'}
+                  </p>
+                }
                 value={form.contenu}
                 onChange={html => setForm(f => ({ ...f, contenu: html }))}
                 placeholder="Décrivez le contenu enseigné, les exemples traités, les formules vues (titres, listes, tableaux…)"
@@ -1020,7 +1010,6 @@ const EntreeEditorPage: React.FC = () => {
               {/* Sous-bloc 1 : Exercice du jour (exercice d'application) */}
               <div className="form-group cahier-exercice-bloc">
                 <div className="cahier-exercice-entete">
-                  <span className="cahier-exercice-pictogramme" aria-hidden="true">🎯</span>
                   <div>
                     <label className="form-label" htmlFor="exo-jour">
                       Exercice du jour
@@ -1042,7 +1031,6 @@ const EntreeEditorPage: React.FC = () => {
               {/* Sous-bloc 2 : Exercice à domicile */}
               <div className="form-group cahier-exercice-bloc">
                 <div className="cahier-exercice-entete">
-                  <span className="cahier-exercice-pictogramme" aria-hidden="true">🏠</span>
                   <div>
                     <label className="form-label" htmlFor="exo-maison">
                       Exercice à domicile
@@ -1080,6 +1068,9 @@ const EntreeEditorPage: React.FC = () => {
             />
           )}
 
+        </section>
+
+        <section className="seance-objectifs" aria-label="Objectifs et compétences">
           <div className="form-group">
             <label className="form-label">Objectifs pédagogiques</label>
             <textarea className="form-textarea"
@@ -1094,38 +1085,43 @@ const EntreeEditorPage: React.FC = () => {
               {COMPETENCES_PREDEFINIES.map(comp => (
                 <button key={comp} type="button"
                   className={`competence-tag ${form.competences.includes(comp) ? 'selected' : ''}`}
+                  aria-pressed={form.competences.includes(comp)}
                   onClick={() => toggleCompetence(comp)}>
                   {comp}
                 </button>
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* ══ Phase 42 — Rangée de tuiles (après la saisie du cahier de textes).
              Signet · Pièces jointes · Notes privées côte à côte ; elles passent
              à la ligne d'elles-mêmes quand la place manque (flex-wrap).
              Voir « PHASE 42 » dans CahierTextes.css. ══ */}
-        <div className="editor-tiles">
+        <section className="complements" aria-label="Compléments">
+        <h2>Compléments</h2>
         {/* ── Signet d'évaluation (Phase 21 — inchangé) ── */}
-        <div className="editor-card editor-card--tile">
-          <div className="editor-section-title">📌 Signet d'évaluation</div>
+        <div className="complement">
           <div className="signet-section">
             <div className="signet-toggle"
+              role="switch"
+              aria-checked={form.isMarqueEvaluation}
+              aria-label="Marquer pour évaluation"
+              tabIndex={0}
+              onKeyDown={e => {
+                // Au clavier : Espace ou Entrée, comme un clic
+                if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.currentTarget.click(); }
+              }}
               onClick={() => setForm(f => ({ ...f, isMarqueEvaluation: !f.isMarqueEvaluation }))}>
               <div className={`toggle-switch ${form.isMarqueEvaluation ? 'on' : ''}`} />
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1f2937' }}>
-                  Marquer pour évaluation
-                </div>
-                <div style={{ fontSize: '0.78rem', color: '#6b7280' }}>
-                  Ce contenu sera évalué ultérieurement
-                </div>
+                <strong>Signet d'évaluation</strong>
+                <p>Marquer ce contenu : il sera évalué plus tard.</p>
               </div>
             </div>
 
             {form.isMarqueEvaluation && (
-              <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="signet-champs">
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">Type d'évaluation</label>
@@ -1149,8 +1145,11 @@ const EntreeEditorPage: React.FC = () => {
         </div>
 
         {/* ── Pièces jointes (Phase 21 — inchangé) ── */}
-        <div className="editor-card editor-card--tile">
-          <div className="editor-section-title">📎 Pièces jointes</div>
+        <div className="complement complement--ligne">
+          <div>
+            <strong>Pièces jointes</strong>
+            <p>PDF, image ou document jusqu'à 10 Mo, audio ou vidéo jusqu'à 50 Mo.</p>
+          </div>
           {piecesJointes.length > 0 && (
             <div className="pieces-jointes-list">
               {piecesJointes.map(p => {
@@ -1204,36 +1203,15 @@ const EntreeEditorPage: React.FC = () => {
           <label className="upload-zone">
             {uploadingFile
               ? `Envoi en cours... ${uploadProgress > 0 ? uploadProgress + ' %' : ''}`
-              : '📂 Cliquer pour ajouter un fichier (PDF, image, document — max 10 Mo ; audio, vidéo — max 50 Mo)'}
+              : 'Ajouter un fichier'}
             <input type="file" style={{ display: 'none' }}
               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.ppt,.pptx,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.mp4,.m4v,.webm,.mov,audio/*,video/*"
               onChange={handleFileUpload} disabled={uploadingFile} />
           </label>
         </div>
 
-        {/* ── Notes privées (Phase 21 — inchangé) ── */}
-        <div className="editor-card editor-card--tile">
-          <div className="editor-section-title">🔒 Notes privées</div>
-          <textarea className="form-textarea"
-            placeholder="Notes personnelles (non visibles par l'administration)..."
-            value={form.notesPrivees}
-            onChange={e => setForm(f => ({ ...f, notesPrivees: e.target.value }))} rows={3} />
-          <div style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: '0.25rem' }}>
-            Ces notes sont uniquement visibles par vous.
-          </div>
-        </div>
-        </div>{/* /editor-tiles — Phase 42 */}
-
         {/* ── PHASE 22 : Ressources enrichies ── */}
-        <div className="editor-card">
-          <div className="editor-section-title">🌐 Ressources enrichies</div>
-          <p style={{ fontSize: '0.82rem', color: '#6b7280', margin: '0 0 4px' }}>
-            Ajoutez des liens ou des ebooks pour enrichir cette séance.
-          </p>
-
-          {/* Phase 42 — Sous-grille : Liens sur toute la largeur (son formulaire
-               a besoin de place), Ebooks et IA côte à côte en dessous. */}
-          <div className="editor-ressources-grid">
+          <div className="complements__ressources">
           {/* Liens externes (vidéos, articles, exercices) */}
           <LienExterneEditor liens={liens} onChange={setLiens} />
 
@@ -1246,8 +1224,17 @@ const EntreeEditorPage: React.FC = () => {
             contenuIA={contenuIA}
             onChange={setContenuIA}
           />
-          </div>{/* /editor-ressources-grid — Phase 42 */}
+          </div>
+        {/* ── Notes privées (Phase 21 — inchangé) ── */}
+        <div className="complement">
+          <strong>Notes privées</strong>
+          <p>Visibles par vous seul.</p>
+          <textarea className="form-textarea"
+            placeholder="Notes personnelles (non visibles par l'administration)..."
+            value={form.notesPrivees}
+            onChange={e => setForm(f => ({ ...f, notesPrivees: e.target.value }))} rows={3} />
         </div>
+        </section>
 
         {/* ── Erreur + Boutons ── */}
         {error && (
@@ -1259,18 +1246,32 @@ const EntreeEditorPage: React.FC = () => {
         {/* Phase 42 — Barre d'actions collante : reste visible en bas de l'écran
              pendant la saisie (plus besoin de descendre pour enregistrer). */}
         <div className="editor-actions-bar">
+          {/* notifierElevesSeance : cahier partagé uniquement */}
+          {cahier.isPartage && (
+            <span className="editor-actions-bar__info">Cahier partagé : les élèves sont prévenus à l'enregistrement.</span>
+          )}
           <button type="button" className="btn-secondary"
             onClick={() => navigate(`/prof/cahiers/${cahierId}`)}>
             Annuler
           </button>
-          <button type="submit" className="btn-primary" disabled={saving} style={{ minWidth: 160 }}>
-            {saving ? 'Enregistrement...' : isEdit ? '💾 Mettre à jour' : '✅ Enregistrer la séance'}
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? 'Enregistrement...' : isEdit ? 'Mettre à jour la séance' : 'Enregistrer la séance'}
           </button>
         </div>
       </form>
 
       {/* ── Sidebar flottante : Aperçu + Séances existantes ── */}
       <aside className="editor-layout__sidebar">
+
+        {/* Rang de la séance dans la journée (information) */}
+        {infoJournee && infoJournee.total > 1 && form.heureDebut && infoJournee.conflits.length === 0 && (
+          <div className="editor-card sidebar-panel">
+            <span className="editor-section-title">Ce jour-là</span>
+            <p className="editor-info-horaire">
+              Cette séance {isEdit ? 'est' : 'sera'} la {infoJournee.rang}<sup>{infoJournee.rang === 1 ? 're' : 'e'}</sup> sur {infoJournee.total} de la journée.
+            </p>
+          </div>
+        )}
 
         {/* Feature 1 : Aperçu live de la séance */}
         <div className="editor-card sidebar-panel">
@@ -1280,10 +1281,11 @@ const EntreeEditorPage: React.FC = () => {
             onClick={() => setShowPreview(v => !v)}
           >
             <span className="editor-section-title" style={{ margin: 0 }}>
-              👁️ Aperçu de la séance
+              Aperçu de la séance
             </span>
-            <span className="editor-toggle-chevron">{showPreview ? '▲' : '▼'}</span>
+            <span className="editor-toggle-chevron">{showPreview ? 'Masquer' : 'Afficher'}</span>
           </button>
+          {!showPreview && <p>La leçon telle que vous la rédigez.</p>}
 
           {showPreview && (
             <div className="seance-preview">
@@ -1389,13 +1391,11 @@ const EntreeEditorPage: React.FC = () => {
             onClick={() => setShowSeances(v => !v)}
           >
             <span className="editor-section-title" style={{ margin: 0 }}>
-              📚 Autres séances ({autresEntrees.length})
+              Autres séances ({autresEntrees.length})
             </span>
-            <span className="editor-toggle-chevron">{showSeances ? '▲' : '▼'}</span>
+            <span className="editor-toggle-chevron">{showSeances ? 'Masquer' : 'Parcourir'}</span>
           </button>
-          <p style={{ fontSize: '0.78rem', color: '#6b7280', margin: '0.25rem 0 0' }}>
-            Antérieures ou postérieures à la date saisie. Navigation par trimestre → mois → semaine ; les vignettes s'ouvrent au clic.
-          </p>
+          <p>Classées par trimestre, mois et semaine.</p>
 
           {showSeances && (() => {
             // ── Feature 4 : filtrage par direction temporelle ──

@@ -1,0 +1,470 @@
+/* ============================================================
+   PEDACLIC — ÉDITEUR DE SÉANCE ET PAGE D'UN CAHIER
+   Charte « Tissage et Cahier » (étape 3b, décembre 2026)
+   ------------------------------------------------------------
+   Pages : EntreeEditorPage (.entree-editor-page)
+           CahierDetailPage (.cahier-detail-page)
+   Tout est préfixé par ces deux classes et réservé à l'ÉCRAN :
+   l'impression garde ses règles d'origine (CahierTextes.css).
+   Sommaire : A. Commun   B. Éditeur   C. Page d'un cahier
+              D. Tablette et téléphone
+   ============================================================ */
+
+@media screen {
+
+/* ════════ A. COMMUN ════════ */
+
+.entree-editor-page,
+.cahier-detail-page {
+  --tissage-clair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath fill='%23fff' fill-opacity='.32' fill-rule='evenodd' d='M10 1l9 9-9 9-9-9zM10 5.500l4.500 4.500-4.500 4.500-4.500-4.500z'/%3E%3C/svg%3E");
+  --fond-alerte: #fdf3de;
+  --encre-alerte: #7a4f00;
+  --fond-ok: #e6f2ee;
+  --encre-ok: #0b5747;
+  max-width: 1200px;
+  padding: 1.5rem 1.5rem 0;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+[data-theme="dark"] .entree-editor-page,
+[data-theme="dark"] .cahier-detail-page { --fond-alerte: #3a2a0a; --encre-alerte: #fbd58a; --fond-ok: #0d3529; --encre-ok: #7fe0c0; }
+
+.entree-editor-page h1,
+.cahier-detail-page h1 { margin: 0; color: var(--color-text); font-size: clamp(1.75rem, 3.4vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
+
+/* Boutons */
+.entree-editor-page .btn-primary, .entree-editor-page .btn-secondary, .entree-editor-page .btn-pedaclic, .entree-editor-page .lien-seance-btn-texte,
+.cahier-detail-page .btn-primary, .cahier-detail-page .btn-secondary, .cahier-detail-page .btn-pdf, .cahier-detail-page .btn-retour {
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  justify-content: center;
+}
+.entree-editor-page .btn-primary, .cahier-detail-page .btn-primary { background: var(--pc-600); color: #ffffff; }
+.entree-editor-page .btn-primary:hover, .cahier-detail-page .btn-primary:hover { background: var(--pc-800); box-shadow: none; transform: none; }
+.entree-editor-page .btn-secondary, .entree-editor-page .lien-seance-btn-texte,
+.cahier-detail-page .btn-secondary, .cahier-detail-page .btn-pdf, .cahier-detail-page .btn-retour { border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); }
+.entree-editor-page .btn-secondary:hover, .entree-editor-page .lien-seance-btn-texte:hover,
+.cahier-detail-page .btn-secondary:hover, .cahier-detail-page .btn-pdf:hover, .cahier-detail-page .btn-retour:hover { border-color: var(--color-primary); background: var(--color-bg); color: var(--color-primary); }
+
+/* Champs */
+.entree-editor-page .form-group { margin: 0; min-width: 0; }
+.entree-editor-page .form-label { margin-bottom: 0.4rem; color: var(--color-text); font-size: 0.9375rem; }
+.entree-editor-page .form-input, .entree-editor-page .form-select, .entree-editor-page .form-textarea,
+.cahier-detail-page .filtre-select, .cahier-detail-page .cahier-rubrique-form-input {
+  min-height: 46px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+
+/* Champs d'une ligne : même hauteur partout (date, heure, texte, liste) */
+.entree-editor-page input.form-input, .entree-editor-page select.form-select { height: 46px; padding-top: 0; padding-bottom: 0; }
+[data-theme="dark"] .entree-editor-page input { color-scheme: dark; }
+
+/* Boutons à icône seule : 40 px, faciles à viser */
+.cahier-detail-page .btn-icon,
+.cahier-detail-page .pc-reorder-handle,
+.cahier-detail-page .cahier-rubrique-actions button,
+.cahier-detail-page .cahier-titre-form-delete {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-light);
+}
+.cahier-detail-page .btn-icon:hover,
+.cahier-detail-page .pc-reorder-handle:hover,
+.cahier-detail-page .cahier-rubrique-actions button:hover,
+.cahier-detail-page .cahier-titre-form-delete:hover { background: var(--color-bg-secondary); color: var(--color-primary); }
+.cahier-detail-page .btn-icon--danger:hover,
+.cahier-detail-page .cahier-rubrique-actions .cahier-rubrique-btn-delete:hover { color: var(--color-error); }
+
+/* ════════ B. ÉDITEUR DE SÉANCE ════════ */
+
+.entree-editor-page .editor-header { flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.75rem 0 1.5rem; }
+.entree-editor-page .editor-header p { margin: 0.25rem 0 0; color: var(--color-text-light); }
+.entree-editor-page .editor-retour { width: 44px; height: 44px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-primary); font-size: 1.2rem; cursor: pointer; }
+
+.entree-editor-page .editor-layout { gap: 2rem; }
+.entree-editor-page .editor-layout__form { display: flex; flex-direction: column; gap: 2rem; }
+
+/* --- Date, rubrique, titre, type, statut : grille de 6 colonnes --- */
+.entree-editor-page .seance-champs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.entree-editor-page .seance-champs > .form-row { display: contents; }          /* les groupes entrent dans la grille */
+.entree-editor-page .seance-champs .form-group { grid-column: span 3; }
+.entree-editor-page .seance-champs .seance-champ--tiers { grid-column: span 2; }
+.entree-editor-page .seance-champs .seance-champ--large,
+.entree-editor-page .seance-champs > .activites-sec,
+.entree-editor-page .seance-champs > .editor-alerte-horaire { grid-column: 1 / -1; }
+.entree-editor-page .editor-alerte-horaire { margin: 0; border: 0; border-radius: 6px; background: var(--fond-alerte); color: var(--encre-alerte); }
+
+/* Type de séance : lien « Gérer mes types » à droite du libellé */
+.entree-editor-page .ts-label-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.entree-editor-page .ts-gerer { padding: 0; border: 0; background: none; color: var(--color-primary); font-size: 0.875rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Activités complémentaires */
+.entree-editor-page .activites-sec { order: 1; margin: 0; padding: 0; border: 0; }   /* après type et statut */
+.entree-editor-page .activites-sec__titre { font-size: 0.9375rem; }
+.entree-editor-page .activites-sec__titre small,
+.entree-editor-page .activites-sec__aide { color: var(--color-text-light); font-size: 0.875rem; }
+.entree-editor-page .activites-sec__ajouter { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; }
+.entree-editor-page .activites-sec__ajouter:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.entree-editor-page .activites-sec__retirer { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--color-text-light); }
+
+/* --- LA PAGE DU CAHIER : tranche tissée + marge rouge --- */
+.entree-editor-page .seance-page {
+  position: relative;
+  min-width: 0;
+  padding-left: 24px;                               /* largeur de la tranche */
+  border: 1px solid var(--color-border);
+  border-radius: 6px 12px 12px 6px;
+  background: var(--color-bg);
+}
+.entree-editor-page .seance-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24px;
+  border-radius: 5px 0 0 5px;
+  background-color: var(--c-tranche);               /* couleur du cahier */
+  background-image: var(--tissage-clair);
+  background-size: 24px 24px;
+}
+/* Cahier indigo : motif PedaClic à points d'or */
+.entree-editor-page .seance-page--indigo::before { background-image: var(--motif-tisse); }
+
+/* Onglets : Contenu, Exercices, Quiz (sans barre de défilement) */
+.entree-editor-page .cahier-contenu-tabs { flex-wrap: wrap; gap: 0 1.6rem; margin: 0; padding: 0.35rem 1.5rem 0; overflow: visible; border-bottom: 1px solid var(--color-border); }
+.entree-editor-page .cahier-contenu-tab { min-height: 48px; margin: 0; padding: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--color-text-light); font-size: 1rem; }
+.entree-editor-page .cahier-contenu-tab:hover { background: none; border-radius: 0; color: var(--color-primary); }
+.entree-editor-page .cahier-contenu-tab--actif { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+.entree-editor-page .cahier-contenu-tab-dot { background: var(--color-secondary); box-shadow: none; }
+
+/* Barre d'outils : les deux rangées n'en font plus qu'une */
+.entree-editor-page .rte-wrapper { border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); }
+.entree-editor-page .rte-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; padding: 0.45rem 0.75rem; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 6px 6px 0 0; background: var(--color-bg-secondary); }
+.entree-editor-page .rte-toolbar__row { display: contents; }
+.entree-editor-page .rte-toolbar__sep { display: none; }
+.entree-editor-page .rte-toolbar__group { gap: 0; padding: 0; background: none; }
+.entree-editor-page .rte-toolbar .rte-btn { min-width: 32px; height: 38px; padding: 0 0.3rem; border: 0; color: var(--color-text-light); }
+.entree-editor-page .rte-toolbar .rte-btn:hover { background: var(--color-bg); box-shadow: none; color: var(--color-primary); }
+.entree-editor-page .rte-toolbar .rte-btn--couleur { display: inline-flex; align-items: center; margin: 0; padding-top: 4px; }                /* <label> : marge globale annulée */
+.entree-editor-page .rte-btn--couleur-preview { border-bottom-color: currentColor; }
+.entree-editor-page .rte-toolbar .rte-btn svg { width: 17px; height: 17px; }
+.entree-editor-page .rte-toolbar .rte-select { min-width: 0; max-width: none; height: 38px; margin-right: 0.35rem; border-color: var(--color-border); border-radius: 6px; background-color: var(--color-bg); color: var(--color-text); font-size: 0.8125rem; }
+
+/* Zone de saisie de la leçon : marge rouge, titre à la plume */
+.entree-editor-page .rte-wrapper--page { --marge: 48px; position: relative; border: 0; border-radius: 0 0 12px 0; box-shadow: none; }
+.entree-editor-page .rte-wrapper--page:focus-within { box-shadow: none; }
+.entree-editor-page .rte-wrapper--page .rte-toolbar { border-radius: 0; }
+.entree-editor-page .rte-wrapper--page > .seance-page__titre,
+.entree-editor-page .rte-wrapper--page > .rte-content {
+  padding-left: calc(var(--marge) + 1.5rem);
+  padding-right: 1.5rem;
+  /* la marge : un trait de 2 px, continu du titre au bas de la page */
+  background: linear-gradient(var(--pc-marge), var(--pc-marge)) var(--marge) 0 / 2px 100% no-repeat;
+  color: var(--color-text);
+}
+.entree-editor-page .seance-page__titre { margin: 0; padding-top: 1.1rem; padding-bottom: 0.35rem; font-size: clamp(1.1rem, 2.3vw, 1.35rem); line-height: 1.9; overflow-wrap: anywhere; }
+.entree-editor-page .rte-wrapper--page > .seance-page__titre { color: var(--color-primary); }
+.entree-editor-page .rte-wrapper--page > .seance-page__titre--vide { color: var(--color-text-lighter); }
+.entree-editor-page .rte-content { padding-top: 0.5rem; padding-bottom: 2rem; font-size: 1rem; line-height: 1.6; }
+.entree-editor-page .rte-wrapper:not(.rte-wrapper--page) .rte-content { padding: 0.9rem 1rem; background: var(--color-bg); color: var(--color-text); }
+
+/* Exercices et quiz */
+.entree-editor-page .cahier-exercices-panel { gap: 1.75rem; padding: 1.5rem; }
+.entree-editor-page .cahier-exercice-bloc { padding: 0; border: 0; background: none; }
+.entree-editor-page .cahier-exercice-entete .form-label { margin: 0; }
+.entree-editor-page .cahier-exercice-hint,
+.entree-editor-page .cahier-exercice-desc { color: var(--color-text-light); font-size: 0.875rem; font-style: normal; }
+.entree-editor-page .seance-page > :not(.cahier-contenu-tabs):not(.form-group):not(.cahier-exercices-panel) { margin: 0; padding: 1.5rem; }
+
+/* --- Objectifs et compétences --- */
+.entree-editor-page .seance-objectifs { display: grid; gap: 1.25rem; }
+.entree-editor-page .competence-tag { min-height: 40px; padding: 0.4rem 0.9rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; }
+.entree-editor-page .competence-tag:hover { border-color: var(--color-primary); }
+.entree-editor-page .competence-tag.selected { border-color: var(--pc-600); background: var(--pc-600); color: #ffffff; }
+
+/* --- Compléments : une ligne par élément --- */
+.entree-editor-page .complements h2 { margin: 0 0 0.9rem; font-size: 1.4rem; line-height: 1.2; }
+.entree-editor-page .complement,
+.entree-editor-page .complements__ressources > section { padding: 0.95rem 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: none; }
+.entree-editor-page .complement p,
+.entree-editor-page .complements__ressources > section > p { margin: 0.1rem 0 0 !important; color: var(--color-text-light) !important; font-size: 0.9375rem !important; }
+.entree-editor-page .complement .form-textarea { margin-top: 0.6rem; }
+/* Texte à gauche, bouton à droite, liste éventuelle en dessous */
+.entree-editor-page .complement--ligne,
+.entree-editor-page .complements__ressources > section { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.25rem; align-items: center; margin: 0 !important; }
+.entree-editor-page .complement--ligne > .pieces-jointes-list { grid-column: 1 / -1; order: 3; margin: 0.75rem 0 0; }
+.entree-editor-page .complements__ressources h4 { grid-column: 1; margin: 0 !important; color: var(--color-text) !important; font-size: 1rem !important; font-weight: 700; }
+.entree-editor-page .complements__ressources > section > p { grid-column: 1; }
+.entree-editor-page .complements__ressources > section > .btn-secondary { grid-column: 2; grid-row: 1 / span 2; margin: 0 !important; }
+.entree-editor-page .complements__ressources .liens-liste,
+.entree-editor-page .complements__ressources .ebooks-lies,
+.entree-editor-page .complements__ressources .lien-form { grid-column: 1 / -1; margin-top: 0.75rem; }
+.entree-editor-page .upload-zone { display: inline-flex; align-items: center; min-height: 44px; padding: 0.55rem 1.1rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; font-weight: 600; }
+.entree-editor-page .upload-zone:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.entree-editor-page .piece-jointe-item { border-color: var(--color-border); background: var(--color-bg-secondary); }
+
+/* Signet d'évaluation : interrupteur à droite */
+.entree-editor-page .signet-section { padding: 0; border: 0; background: none; }
+.entree-editor-page .signet-toggle { flex-direction: row-reverse; justify-content: space-between; min-height: 44px; }
+.entree-editor-page .signet-toggle:focus-visible { outline: 3px solid var(--color-primary-light); outline-offset: 4px; border-radius: 4px; }
+.entree-editor-page .toggle-switch { width: 56px; height: 30px; border-radius: 15px; background: var(--color-text-lighter); }
+.entree-editor-page .toggle-switch.on { background: var(--pc-600); }
+.entree-editor-page .toggle-switch::after { width: 24px; height: 24px; box-shadow: none; }
+.entree-editor-page .toggle-switch.on::after { transform: translateX(26px); }
+.entree-editor-page .signet-champs { margin-top: 0.9rem; }
+
+/* --- Barre d'enregistrement --- */
+.entree-editor-page .editor-actions-bar { bottom: 0; flex-wrap: wrap; margin: 0; padding: 0.75rem 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: var(--color-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.entree-editor-page .editor-actions-bar__info { margin-right: auto; color: var(--color-text-light); font-size: 0.875rem; }
+
+/* --- Colonne de droite --- */
+.entree-editor-page .editor-layout__sidebar { width: 290px; top: 80px; max-height: calc(100vh - 96px); }
+.entree-editor-page .sidebar-panel { flex: none; padding: 1.15rem; border: 0; border-radius: 10px; background: var(--color-bg-secondary); box-shadow: none; }
+.entree-editor-page .sidebar-panel .editor-section-title { margin: 0; color: var(--color-text); font-family: var(--font-titre); font-size: 1.1rem; }
+.entree-editor-page .sidebar-panel > p { margin: 0.4rem 0 0; color: var(--color-text-light); font-size: 0.9375rem; }
+.entree-editor-page .editor-toggle-btn { flex-direction: column; align-items: flex-start; gap: 0.6rem; min-height: 44px; color: var(--color-text); }
+.entree-editor-page .editor-toggle-chevron { order: 2; color: var(--color-primary); font-size: 0.9375rem; font-weight: 600; text-decoration: underline; }
+
+/* ════════ C. PAGE D'UN CAHIER ════════ */
+
+.cahier-detail-page { padding-bottom: 3rem; }
+
+/* --- En-tête : une tranche tissée, le nom, puis les actions --- */
+.cahier-detail-page .cahier-detail-header { align-items: center; gap: 1rem 1.25rem; margin: 0.9rem 0 1.5rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.cahier-detail-page .cahier-detail-couleur-barre { width: 20px; min-height: 60px; align-self: stretch; border-radius: 4px 0 0 4px; background-image: var(--tissage-clair); }
+.cahier-detail-page .cahier-detail-info { flex: 1 1 260px; }
+.cahier-detail-page .cahier-detail-badges { gap: 0.2rem 0.75rem; margin: 0.35rem 0 0; }
+.cahier-detail-page .cahier-detail-badges > span { padding: 0; border: 0; background: none; color: var(--color-text-light); font-size: 0.9375rem; font-weight: 500; }
+.cahier-detail-page .cahier-detail-badges > .badge-classe { color: var(--color-text); font-weight: 600; }
+.cahier-detail-page .cahier-detail-badges > .badge-partage { color: var(--color-secondary); }
+.cahier-detail-page .cahier-detail-description { margin: 0.25rem 0 0; color: var(--color-text-light); font-size: 0.9375rem; }
+.cahier-detail-page .cahier-detail-actions { flex: 1 1 100%; flex-wrap: wrap; align-items: center; }
+.cahier-detail-page .cahier-detail-nouvelle { order: -1; }                    /* l'action principale en premier */
+
+/* --- Progression : liseré tissé, pleine largeur --- */
+.cahier-detail-page .cahier-detail-progression { display: block; margin: 0 0 1.5rem; }
+.cahier-detail-page .cahier-detail-progression__texte { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1.25rem; margin-bottom: 0.5rem; font-weight: 600; }
+.cahier-detail-page .progression-pct { margin: 0; color: var(--color-text); font-size: 1rem; }
+.cahier-detail-page .progression-pct small { color: var(--color-text-light); font-weight: 400; }
+.cahier-detail-page .cahier-detail-progression .progression-bar-bg { height: 16px; border-radius: 2px; background: var(--color-bg-tertiary); }
+.cahier-detail-page .cahier-detail-progression .progression-bar-fill { border-radius: 2px; background-image: var(--tissage-clair); background-size: 16px 16px; }
+
+/* Détail de la progression (panneau repliable existant) */
+.cahier-detail-page .cahier-phase29-section { max-width: none; margin: 0; padding: 0; }
+.cahier-detail-page .prog-widget { margin: 0 0 1.25rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); box-shadow: none; }
+.cahier-detail-page .prog-widget-header { padding: 0.9rem 1.25rem; border: 0; background: none; }
+.cahier-detail-page .prog-widget-titre { color: var(--color-text); font-size: 1.1rem; }
+.cahier-detail-page .prog-widget-icon { display: none; }
+.cahier-detail-page .prog-widget-summary { border: 0; background: none; color: var(--color-text-light); font-weight: 500; }
+
+/* --- Rubriques --- */
+.cahier-detail-page .cahier-rubriques-section { margin: 0 0 2rem; padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.cahier-detail-page .cahier-rubriques-header { flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 0; padding: 1.1rem 1.25rem; }
+.cahier-detail-page .cahier-rubriques-toggle { display: grid; grid-template-columns: auto 1fr; gap: 0 0.6rem; align-items: center; min-height: 48px; color: var(--color-text); text-align: left; }
+.cahier-detail-page .cahier-rubriques-titre { color: var(--color-text); font-size: 1.5rem; line-height: 1.2; }
+.cahier-detail-page .cahier-rubriques-resume { grid-column: 2; color: var(--color-text-light); font-size: 0.9375rem; }
+.cahier-detail-page .cahier-rubriques-chevron { color: var(--color-text-light); }
+.cahier-detail-page svg.collapsed { transform: rotate(-90deg); }
+.cahier-detail-page .cahier-rubriques-header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cahier-detail-page .cahier-btn-add-rubrique,
+.cahier-detail-page .cahier-btn-copier-rubriques,
+.cahier-detail-page .cahier-btn-save,
+.cahier-detail-page .cahier-btn-cancel,
+.cahier-detail-page .cahier-titre-form-add { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.55rem 1.1rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; font-weight: 600; }
+.cahier-detail-page .cahier-btn-add-rubrique,
+.cahier-detail-page .cahier-btn-save { border-color: var(--pc-600); background: var(--pc-600); color: #ffffff; }
+.cahier-detail-page .cahier-btn-add-rubrique:hover,
+.cahier-detail-page .cahier-btn-save:hover:not(:disabled) { background: var(--pc-800); }
+.cahier-detail-page .cahier-btn-copier-rubriques:hover,
+.cahier-detail-page .cahier-btn-cancel:hover:not(:disabled),
+.cahier-detail-page .cahier-titre-form-add:hover { border-color: var(--color-primary); background: var(--color-bg); color: var(--color-primary); }
+.cahier-detail-page .cahier-rubriques-empty { padding: 0 1.25rem 1.25rem; color: var(--color-text-light); font-size: 0.9375rem; font-style: normal; }
+
+/* Une rubrique : bande de couleur à gauche, nom cliquable, actions */
+.cahier-detail-page .cahier-rubriques-list { gap: 0; }
+.cahier-detail-page .cahier-rubrique-item-wrap { border: 0; border-top: 1px solid var(--color-border); }
+.cahier-detail-page .cahier-rubrique-item.cahier-rubrique-item {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.55rem 0.75rem 0.55rem 0.4rem;
+  border: 0;
+  border-left: 14px solid var(--c-rubrique);
+}
+.cahier-detail-page .cahier-rubrique-ouvrir { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.1rem; min-height: 48px; align-content: center; padding: 0.25rem; border: 0; background: none; color: var(--color-text); text-align: left; cursor: pointer; }
+.cahier-detail-page .cahier-rubrique-ouvrir:disabled { cursor: default; }
+.cahier-detail-page .cahier-rubrique-ouvrir strong { font-family: var(--font-titre); font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; }
+.cahier-detail-page .cahier-rubrique-ouvrir span { color: var(--color-text-light); font-size: 0.9375rem; }
+.cahier-detail-page .cahier-rubrique-actions { gap: 0; }
+
+/* Titres (leçons) d'une rubrique ouverte */
+.cahier-detail-page .cahier-titres-panel { gap: 0; margin: 0; padding: 0 0.75rem 0.75rem calc(14px + 0.4rem); border: 0; background: none; }
+.cahier-detail-page .cahier-titre-row { gap: 0.25rem 0.75rem; padding: 0.3rem 0; border-top: 1px solid var(--color-border-light); font-size: 1rem; }
+[data-theme="dark"] .cahier-detail-page .cahier-titre-row { border-color: var(--color-border); }
+.cahier-detail-page .cahier-titre-lien { justify-content: space-between; min-height: 44px; margin: 0; padding: 0 0.25rem; color: var(--color-text); white-space: normal; }
+.cahier-detail-page .cahier-titre-lien:hover { background: none; color: var(--color-primary); }
+.cahier-detail-page .cahier-titre-lien-texte { white-space: normal; }
+.cahier-detail-page .cahier-titre-lien-meta { opacity: 1; color: var(--color-primary); font-size: 0.9375rem; font-weight: 600; text-decoration: underline; }
+.cahier-detail-page .cahier-titre-statut-select { flex: none; width: 160px; min-height: 42px; padding: 0 0.6rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text-light); font-size: 0.9375rem; }
+.cahier-detail-page .cahier-titre-statut-select--acheve { background: var(--fond-ok); color: var(--encre-ok); }
+.cahier-detail-page .cahier-titre-statut-select--en_cours { background: var(--fond-alerte); color: var(--encre-alerte); }
+
+/* Formulaire d'une rubrique */
+.cahier-detail-page .cahier-rubrique-form-wrapper { margin: 0; padding: 1.25rem; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: var(--color-bg-secondary); }
+.cahier-detail-page .cahier-rubrique-form-titre { color: var(--color-text); font-family: var(--font-titre); font-size: 1.25rem; }
+.cahier-detail-page .cahier-rubrique-form-label { color: var(--color-text); font-size: 0.9375rem; }
+.cahier-detail-page .cahier-rubrique-form-hint { color: var(--color-text-light); font-size: 0.875rem; }
+.cahier-detail-page .cahier-rubrique-form-input-narrow { max-width: 9rem; }
+.cahier-detail-page .cahier-couleur-swatch { width: 40px; height: 40px; border: 0; border-radius: 6px; }
+.cahier-detail-page .cahier-couleur-swatch:hover { transform: none; }
+.cahier-detail-page .cahier-couleur-swatch.swatch-selected { transform: none; box-shadow: 0 0 0 3px var(--color-bg-secondary), 0 0 0 5px var(--color-text); }
+.cahier-detail-page .cahier-titre-form-num { color: var(--color-text-light); font-size: 0.9375rem; font-weight: 500; }
+.cahier-detail-page .cahier-rubrique-form-actions { justify-content: flex-start; }
+
+/* --- Onglets --- */
+.cahier-detail-page .view-tabs { width: 100%; gap: 0 1.6rem; margin-bottom: 1.25rem; padding: 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
+.cahier-detail-page .view-tab { min-height: 48px; padding: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--color-text-light); font-size: 1rem; font-weight: 600; }
+.cahier-detail-page .view-tab:hover:not(.active) { background: none; color: var(--color-primary); }
+.cahier-detail-page .view-tab.active { border-bottom-color: var(--color-primary); background: none; color: var(--color-primary); }
+
+/* --- Séances : liste à gauche ; périodes et rappels à droite --- */
+.cahier-detail-page .cahier-three-col-layout { grid-template-columns: minmax(0, 1fr) 270px; grid-template-areas: "seances periodes" "seances rappels"; grid-template-rows: auto 1fr; gap: 1.25rem 2rem; }
+.cahier-detail-page .cahier-content-col { grid-area: seances; }
+.cahier-detail-page .cahier-nav-sidebar { grid-area: periodes; display: block; position: static; border: 0; border-radius: 10px; background: var(--color-bg-secondary); box-shadow: none; }
+.cahier-detail-page .cahier-sidebar-right { grid-area: rappels; display: grid; gap: 1rem; }
+.cahier-detail-page .nav-sidebar-header { padding: 1rem 1rem 0.5rem; background: none; color: var(--color-text); }
+.cahier-detail-page .nav-sidebar-title { font-family: var(--font-titre); font-size: 1.1rem; letter-spacing: 0; }
+.cahier-detail-page .nav-months-list,
+.cahier-detail-page .nav-weeks-section { border-top-color: var(--color-border); }
+.cahier-detail-page .nav-month-item,
+.cahier-detail-page .nav-week-item { min-height: 42px; border: 0; color: var(--color-text); font-size: 0.9375rem; }
+.cahier-detail-page .nav-month-item.active,
+.cahier-detail-page .nav-week-item.active { background: var(--pc-600); color: #ffffff; }
+.cahier-detail-page .nav-weeks-header { background: none; color: var(--color-text-light); font-size: 0.875rem; letter-spacing: 0; text-transform: none; }
+.cahier-detail-page .nav-count-badge { padding: 0; background: none; color: inherit; font-size: 0.875rem; font-weight: 500; }
+.cahier-detail-page .asaisir-suivi strong { color: inherit; }
+.cahier-detail-page .planification-resume { padding: 1rem; border: 0; border-radius: 10px; background: var(--color-bg-secondary); }
+.cahier-detail-page .planification-resume p { margin: 0; color: var(--color-text); font-size: 0.9375rem; }
+.cahier-detail-page .asaisir-suivi { width: 100%; border: 0; border-radius: 0; background: var(--fond-alerte); color: var(--encre-alerte); font-size: 0.9375rem; }
+
+/* Filtres */
+.cahier-detail-page .entrees-controls { margin-bottom: 1.25rem; padding: 0; border: 0; background: none; box-shadow: none; }
+.cahier-detail-page .statut-chip { min-height: 42px; padding: 0.4rem 0.85rem; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--color-primary); font-size: 0.9375rem; }
+.cahier-detail-page .statut-chip:hover { border-color: var(--color-border); }
+.cahier-detail-page .statut-chip.statut-chip.active { border-color: var(--pc-600) !important; background: var(--pc-600) !important; color: #ffffff !important; }
+.cahier-detail-page .statut-chip.statut-chip--a-saisir.statut-chip--a-saisir:not(.active) { border-color: transparent; background: var(--fond-alerte); color: var(--encre-alerte); }
+.cahier-detail-page .btn-sort { min-height: 46px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; }
+.cahier-detail-page .filtre-actif-bar { border: 0; background: var(--color-bg-secondary); color: var(--color-text); font-size: 0.9375rem; }
+.cahier-detail-page .filtre-actif-reset { color: var(--color-primary); font-size: 0.9375rem; }
+
+/* Jour regroupant plusieurs séances */
+.cahier-detail-page .entrees-list { gap: 0; }
+.cahier-detail-page .entrees-jour-groupe { margin: 0 !important; }
+.cahier-detail-page .entrees-jour-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; width: 100%; min-height: 52px; padding: 0.75rem 0 0.5rem; border: 0; background: none; color: var(--color-text); text-align: left; cursor: pointer; }
+.cahier-detail-page .entrees-jour-header__date { font-family: var(--font-titre); font-size: 1.3rem; font-weight: 700; }
+.cahier-detail-page .entrees-jour-header__date::first-letter,
+.cahier-detail-page .entree-date::first-letter { text-transform: uppercase; }
+.cahier-detail-page .entrees-jour-header__nb { margin-left: auto; color: var(--color-text-light); font-size: 0.9375rem; }
+.cahier-detail-page .entrees-jour-alerte,
+.cahier-detail-page .entree-chevauchement { border: 0; border-radius: 4px; background: var(--fond-alerte); color: var(--encre-alerte); font-size: 0.875rem; }
+
+/* Une séance : l'heure, puis le contenu, séparés par un simple filet */
+.cahier-detail-page .entree-card { gap: 1.25rem; overflow: visible; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
+.cahier-detail-page .entree-card:hover { transform: none; box-shadow: none; }
+.cahier-detail-page .entree-card:hover .entree-chapitre { color: var(--color-primary); text-decoration: underline; }
+.cahier-detail-page .entree-num { flex-direction: column; align-items: flex-start; justify-content: flex-start; width: 56px; padding: 1.1rem 0; }
+.cahier-detail-page .entree-num span { display: block; width: auto; height: auto; color: var(--color-text); font-size: 1rem; font-weight: 400; }
+.cahier-detail-page .entree-card-inner { padding: 1.1rem 0; }
+.cahier-detail-page .entree-card-top { margin: 0; }
+.cahier-detail-page .entree-date { display: block; margin-bottom: 0.3rem; color: var(--color-text); font-family: var(--font-titre); font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+.cahier-detail-page .entree-chapitre { margin: 0 0 0.25rem; color: var(--color-text); font-family: var(--font-sans); font-size: 1.15rem; }
+.cahier-detail-page .entree-activites-secondaires { color: var(--color-text); }
+.cahier-detail-page .entree-badges,
+.cahier-detail-page .entree-exos-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.9rem; margin: 0; }
+/* Type, statut, rubrique : du texte ; la couleur ne sert qu'au statut et à la rubrique */
+.cahier-detail-page .entree-badges > span,
+.cahier-detail-page .entree-exos-inline > span { padding: 0; border: 0; background: none !important; color: var(--color-text-light); font-size: 0.9375rem; font-weight: 500; }
+.cahier-detail-page .entree-badges > .entree-type-badge { color: var(--color-text); font-weight: 600; }
+/* Le statut est déjà dit par les boutons ; « Reporté » n'y figure pas, il reste donc affiché */
+.cahier-detail-page .entree-badges > .entree-statut-badge:not(.entree-statut-badge--reporte) { display: none; }
+.cahier-detail-page .entree-badges > .entree-statut-badge--reporte { color: var(--encre-alerte) !important; font-weight: 600; }
+.cahier-detail-page .entree-badges > .entree-card-rubrique-badge { padding-left: 0.6rem; border-left: 5px solid var(--c-rubrique); border-radius: 0; }
+.cahier-detail-page .entree-contenu-preview { margin-top: 0.5rem; padding: 0; border: 0; background: none; color: var(--color-text); font-size: 1rem; }
+.cahier-detail-page .entree-objectifs { color: var(--color-text-light); font-size: 0.9375rem; font-style: normal; }
+.cahier-detail-page .entree-card-footer { margin-top: 0.6rem; padding: 0; border: 0; }
+.cahier-detail-page .statut-quick-btn { min-height: 36px; padding: 0.2rem 0.75rem; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--color-text-light); font-size: 0.875rem; }
+.cahier-detail-page .statut-quick-btn:hover { border-color: var(--color-border); color: var(--color-primary); }
+.cahier-detail-page .statut-quick-btn--realise.active { background: var(--fond-ok); color: var(--encre-ok); }
+.cahier-detail-page .statut-quick-btn--planifie.active { background: var(--fond-alerte); color: var(--encre-alerte); }
+.cahier-detail-page .statut-quick-btn--annule.active { background: #fae4e7; color: #8f1f31; }
+.cahier-detail-page .entree-has-notes { color: var(--color-text-light); font-size: 0.875rem; }
+
+} /* fin @media screen */
+
+/* ════════ D. TABLETTE ET TÉLÉPHONE ════════ */
+
+@media screen and (max-width: 1024px) {
+  .entree-editor-page .editor-layout { align-items: stretch; }
+  .entree-editor-page .editor-layout__sidebar { width: 100%; max-height: none; }
+  .cahier-detail-page .cahier-three-col-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "seances" "periodes" "rappels"; grid-template-rows: none; }
+}
+
+@media screen and (max-width: 768px) {
+  /* annule la règle d'attente de l'étape 1 : la grille gère déjà le téléphone */
+  .entree-editor-page .seance-champs .form-group { grid-column: 1 / -1; }
+  .entree-editor-page .seance-champs .seance-champ--tiers:not(.seance-champ--date) { grid-column: span 3; }
+}
+
+@media screen and (max-width: 640px) {
+  .entree-editor-page, .cahier-detail-page { padding: 1rem 1rem 0; }
+  .cahier-detail-page { padding-bottom: 2rem; }
+
+  /* Éditeur : tranche et marge plus fines, plus de place pour écrire */
+  .entree-editor-page .seance-page { padding-left: 12px; }
+  .entree-editor-page .seance-page::before { width: 12px; background-size: 12px 12px; }
+  .entree-editor-page .cahier-contenu-tabs { gap: 0 1.1rem; padding: 0.25rem 0.9rem 0; }
+  .entree-editor-page .rte-wrapper--page { --marge: 14px; }
+  .entree-editor-page .rte-wrapper--page > .seance-page__titre,
+  .entree-editor-page .rte-wrapper--page > .rte-content { padding-left: calc(var(--marge) + 0.8rem); padding-right: 0.9rem; }
+  .entree-editor-page .rte-toolbar { padding: 0.35rem 0.5rem; }
+  .entree-editor-page .cahier-exercices-panel { padding: 1.1rem 0.9rem; }
+  .entree-editor-page .editor-actions-bar__info { flex: 1 1 100%; font-size: 0.8125rem; }
+  .entree-editor-page .complement--ligne,
+  .entree-editor-page .complements__ressources > section { grid-template-columns: minmax(0, 1fr); }
+  .entree-editor-page .complement--ligne > .upload-zone,
+  .entree-editor-page .complements__ressources > section > .btn-secondary { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 0.6rem !important; }
+
+  /* En-tête : Retour sur sa ligne, puis la tranche à côté du nom, puis les actions */
+  .cahier-detail-page .cahier-detail-header { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0.9rem; }
+  .cahier-detail-page .btn-retour { grid-column: 1 / -1; justify-self: start; }
+  .cahier-detail-page .cahier-detail-actions { grid-column: 1 / -1; }
+
+  /* Rubriques : actions sous le nom, avancement sous le titre */
+  .cahier-detail-page .cahier-rubrique-item.cahier-rubrique-item { flex-wrap: wrap; border-left-width: 10px; }
+  .cahier-detail-page .cahier-rubrique-ouvrir { flex: 1 1 calc(100% - 60px); }
+  .cahier-detail-page .cahier-rubrique-actions { margin-left: 40px; }
+  .cahier-detail-page .cahier-titres-panel { padding-left: 0.6rem; }
+  .cahier-detail-page .cahier-titre-row { flex-wrap: wrap; padding: 0.5rem 0; }
+  .cahier-detail-page .cahier-titre-lien { flex: 1 1 calc(100% - 60px); flex-direction: column; align-items: flex-start; gap: 0; }
+  .cahier-detail-page .cahier-titre-statut-select { margin-left: 52px; }
+
+  /* Séances */
+  .cahier-detail-page .entree-card { flex-direction: column; gap: 0; }
+  .cahier-detail-page .entree-num { flex-direction: row; gap: 0.6rem; width: auto; padding: 0.9rem 0 0.2rem; }
+  .cahier-detail-page .entree-num strong + span::before { content: 'à '; }
+  .cahier-detail-page .entree-card-inner { width: 100%; padding-top: 0; }
+  .cahier-detail-page .entree-card-top { flex-direction: column; }
+}
