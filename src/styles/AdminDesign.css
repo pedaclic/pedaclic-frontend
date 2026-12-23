@@ -31,7 +31,10 @@
 .admin-layout .admin-sidebar { width: 280px; padding-right: 16px; background: var(--motif-tisse) right top / 16px 16px repeat-y var(--fond-menu); box-shadow: none; }
 .admin-layout .admin-sidebar__header { padding: 1.25rem; border-color: rgba(255, 255, 255, 0.16); }
 .admin-layout .admin-sidebar__logo { gap: 0.75rem; font-family: var(--font-titre); font-size: 1.35rem; }
-.admin-layout .admin-sidebar__nav { padding: 0.75rem 0; }
+/* Seule la liste défile : la tranche tissée et la déconnexion restent visibles.
+   Barre de défilement fine, aux couleurs du menu. */
+.admin-layout .admin-sidebar { overflow: hidden; }
+.admin-layout .admin-sidebar__nav { min-height: 0; padding: 0.75rem 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
 .admin-layout .admin-nav__section { margin-bottom: 0.75rem; }
 .admin-layout .admin-nav__title { margin: 0; padding: 0.5rem 1.25rem 0.25rem; color: #c3caee; font-size: 0.875rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .admin-layout .admin-nav__list { margin: 0; padding: 0; }

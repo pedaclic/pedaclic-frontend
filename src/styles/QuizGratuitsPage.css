@@ -471,7 +471,7 @@
 
   /* Sticky bar */
   .qg-sticky-bar {
-    margin: 0 -1rem;
+    margin: 0;      /* une marge négative faisait déborder la page sur téléphone */
   }
 
   /* Filtres */
