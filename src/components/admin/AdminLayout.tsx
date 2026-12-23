@@ -34,6 +34,8 @@ interface NavItem {
   id: string;
   label: string;
   icon: LucideIcon;
+  /** Info-bulle au survol : à quoi sert la page */
+  aide: string;
   href: string;
 }
 
@@ -48,50 +50,50 @@ const navigationSections: NavSection[] = [
   {
     title: 'Principal',
     items: [
-      { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, href: '/admin' },
-      { id: 'niveaux', label: 'Niveaux (accueil)', icon: School, href: '/admin/niveaux' }, // Phase 44
-      { id: 'disciplines', label: 'Disciplines', icon: Library, href: '/admin/disciplines' },
-      { id: 'chapitres', label: 'Chapitres', icon: BookOpen, href: '/admin/chapitres' },
-      { id: 'ressources', label: 'Ressources', icon: FileText, href: '/admin/ressources' },
-      { id: 'cours', label: 'Cours en ligne', icon: GraduationCap, href: '/prof/cours' },
-      { id: 'ebooks', label: 'Bibliothèque Ebooks', icon: BookMarked, href: '/admin/ebooks' },
-      { id: 'mediatheque', label: 'Médiathèque', icon: Clapperboard, href: '/mediatheque' },
-      { id: 'live', label: 'Sessions Live', icon: Radio, href: '/prof/live' },
+      { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, href: '/admin', aide: "Chiffres de la plateforme et raccourcis" },
+      { id: 'niveaux', label: 'Niveaux (accueil)', icon: School, href: '/admin/niveaux', aide: "Textes et ordre des cartes de niveaux sur la page d'accueil" }, // Phase 44
+      { id: 'disciplines', label: 'Disciplines', icon: Library, href: '/admin/disciplines', aide: "Ajouter, modifier ou supprimer des matières" },
+      { id: 'chapitres', label: 'Chapitres', icon: BookOpen, href: '/admin/chapitres', aide: "Regrouper les ressources d'une matière par chapitres" },
+      { id: 'ressources', label: 'Ressources', icon: FileText, href: '/admin/ressources', aide: "Cours, exercices, vidéos et documents" },
+      { id: 'cours', label: 'Cours en ligne', icon: GraduationCap, href: '/prof/cours', aide: "Créer et gérer les cours en ligne" },
+      { id: 'ebooks', label: 'Bibliothèque Ebooks', icon: BookMarked, href: '/admin/ebooks', aide: "Ajouter des ebooks et gérer leur accès" },
+      { id: 'mediatheque', label: 'Médiathèque', icon: Clapperboard, href: '/mediatheque', aide: "Vidéos, podcasts et webinaires" },
+      { id: 'live', label: 'Sessions Live', icon: Radio, href: '/prof/live', aide: "Créer et gérer les sessions en direct et leurs replays" },
     ]
   },
  
 {
     title: 'Évaluation',
     items: [
-      { id: 'quiz', label: 'Quiz', icon: CircleHelp, href: '/admin/quiz' },
-      { id: 'quiz-avance', label: 'Quiz Avancés', icon: ListChecks, href: '/admin/quiz-avance' },
-      { id: 'resultats', label: 'Résultats', icon: ChartColumn, href: '/admin/resultats' },
+      { id: 'quiz', label: 'Quiz', icon: CircleHelp, href: '/admin/quiz', aide: "Créer et modifier les quiz classiques" },
+      { id: 'quiz-avance', label: 'Quiz Avancés', icon: ListChecks, href: '/admin/quiz-avance', aide: "Quiz à plusieurs types de questions" },
+      { id: 'resultats', label: 'Résultats', icon: ChartColumn, href: '/admin/resultats', aide: "Résultats des élèves aux quiz" },
     ]
   },
 
   {
     title: 'Utilisateurs',
     items: [
-      { id: 'utilisateurs', label: 'Tous les utilisateurs', icon: Users, href: '/admin/utilisateurs' },
-      { id: 'premium', label: 'Abonnés Premium', icon: Star, href: '/admin/premium' },
-      { id: 'notification', label: 'Envoyer une notification', icon: Send, href: '/admin/notifications/nouvelle' }, // page existante, jusqu'ici sans lien
+      { id: 'utilisateurs', label: 'Tous les utilisateurs', icon: Users, href: '/admin/utilisateurs', aide: "Comptes, rôles, abonnements et professeurs à valider" },
+      { id: 'premium', label: 'Abonnés Premium', icon: Star, href: '/admin/premium', aide: "Utilisateurs dont l'abonnement Premium est actif" },
+      { id: 'notification', label: 'Envoyer une notification', icon: Send, href: '/admin/notifications/nouvelle', aide: "Écrire à un rôle, à une classe ou à une personne" }, // page existante, jusqu'ici sans lien
     ]
   },
    {
     title: 'Outils IA',
     items: [
-      { id: 'generateur', label: 'Générateur IA', icon: Sparkles, href: '/generateur' },
+      { id: 'generateur', label: 'Générateur IA', icon: Sparkles, href: '/generateur', aide: "Préparer des contenus avec l'intelligence artificielle" },
     ]
   },
    {
     title: 'Paramètres',
     items: [
-      { id: 'settings', label: 'Configuration', icon: Settings, href: '/admin/settings' },
-      { id: 'annees-scolaires', label: 'Années scolaires', icon: CalendarDays, href: '/admin/annees-scolaires' }, // Phase 45
-      { id: 'types-seance', label: 'Types de séance', icon: Tags, href: '/admin/types-seance' }, // Phase 66
-      { id: 'mentions-legales', label: 'Mentions légales', icon: Scale, href: '/mentions-legales' },
-      { id: 'cgu', label: 'CGU', icon: ScrollText, href: '/cgu' },
-      { id: 'confidentialite', label: 'Confidentialité', icon: Lock, href: '/confidentialite' },
+      { id: 'settings', label: 'Configuration', icon: Settings, href: '/admin/settings', aide: "Paramètres généraux, export PDF et mode maintenance" },
+      { id: 'annees-scolaires', label: 'Années scolaires', icon: CalendarDays, href: '/admin/annees-scolaires', aide: "Année en cours et années proposées aux professeurs" }, // Phase 45
+      { id: 'types-seance', label: 'Types de séance', icon: Tags, href: '/admin/types-seance', aide: "Types proposés dans les cahiers de textes" }, // Phase 66
+      { id: 'mentions-legales', label: 'Mentions légales', icon: Scale, href: '/mentions-legales', aide: "Lire la page publique des mentions légales" },
+      { id: 'cgu', label: 'CGU', icon: ScrollText, href: '/cgu', aide: "Lire les conditions générales d'utilisation" },
+      { id: 'confidentialite', label: 'Confidentialité', icon: Lock, href: '/confidentialite', aide: "Lire la politique de confidentialité" },
     ]
   }
 ];
@@ -111,6 +113,15 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPage = 'dash
   /* useLocation pour détecter automatiquement la page active
      (alternative au prop currentPage, plus fiable) */
   const location = useLocation();
+
+  /* Fenêtre élargie ou rétrécie : le menu repasse dans son état normal
+     (ouvert avec ses noms sur ordinateur, fermé sur téléphone) */
+  useEffect(() => {
+    const etroit = window.matchMedia('(max-width: 768px)');
+    const ajuster = () => setSidebarOpen(!etroit.matches);
+    etroit.addEventListener('change', ajuster);
+    return () => etroit.removeEventListener('change', ajuster);
+  }, []);
 
   /* Téléphone : le menu se referme dès qu'une page a été choisie */
   useEffect(() => {
@@ -252,6 +263,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPage = 'dash
                         ============================================ */}
                     <Link
                       to={item.href}
+                      title={item.aide}
                       className={`admin-nav__link ${
                         isLinkActive(item) ? 'admin-nav__link--active' : ''
                       }`}
@@ -378,22 +390,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPage = 'dash
           .admin-content {
             padding-top: calc(var(--spacing-xl) + 44px);
           }
-        }
-
-        /* Animation de la sidebar réduite */
-        .admin-sidebar--collapsed {
-          width: 80px;
-        }
-
-        .admin-sidebar--collapsed .admin-nav__label,
-        .admin-sidebar--collapsed .admin-nav__title,
-        .admin-sidebar--collapsed .admin-sidebar__logo span,
-        .admin-sidebar--collapsed .admin-user__info {
-          display: none;
-        }
-
-        .admin-sidebar--collapsed .admin-sidebar__logo {
-          justify-content: center;
         }
       `}</style>
     </div>
