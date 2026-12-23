@@ -574,7 +574,7 @@
 .prof-select:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 .prof-select-sm {
@@ -902,7 +902,7 @@
 }
 
 .groupe-eleve-row-active {
-  background: #eff6ff !important;
+  background: var(--pc-50) !important;
 }
 
 /* Cellule nom + email */
@@ -941,7 +941,7 @@
 
 .groupe-eleve-detail {
   background: #f0f9ff;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--pc-200);
   border-radius: var(--radius-xl);
   padding: var(--spacing-lg);
   margin-bottom: var(--spacing-lg);
@@ -1036,8 +1036,8 @@
 }
 
 .groupe-lacune-badge-modere {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--pc-100);
+  color: var(--pc-800);
 }
 
 .prof-textarea {
@@ -1213,7 +1213,7 @@
 
 .groupe-histo-abs-btn.is-open,
 .groupe-histo-abs-btn:focus-visible {
-  outline: 2px solid var(--color-primary, #2563eb);
+  outline: 2px solid var(--color-primary, var(--pc-600));
   outline-offset: 2px;
 }
 
@@ -1796,7 +1796,7 @@
 
 .groupe-alerte-info {
   border-left-color: var(--color-info);
-  background: #eff6ff;
+  background: var(--pc-50);
 }
 
 .groupe-alerte-header {
@@ -1833,8 +1833,8 @@
 }
 
 .groupe-alerte-badge-info {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--pc-100);
+  color: var(--pc-800);
 }
 
 .groupe-alerte-message {
@@ -1847,7 +1847,7 @@
 /* ==================== COULEURS DE NOTES ==================== */
 
 .prof-note-excellent { color: #10b981; }   /* >= 16 */
-.prof-note-bien { color: #3b82f6; }        /* >= 12 */
+.prof-note-bien { color: var(--pc-500); }        /* >= 12 */
 .prof-note-passable { color: #f59e0b; }    /* >= 10 */
 .prof-note-insuffisant { color: #f97316; } /* >= 8 */
 .prof-note-critique { color: #ef4444; }    /* < 8 */
@@ -2088,7 +2088,7 @@
   margin-top: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid var(--color-border);
-  border-left: 4px solid #2563eb;
+  border-left: 4px solid var(--pc-600);
   border-radius: var(--radius-md);
   background: var(--color-bg-secondary, #f8fafc);
 }

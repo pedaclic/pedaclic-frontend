@@ -12,7 +12,7 @@
 
 /* ===== HERO / EN-TÊTE ===== */
 .qg-hero {
-  background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #059669 100%);
+  background: var(--pc-600);
   color: white;
   padding: 3rem 2rem 2rem;
   display: flex;
@@ -113,8 +113,8 @@
 }
 
 .qg-filtres__input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 /* Sélect filtre */
@@ -131,7 +131,7 @@
 }
 
 .qg-filtres__select:focus {
-  border-color: #2563eb;
+  border-color: var(--pc-600);
 }
 
 /* Bouton reset */
@@ -177,12 +177,12 @@
 }
 
 .qg-onglet:hover {
-  color: #2563eb;
+  color: var(--pc-600);
 }
 
 .qg-onglet.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  color: var(--pc-600);
+  border-bottom-color: var(--pc-600);
 }
 
 /* ===== CONTENU PRINCIPAL ===== */
@@ -256,8 +256,8 @@
 
 .qg-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
-  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(var(--pc-rgb), 0.12);
+  border-color: var(--pc-300);
 }
 
 /* En-tête carte */
@@ -277,8 +277,8 @@
 }
 
 .qg-card__source--quizzes {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--pc-100);
+  color: var(--pc-800);
 }
 
 .qg-card__source--quizzes_v2 {
@@ -336,7 +336,7 @@
 .qg-card__btn {
   width: 100%;
   padding: 0.6rem;
-  background: #2563eb;
+  background: var(--pc-600);
   color: white;
   border: none;
   border-radius: 8px;
@@ -348,7 +348,7 @@
 }
 
 .qg-card__btn:hover {
-  background: #1d4ed8;
+  background: var(--pc-700);
 }
 
 /* ===== BANNIÈRES CTA ===== */
@@ -364,8 +364,8 @@
 
 /* Bannière inscription */
 .qg-banniere--inscription {
-  background: linear-gradient(135deg, #eff6ff, #dbeafe);
-  border: 1px solid #93c5fd;
+  background: linear-gradient(135deg, var(--pc-50), var(--pc-100));
+  border: 1px solid var(--pc-300);
 }
 
 /* Bannière premium */
@@ -429,12 +429,12 @@
 }
 
 .btn-primary {
-  background: #2563eb;
+  background: var(--pc-600);
   color: white;
 }
 
 .btn-primary:hover {
-  background: #1d4ed8;
+  background: var(--pc-700);
 }
 
 .btn-secondary {

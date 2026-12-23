@@ -120,7 +120,7 @@ const QuizAdvancedList: React.FC = () => {
         <button
           onClick={() => navigate('/admin/quiz-avance/nouveau')}
           style={{
-            padding: '0.7rem 1.5rem', background: '#2563eb', color: '#fff',
+            padding: '0.7rem 1.5rem', background: 'var(--pc-600)', color: '#fff',
             border: 'none', borderRadius: '8px', cursor: 'pointer',
             fontWeight: 600, fontSize: '0.9rem',
             display: 'flex', alignItems: 'center', gap: '0.5rem'
@@ -167,7 +167,7 @@ const QuizAdvancedList: React.FC = () => {
           <button
             onClick={() => navigate('/admin/quiz-avance/nouveau')}
             style={{
-              padding: '0.7rem 1.5rem', background: '#2563eb', color: '#fff',
+              padding: '0.7rem 1.5rem', background: 'var(--pc-600)', color: '#fff',
               border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600
             }}
           >
@@ -226,7 +226,7 @@ const QuizAdvancedList: React.FC = () => {
                   {/* Badges info */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
                     <span style={{
-                      padding: '0.2rem 0.6rem', background: '#eff6ff', color: '#1d4ed8',
+                      padding: '0.2rem 0.6rem', background: 'var(--pc-50)', color: 'var(--pc-700)',
                       borderRadius: '12px', fontSize: '0.75rem', fontWeight: 500
                     }}>
                       📝 {quiz.questions.length} question{quiz.questions.length !== 1 ? 's' : ''}
@@ -274,8 +274,8 @@ const QuizAdvancedList: React.FC = () => {
                     onClick={() => navigate(`/admin/quiz-avance/modifier/${quiz.id}`)}
                     title="Modifier le quiz"
                     style={{
-                      padding: '0.5rem 0.9rem', background: '#eff6ff', color: '#1d4ed8',
-                      border: '1px solid #bfdbfe', borderRadius: '8px', cursor: 'pointer',
+                      padding: '0.5rem 0.9rem', background: 'var(--pc-50)', color: 'var(--pc-700)',
+                      border: '1px solid var(--pc-200)', borderRadius: '8px', cursor: 'pointer',
                       fontWeight: 600, fontSize: '0.8rem'
                     }}
                   >

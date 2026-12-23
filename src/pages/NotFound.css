@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--spacing-xl) var(--spacing-md);
-  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  background: linear-gradient(135deg, var(--pc-50) 0%, #f0fdf4 100%);
 }
 
 .not-found-page__content {

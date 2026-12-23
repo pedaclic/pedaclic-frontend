@@ -63,9 +63,9 @@
 .prog-widget-summary {
   font-size: 0.82rem;
   font-weight: 500;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--pc-600);
+  background: var(--pc-50);
+  border: 1px solid var(--pc-200);
   border-radius: 20px;
   padding: 0.15rem 0.6rem;
 }
@@ -96,8 +96,8 @@
 }
 
 .prog-barre-global {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);
+  border: 1px solid var(--pc-200);
   border-radius: 10px;
   padding: 1rem 1.1rem;
   margin-bottom: 1rem;
@@ -129,7 +129,7 @@
 .prog-global-label {
   font-size: 0.93rem;
   font-weight: 700;
-  color: #1e40af;
+  color: var(--pc-800);
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -361,8 +361,8 @@
 .prog-filtre-select:focus,
 .prog-filtre-recherche:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 2px rgba(var(--pc-rgb), 0.15);
 }
 
 .prog-filtre-recherche {

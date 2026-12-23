@@ -1809,13 +1809,13 @@ const CahierDetailPage: React.FC = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                               <strong style={t.corrige ? { textDecoration: 'line-through', color: '#6b7280' } : { color: '#1e293b' }}>{t.titre}</strong>
                               {t.rubriqueNom && (
-                                <span style={{ fontSize: '0.7rem', background: '#eff6ff', color: '#2563eb', padding: '2px 8px', borderRadius: 9999, fontWeight: 600 }}>📂 {t.rubriqueNom}</span>
+                                <span style={{ fontSize: '0.7rem', background: 'var(--pc-50)', color: 'var(--pc-600)', padding: '2px 8px', borderRadius: 9999, fontWeight: 600 }}>📂 {t.rubriqueNom}</span>
                               )}
                             </div>
                             {t.description && (
                               <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.25rem', lineHeight: 1.4 }} dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }} />
                             )}
-                            <span style={{ fontSize: '0.8rem', color: '#2563eb', marginTop: '0.25rem', display: 'block' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--pc-600)', marginTop: '0.25rem', display: 'block' }}>
                               📅 {t.dateEcheance instanceof Date ? t.dateEcheance.toLocaleDateString('fr-FR') : new Date(t.dateEcheance).toLocaleDateString('fr-FR')}
                               {t.heureEcheance && ` à ${t.heureEcheance}`}
                               {t.groupeNom && ` • 👥 ${t.groupeNom}`}
@@ -2203,7 +2203,7 @@ const CahierDetailPage: React.FC = () => {
                           {/* Séance reportée : on affiche la nouvelle date ET
                               l'heure précise de report (si renseignées). */}
                           {entree.statut === 'reporte' && entree.dateReport && (
-                            <div className="entree-report-info" style={{ fontSize: '0.8rem', color: '#2563eb', marginTop: '0.25rem', fontWeight: 600 }}>
+                            <div className="entree-report-info" style={{ fontSize: '0.8rem', color: 'var(--pc-600)', marginTop: '0.25rem', fontWeight: 600 }}>
                               🔁 Reporté au {entree.dateReport.toDate().toLocaleDateString('fr-FR', {
                                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
                               })}

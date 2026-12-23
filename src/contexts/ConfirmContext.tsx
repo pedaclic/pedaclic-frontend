@@ -88,7 +88,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                     dialog.options.variant === 'danger'  ? '#dc2626' :
                     dialog.options.variant === 'warning' ? '#d97706' :
                     dialog.options.variant === 'success' ? '#16a34a' :
-                                                           '#3b82f6',
+                                                           'var(--pc-500)',
                   color: 'white', cursor: 'pointer', fontWeight: 500
                 }}
               >

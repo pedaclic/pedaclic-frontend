@@ -621,13 +621,13 @@ const ProfDashboard: React.FC = () => {
           {/* Aperçu Premium Pro — visible pour les profs non-premium */}
           {!currentUser?.isPremium && (
             <div className="prof-premium-apercu" style={{
-              marginBottom: '2rem', padding: '1.5rem', background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-              borderRadius: '16px', border: '1px solid #93c5fd',
+              marginBottom: '2rem', padding: '1.5rem', background: 'linear-gradient(135deg, var(--pc-50) 0%, var(--pc-100) 100%)',
+              borderRadius: '16px', border: '1px solid var(--pc-300)',
             }}>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1e40af', marginBottom: '0.5rem' }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--pc-800)', marginBottom: '0.5rem' }}>
                 ⭐ Premium Pro — Outils pédagogiques
               </h2>
-              <p style={{ color: '#3b82f6', fontSize: '0.9375rem', marginBottom: '1.25rem' }}>
+              <p style={{ color: 'var(--pc-500)', fontSize: '0.9375rem', marginBottom: '1.25rem' }}>
                 Cahier de textes, Générateur de contenus IA, Cours en ligne, Médiathèque…
               </p>
               <div style={{
@@ -649,11 +649,11 @@ const ProfDashboard: React.FC = () => {
                     onKeyDown={e => e.key === 'Enter' && navigate('/premium')}
                     style={{
                       padding: '1rem', background: 'rgba(255,255,255,0.8)', borderRadius: '12px',
-                      border: '2px dashed #93c5fd', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem',
+                      border: '2px dashed var(--pc-300)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem',
                     }}
                   >
                     <span style={{ fontSize: '1.5rem' }}>{item.icone}</span>
-                    <span style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e40af', textAlign: 'center' }}>{item.titre}</span>
+                    <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--pc-800)', textAlign: 'center' }}>{item.titre}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: '#64748b' }}>
                       <Lock size={12} /> Premium Pro
                     </span>

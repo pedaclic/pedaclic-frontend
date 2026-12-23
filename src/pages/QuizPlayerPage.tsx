@@ -98,7 +98,7 @@ const QuizPlayerPage: React.FC = () => {
               onClick={() => navigate('/premium')}
               style={{
                 padding: '0.6rem 1.5rem',
-                background: '#2563eb',
+                background: 'var(--pc-600)',
                 color: '#fff',
                 border: 'none',
                 borderRadius: '8px',

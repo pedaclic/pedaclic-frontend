@@ -16,7 +16,7 @@
   padding: 0.65rem 1.25rem;
   border: none;
   border-radius: 8px;
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
   color: #fff;
   font-weight: 600;
   cursor: pointer;

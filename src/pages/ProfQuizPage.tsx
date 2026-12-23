@@ -95,7 +95,7 @@ const ProfQuizPage: React.FC = () => {
         <p style={{ color: '#6b7280', marginBottom: '1.5rem' }}>
           La création de quiz pour vos classes est réservée aux professeurs Premium.
         </p>
-        <Link to="/premium" style={{ color: '#2563eb', fontWeight: 600 }}>
+        <Link to="/premium" style={{ color: 'var(--pc-600)', fontWeight: 600 }}>
           Découvrir l'abonnement Premium →
         </Link>
       </div>
@@ -118,7 +118,7 @@ const ProfQuizPage: React.FC = () => {
             onClick={() => navigate('/prof/quiz/classique/nouveau')}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-              padding: '0.6rem 1rem', background: '#2563eb', color: 'white',
+              padding: '0.6rem 1rem', background: 'var(--pc-600)', color: 'white',
               border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer',
             }}
           >
@@ -225,7 +225,7 @@ const ProfQuizPage: React.FC = () => {
                       <button
                         onClick={() => navigate(`/prof/quiz/classique/${q.id}/modifier`)}
                         title="Modifier"
-                        style={{ padding: '0.4rem', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 6, cursor: 'pointer' }}
+                        style={{ padding: '0.4rem', background: 'var(--pc-50)', color: 'var(--pc-700)', border: '1px solid var(--pc-200)', borderRadius: 6, cursor: 'pointer' }}
                       >
                         <Pencil size={16} />
                       </button>
@@ -300,7 +300,7 @@ const ProfQuizPage: React.FC = () => {
                       <button
                         onClick={() => navigate(`/prof/quiz/avance/${q.id}/modifier`)}
                         title="Modifier"
-                        style={{ padding: '0.4rem', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 6, cursor: 'pointer' }}
+                        style={{ padding: '0.4rem', background: 'var(--pc-50)', color: 'var(--pc-700)', border: '1px solid var(--pc-200)', borderRadius: 6, cursor: 'pointer' }}
                       >
                         <Pencil size={16} />
                       </button>

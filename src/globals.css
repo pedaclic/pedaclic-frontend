@@ -1,3 +1,4 @@
+@import "./styles/charte.css";
 @import "./styles/resources.css";
 /**
  * STYLES GLOBAUX PEDACLIC
@@ -18,31 +19,31 @@
 /* Variables CSS pour thème PedaClic */
 :root {
   /* Couleurs principales */
-  --color-primary: #2563eb;        /* Bleu principal */
-  --color-primary-dark: #1e40af;   /* Bleu foncé */
-  --color-primary-light: #60a5fa;  /* Bleu clair */
+  --color-primary: var(--pc-600);        /* Indigo PedaClic (voir styles/charte.css) */
+  --color-primary-dark: var(--pc-800);   /* Indigo foncé */
+  --color-primary-light: var(--pc-400);  /* Indigo clair */
   
-  --color-secondary: #10b981;      /* Vert secondaire */
-  --color-secondary-dark: #059669; /* Vert foncé */
-  --color-secondary-light: #34d399;/* Vert clair */
+  --color-secondary: #0b6b57;      /* Vert profond */
+  --color-secondary-dark: #0b5747; /* Vert foncé */
+  --color-secondary-light: #3c8c78;/* Vert clair */
   
   /* Couleurs sémantiques */
-  --color-success: #10b981;        /* Vert succès */
-  --color-error: #ef4444;          /* Rouge erreur */
-  --color-warning: #f59e0b;        /* Orange avertissement */
-  --color-info: #3b82f6;           /* Bleu information */
+  --color-success: #0b6b57;        /* Vert succès */
+  --color-error: #c22f42;          /* Rouge erreur */
+  --color-warning: #a56a08;        /* Orange avertissement */
+  --color-info: var(--pc-500);     /* Information */
   
   /* Couleurs neutres */
-  --color-text: #1f2937;           /* Texte principal */
-  --color-text-light: #6b7280;     /* Texte secondaire */
-  --color-text-lighter: #9ca3af;   /* Texte tertiaire */
+  --color-text: #171a45;           /* Texte principal */
+  --color-text-light: #4c5078;     /* Texte secondaire */
+  --color-text-lighter: #6a6e95;   /* Texte tertiaire */
   
   --color-bg: #ffffff;             /* Fond principal */
-  --color-bg-secondary: #f9fafb;   /* Fond secondaire */
-  --color-bg-tertiary: #f3f4f6;    /* Fond tertiaire */
+  --color-bg-secondary: #f4f6fd;   /* Fond secondaire */
+  --color-bg-tertiary: #e9edf9;    /* Fond tertiaire */
   
-  --color-border: #e5e7eb;         /* Bordures */
-  --color-border-light: #f3f4f6;   /* Bordures légères */
+  --color-border: #d5daf0;         /* Bordures */
+  --color-border-light: #e9edf9;   /* Bordures légères */
   
   /* Ombres */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -66,7 +67,7 @@
   --radius-full: 9999px;   /* Cercle complet */
   
   /* Typographie */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Fira Code', 'Courier New', monospace;
   
   /* ─────────────────────────────────────────────────────────────
@@ -462,7 +463,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--color-primary) !important;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.12);
   outline: none;
 }
 
@@ -670,18 +671,18 @@ body {
   gap: 0.4rem;
   margin: 0.5rem 0.75rem;
   padding: 0.5rem 1rem;
-  border: 1px solid #bfdbfe;        /* bleu pâle */
+  border: 1px solid var(--pc-200);        /* bleu pâle */
   border-radius: 999px;             /* pilule */
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--pc-50);
+  color: var(--pc-700);
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
 }
 .media-protege__bouton:hover,
 .media-protege__bouton:focus-visible {
-  background: #dbeafe;
-  outline: 2px solid #93c5fd;       /* focus visible au clavier */
+  background: var(--pc-100);
+  outline: 2px solid var(--pc-300);       /* focus visible au clavier */
   outline-offset: 2px;
 }
 
@@ -736,9 +737,16 @@ body {
   cursor: pointer;
 }
 .prof-attente__btn--principal {
-  border-color: #2563eb;
-  background: #2563eb;              /* bleu PedaClic */
+  border-color: var(--pc-600);
+  background: var(--pc-600);              /* bleu PedaClic */
   color: #ffffff;
 }
-.prof-attente__btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.prof-attente__btn:focus-visible { outline: 3px solid var(--pc-300); outline-offset: 2px; }
 .prof-attente__btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* ==================== POLICE DES BOUTONS ET CHAMPS ==================== */
+/* Sans cette règle, le navigateur affiche boutons et champs en Arial.
+   :where() garde une priorité nulle : toute règle plus précise l'emporte. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}

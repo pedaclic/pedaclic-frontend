@@ -9,12 +9,12 @@
    ───────────────────────────────────────────────────────────── */
 :root {
   /* Couleurs principales (héritées du design PedaClic) */
-  --pc-bleu:       #2563eb;
-  --pc-bleu-clair: #eff6ff;
-  --pc-bleu-hover: #1d4ed8;
+  --pc-bleu:       var(--pc-600);
+  --pc-bleu-clair: var(--pc-50);
+  --pc-bleu-hover: var(--pc-700);
 
   /* Couleurs types de média */
-  --media-video:     #2563eb; /* Bleu — vidéo */
+  --media-video:     var(--pc-600); /* Bleu — vidéo */
   --media-audio:     #7c3aed; /* Violet — audio */
   --media-podcast:   #059669; /* Vert — podcast */
   --media-webinaire: #d97706; /* Orange — webinaire */
@@ -52,7 +52,7 @@
 
 /* ── En-tête de page (héro de la médiathèque) ── */
 .mediatheque-hero {
-  background: linear-gradient(135deg, var(--pc-bleu) 0%, #1e40af 100%);
+  background: linear-gradient(135deg, var(--pc-bleu) 0%, var(--pc-800) 100%);
   color: white;
   padding: 3rem 2rem 2.5rem;
   text-align: center;
@@ -428,7 +428,7 @@
 }
 
 .media-card__admin-btn--edit {
-  color: #2563eb;
+  color: var(--pc-600);
 }
 
 .media-card__admin-btn--premium {
@@ -1154,7 +1154,7 @@
 .media-form__select:focus,
 .media-form__textarea:focus {
   border-color: var(--pc-bleu);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 .media-form__textarea {

@@ -1925,7 +1925,7 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
                     <span className="groupe-stat-card-value" style={{ fontSize: '1rem', lineHeight: 1.2 }}>
                       <span style={{ color: '#ec4899' }}>♀ {nbF}</span>
                       {' · '}
-                      <span style={{ color: '#3b82f6' }}>♂ {nbM}</span>
+                      <span style={{ color: 'var(--pc-500)' }}>♂ {nbM}</span>
                       {nbAutre > 0 && <> {' · '}<span style={{ color: '#6b7280' }}>✱ {nbAutre}</span></>}
                       {nbInconnu > 0 && <> {' · '}<span style={{ color: '#9ca3af' }} title="Sexe non renseigné">? {nbInconnu}</span></>}
                     </span>
@@ -2507,10 +2507,10 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
                           alignItems: 'center',
                           gap: '0.35rem',
                           padding: '0.25rem 0.6rem',
-                          border: `1px solid ${checked ? '#2563eb' : '#d1d5db'}`,
+                          border: `1px solid ${checked ? 'var(--pc-600)' : '#d1d5db'}`,
                           borderRadius: 6,
-                          background: checked ? '#eff6ff' : '#ffffff',
-                          color: checked ? '#1e40af' : '#374151',
+                          background: checked ? 'var(--pc-50)' : '#ffffff',
+                          color: checked ? 'var(--pc-800)' : '#374151',
                           fontSize: '0.78rem',
                           fontWeight: checked ? 600 : 500,
                           cursor: 'pointer',
@@ -2542,7 +2542,7 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
               {appelEntreeIds.length > 0 && (
                 <div
                   className="groupe-appel-seance-info"
-                  style={{ marginTop: '0.4rem', fontSize: '0.82rem', color: '#1e40af' }}
+                  style={{ marginTop: '0.4rem', fontSize: '0.82rem', color: 'var(--pc-800)' }}
                 >
                   📌 <strong>{appelEntreeIds.length} séance{appelEntreeIds.length > 1 ? 's' : ''} liée{appelEntreeIds.length > 1 ? 's' : ''}</strong> :{' '}
                   {appelEntreeIds
@@ -3208,8 +3208,8 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
                       {t.rubriqueNom && (
                         <span style={{
                           fontSize: '0.72rem',
-                          background: '#eff6ff',
-                          color: '#2563eb',
+                          background: 'var(--pc-50)',
+                          color: 'var(--pc-600)',
                           padding: '2px 8px',
                           borderRadius: 9999,
                           marginLeft: '0.5rem',
@@ -3449,8 +3449,8 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
                       }
                       style={{
                         background: 'transparent',
-                        border: '1px solid #2563eb',
-                        color: '#2563eb',
+                        border: '1px solid var(--pc-600)',
+                        color: 'var(--pc-600)',
                         padding: '0.45rem 0.9rem',
                         borderRadius: 8,
                         fontSize: '0.85rem',

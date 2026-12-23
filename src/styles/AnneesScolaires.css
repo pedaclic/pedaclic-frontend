@@ -28,7 +28,7 @@
 /* Carte sélectionnée : bordure à la couleur principale */
 .annees-mode--active {
   border-color: var(--color-primary);
-  background: rgba(37, 99, 235, 0.05);
+  background: rgba(var(--pc-rgb), 0.05);
 }
 
 .annees-mode input { margin-top: 3px; }          /* aligne le bouton radio sur le titre */
@@ -40,8 +40,8 @@
   margin-top: var(--spacing-lg);
   padding: var(--spacing-md) var(--spacing-lg);
   border-radius: var(--radius-lg);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);
+  border: 1px solid var(--pc-200);
   color: #1e3a8a;
   font-size: var(--text-sm);
 }

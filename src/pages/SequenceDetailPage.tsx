@@ -398,7 +398,7 @@ const SequenceDetailPage: React.FC = () => {
 
         {/* Fil d'Ariane */}
         <p style={{ fontSize: '0.8125rem', color: '#64748b', marginBottom: 8 }}>
-          <a onClick={() => navigate('/prof/sequences')} style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 500 }}>
+          <a onClick={() => navigate('/prof/sequences')} style={{ color: 'var(--pc-600)', cursor: 'pointer', fontWeight: 500 }}>
             📚 Séquences
           </a>
           {' / '}

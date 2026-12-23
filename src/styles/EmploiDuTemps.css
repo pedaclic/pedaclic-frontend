@@ -118,7 +118,7 @@
 .edt-creneau {
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-left: 3px solid #2563eb;   /* accent bleu PedaClic */
+  border-left: 3px solid var(--pc-600);   /* accent bleu PedaClic */
   border-radius: 8px;
   padding: 0.4rem 0.5rem;
   margin-bottom: 0.4rem;
@@ -127,8 +127,8 @@
 /* Créneau cliquable (matière renseignée → raccourci cahier) */
 .edt-creneau--link { cursor: pointer; transition: box-shadow 0.15s, border-color 0.15s; }
 .edt-creneau--link:hover {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.10);
 }
 .edt-creneau-head {
   display: flex;
@@ -137,7 +137,7 @@
   gap: 0.25rem;
 }
 .edt-creneau-heure { font-weight: 700; color: #1f2937; }
-.edt-creneau-act   { color: #2563eb; font-weight: 600; margin-top: 0.1rem; }
+.edt-creneau-act   { color: var(--pc-600); font-weight: 600; margin-top: 0.1rem; }
 .edt-creneau-salle { color: #6b7280; }
 .edt-creneau-del {
   background: transparent; border: none; cursor: pointer;
@@ -226,7 +226,7 @@
 .edt-class-title {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #2563eb;                  /* accent bleu PedaClic */
+  color: var(--pc-600);                  /* accent bleu PedaClic */
   margin-bottom: 0.5rem;
   padding-bottom: 0.3rem;
   border-bottom: 1px solid #eef0f3;
@@ -286,7 +286,7 @@
   cursor: pointer;
 }
 /* Onglet actif : carte blanche en relief */
-.edt-onglet.active { background: #ffffff; color: #1d4ed8; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.edt-onglet.active { background: #ffffff; color: var(--pc-700); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 /* Pastille rouge : nombre de créneaux en chevauchement */
 .edt-onglet-alerte {
   min-width: 1.2rem;
@@ -369,9 +369,9 @@
   gap: 0.6rem;
   margin-bottom: 0.9rem;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--pc-200);
   border-radius: 8px;
-  background: #eff6ff;
+  background: var(--pc-50);
   color: #1e3a8a;
   font-size: 0.83rem;
 }
@@ -383,7 +383,7 @@
 .edt-aujourdhui {
   margin-bottom: 1.25rem;
   padding: 0.75rem 1rem;
-  border: 1.5px solid #dbeafe;
+  border: 1.5px solid var(--pc-100);
   border-radius: 12px;
   background: #f8fbff;
 }
@@ -400,7 +400,7 @@
 .edt-aujourdhui-lien {
   border: none;
   background: none;
-  color: #2563eb;
+  color: var(--pc-600);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -421,7 +421,7 @@
   min-width: 140px;
   padding: 0.45rem 0.6rem;
   border: 1px solid #e5e7eb;
-  border-left: 3px solid #2563eb; /* remplacée par la couleur de l'établissement */
+  border-left: 3px solid var(--pc-600); /* remplacée par la couleur de l'établissement */
   border-radius: 8px;
   background: #ffffff;
   font-size: 0.78rem;
@@ -429,10 +429,10 @@
   color: #374151;
   cursor: pointer;
 }
-.edt-aujourdhui-item:hover { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10); }
+.edt-aujourdhui-item:hover { box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.10); }
 .edt-aujourdhui-item strong { color: #111827; }
 /* Cours en cours (heure actuelle comprise dans le créneau) */
-.edt-aujourdhui-item--maintenant { background: #eff6ff; border-color: #93c5fd; }
+.edt-aujourdhui-item--maintenant { background: var(--pc-50); border-color: var(--pc-300); }
 .edt-aujourdhui-item--passe { opacity: 0.55; }
 
 /* ============================================================
@@ -448,9 +448,9 @@
 }
 /* Boutons de navigation (même famille visuelle que .edt-aujourdhui-lien) */
 .edt-semaine-btn {
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--pc-100);
   background: #ffffff;
-  color: #2563eb;
+  color: var(--pc-600);
   font-size: 0.76rem;
   font-weight: 600;
   padding: 0.2rem 0.55rem;
@@ -458,11 +458,11 @@
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
-.edt-semaine-btn:hover { background: #eff6ff; border-color: #93c5fd; }
-.edt-semaine-btn:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.edt-semaine-btn:hover { background: var(--pc-50); border-color: var(--pc-300); }
+.edt-semaine-btn:focus-visible { outline: 2px solid var(--pc-500); outline-offset: 1px; }
 /* Bouton « Aujourd'hui » : plein, pour signaler le retour rapide */
-.edt-semaine-btn--auj { background: #2563eb; border-color: #2563eb; color: #ffffff; }
-.edt-semaine-btn--auj:hover { background: #1d4ed8; }
+.edt-semaine-btn--auj { background: var(--pc-600); border-color: var(--pc-600); color: #ffffff; }
+.edt-semaine-btn--auj:hover { background: var(--pc-700); }
 /* Libellé « Semaine du 2 nov. au 7 nov. » */
 .edt-semaine-libelle {
   font-size: 0.78rem;
@@ -491,12 +491,12 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.edt-semaine-jour:hover { border-color: #93c5fd; }
-.edt-semaine-jour:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.edt-semaine-jour:hover { border-color: var(--pc-300); }
+.edt-semaine-jour:focus-visible { outline: 2px solid var(--pc-500); outline-offset: 1px; }
 /* Jour réel d'aujourd'hui : souligné en bleu */
-.edt-semaine-jour--auj { border-color: #93c5fd; color: #1d4ed8; }
+.edt-semaine-jour--auj { border-color: var(--pc-300); color: var(--pc-700); }
 /* Jour sélectionné : plein */
-.edt-semaine-jour--actif { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+.edt-semaine-jour--actif { background: var(--pc-600); border-color: var(--pc-600); color: #ffffff; }
 /* Pastille du nombre de cours */
 .edt-semaine-jour-nb {
   min-width: 1.1rem;
@@ -524,7 +524,7 @@
   font-weight: 600;
 }
 .edt-aujourdhui-seance--saisie      { color: #059669; }   /* séance déjà saisie */
-.edt-aujourdhui-seance--a-saisir    { color: #2563eb; }   /* nouvelle séance   */
+.edt-aujourdhui-seance--a-saisir    { color: var(--pc-600); }   /* nouvelle séance   */
 .edt-aujourdhui-seance--sans-cahier { color: #b45309; }   /* pas encore de cahier */
 .edt-aujourdhui-seance--chargement  { color: #9ca3af; }
 /* Phase 54 — séance passée NON saisie (rouge) et séance planifiée (orange) */
@@ -596,7 +596,7 @@
   font-size: 0.68rem;
   font-weight: 600;
 }
-.edt-validite--a-venir { background: #dbeafe; color: #1d4ed8; }   /* bleu : pas encore appliqué */
+.edt-validite--a-venir { background: var(--pc-100); color: var(--pc-700); }   /* bleu : pas encore appliqué */
 .edt-validite--fin     { background: #fef3c7; color: #92400e; }   /* ambre : arrêt programmé */
 .edt-validite--ancien  { background: #e5e7eb; color: #4b5563; }   /* gris : période terminée */
 
@@ -608,7 +608,7 @@
 }
 .edt-creneau--a-venir { border-style: dashed; }                   /* changement programmé */
 .edt-creneau--edition {                /* créneau ouvert dans le formulaire */
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--pc-600);
   outline-offset: 1px;
 }
 
@@ -625,9 +625,9 @@
 
 /* --- Formulaire en mode « modification » --- */
 .edt-add--edition {
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--pc-200);
   border-radius: 8px;
-  background: #eff6ff;
+  background: var(--pc-50);
   padding: 0.9rem;
 }
 .edt-add-date small {                  /* phrase d'aide sous le champ date */

@@ -240,7 +240,7 @@ function LecteurVideo({
             <button
               type="button"
               style={{
-                marginTop: '0.5rem', background: '#2563eb', color: 'white',
+                marginTop: '0.5rem', background: 'var(--pc-600)', color: 'white',
                 border: 'none', padding: '0.5rem 1.25rem', borderRadius: '6px',
                 cursor: 'pointer', fontSize: '0.85rem',
               }}

@@ -243,7 +243,7 @@ const PlanificationWidget: React.FC<PlanificationWidgetProps> = ({
                     style={{
                       marginTop: '2px',
                       fontSize: '0.78rem',
-                      color: '#2563eb',
+                      color: 'var(--pc-600)',
                       fontWeight: 600,
                     }}
                   >

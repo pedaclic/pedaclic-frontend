@@ -40,7 +40,7 @@
   background: #fff; color: var(--ct-gray-700, #374151);
   font: inherit; font-size: 0.85rem; cursor: pointer;
 }
-.jsc-pastille.active { background: var(--ct-blue, #2563eb); border-color: var(--ct-blue, #2563eb); color: #fff; }
+.jsc-pastille.active { background: var(--ct-blue, var(--pc-600)); border-color: var(--ct-blue, var(--pc-600)); color: #fff; }
 
 /* Listes des jours enregistrés (un groupe par calendrier) */
 .jsc-vide { font-size: 0.85rem; color: var(--ct-gray-500, #6b7280); }

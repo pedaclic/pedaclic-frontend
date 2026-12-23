@@ -120,7 +120,7 @@ const ActivationPush: React.FC = () => {
       {etat === 'actif' && (
         <button
           type="button"
-          style={{ ...styleBouton, background: '#fff', color: '#1e40af', border: '1px solid #93c5fd' }}
+          style={{ ...styleBouton, background: '#fff', color: 'var(--pc-800)', border: '1px solid var(--pc-300)' }}
           onClick={desactiver}
           disabled={enCours}
         >

@@ -23,8 +23,8 @@
    - Cartes blanches avec ombres
    - Footer gris foncé */
 :root {
-  --live-primary:      #2563eb;   /* Bleu PedaClic */
-  --live-primary-lite: #dbeafe;   /* Bleu très clair */
+  --live-primary:      var(--pc-600);   /* Bleu PedaClic */
+  --live-primary-lite: var(--pc-100);   /* Bleu très clair */
   --live-danger:       #dc2626;   /* Rouge — En direct */
   --live-danger-lite:  #fee2e2;
   --live-success:      #16a34a;   /* Vert — Terminé */
@@ -109,7 +109,7 @@
   background: var(--live-primary);
   color: #fff;
 }
-.live-btn--primary:hover:not(:disabled) { background: #1d4ed8; }
+.live-btn--primary:hover:not(:disabled) { background: var(--pc-700); }
 
 /* Premium */
 .live-btn--premium {

@@ -408,8 +408,8 @@ const ElveCahierPage: React.FC = () => {
               <span
                 style={{
                   fontSize: '0.72rem',
-                  background: '#eff6ff',
-                  color: '#2563eb',
+                  background: 'var(--pc-50)',
+                  color: 'var(--pc-600)',
                   padding: '2px 8px',
                   borderRadius: 9999,
                 }}

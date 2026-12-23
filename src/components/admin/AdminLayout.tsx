@@ -15,6 +15,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import LogoPedaClic from '../shared/LogoPedaClic';
 
 // ==================== INTERFACES ====================
 
@@ -199,7 +200,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentPage = 'dash
         <header className="admin-sidebar__header">
           {/* CORRIGÉ : <Link> au lieu de <a href> pour le logo */}
           <Link to="/" className="admin-sidebar__logo">
-            <div className="admin-sidebar__logo-icon">📖</div>
+            <LogoPedaClic taille={38} variante="clair" />
             <span>PedaClic</span>
           </Link>
         </header>

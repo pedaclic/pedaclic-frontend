@@ -60,11 +60,11 @@
   gap: 4px;
   align-items: center;
   padding: 4px 6px;
-  background: #eff6ff;            /* fond distinct (bleu très clair) */
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);            /* fond distinct (bleu très clair) */
+  border: 1px solid var(--pc-200);
   border-radius: 6px;
   font-size: 0.8rem;
-  color: #1e40af;
+  color: var(--pc-800);
   animation: rte-toolbar-table-slide-in 180ms ease-out;
 }
 
@@ -80,9 +80,9 @@
   padding: 4px 8px;
   font-size: 0.78rem;
   background: #ffffff;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--pc-200);
   border-radius: 4px;
-  color: #1e40af;
+  color: var(--pc-800);
   cursor: pointer;
   transition: background 0.15s;
   white-space: nowrap;
@@ -90,7 +90,7 @@
 
 .rte-toolbar-table button:hover,
 .rich-text-editor__toolbar--table button:hover {
-  background: #dbeafe;
+  background: var(--pc-100);
 }
 
 .rte-toolbar-table button:disabled,
@@ -104,7 +104,7 @@
 .rich-text-editor__toolbar--table .toolbar-label {
   font-weight: 600;
   margin-right: 6px;
-  color: #1e40af;
+  color: var(--pc-800);
 }
 
 /* ── Responsive : sur mobile, barre tableau scrollable ── */

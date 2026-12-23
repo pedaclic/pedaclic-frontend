@@ -14,11 +14,11 @@
   display: inline-flex;
 }
 .lien-seance-declencheur {
-  color: var(--ct-blue, #2563eb); /* se distingue des autres icônes grises */
+  color: var(--ct-blue, var(--pc-600)); /* se distingue des autres icônes grises */
 }
 .lien-seance-declencheur.is-actif,
 .lien-seance-declencheur:hover {
-  background: var(--ct-blue-xlight, #eff6ff);
+  background: var(--ct-blue-xlight, var(--pc-50));
 }
 
 /* Fenêtre flottante sous le bouton, alignée à droite */
@@ -72,7 +72,7 @@
 .lien-seance-pop__copier {
   border: none;
   border-radius: 8px;
-  background: var(--ct-blue, #2563eb);
+  background: var(--ct-blue, var(--pc-600));
   color: #fff;
   font-weight: 600;
   padding: 0 14px;
@@ -106,9 +106,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1.5px solid var(--ct-blue, #2563eb);
-  background: var(--ct-blue-xlight, #eff6ff);
-  color: var(--ct-blue-dark, #1d4ed8);
+  border: 1.5px solid var(--ct-blue, var(--pc-600));
+  background: var(--ct-blue-xlight, var(--pc-50));
+  color: var(--ct-blue-dark, var(--pc-700));
   border-radius: 8px;
   padding: 6px 12px;
   font-weight: 600;
@@ -135,7 +135,7 @@
 .seance-lien-page__carte p  { color: var(--ct-gray-600, #4b5563); margin: 0 0 18px; }
 .seance-lien-page__btn {
   display: inline-block;
-  background: var(--ct-blue, #2563eb);
+  background: var(--ct-blue, var(--pc-600));
   color: #fff;
   border-radius: 8px;
   padding: 10px 18px;
@@ -147,11 +147,11 @@
 /* Halo identique à la Phase 40, appliqué aux cartes élève */
 .seance-card-eleve.entree-focus {
   animation: entree-pulse 1.5s ease-out 2;
-  border-color: rgba(37, 99, 235, 0.55);
+  border-color: rgba(var(--pc-rgb), 0.55);
 }
 .seance-cible-bandeau {
-  background: var(--ct-blue-xlight, #eff6ff);
-  border: 1px solid #bfdbfe;
+  background: var(--ct-blue-xlight, var(--pc-50));
+  border: 1px solid var(--pc-200);
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 12px;
@@ -196,8 +196,8 @@
   min-height: 44px;
 }
 .eleve-bascule-vue button.is-actif {
-  background: var(--ct-blue, #2563eb);
-  border-color: var(--ct-blue, #2563eb);
+  background: var(--ct-blue, var(--pc-600));
+  border-color: var(--ct-blue, var(--pc-600));
   color: #fff;
 }
 
@@ -233,12 +233,12 @@
   min-height: 44px;
 }
 .medias-type.is-actif {
-  background: var(--ct-blue-xlight, #eff6ff);
-  color: var(--ct-blue-dark, #1d4ed8);
+  background: var(--ct-blue-xlight, var(--pc-50));
+  color: var(--ct-blue-dark, var(--pc-700));
   font-weight: 600;
 }
 .medias-type__n {
-  background: var(--ct-blue, #2563eb);
+  background: var(--ct-blue, var(--pc-600));
   color: #fff;
   border-radius: 999px;
   padding: 1px 8px;
@@ -302,7 +302,7 @@
 .medias-code--image    { background: #dcfce7; color: #166534; }
 .medias-code--audio    { background: #fef3c7; color: #92400e; }
 .medias-code--video    { background: #ede9fe; color: #5b21b6; }
-.medias-code--lien     { background: #dbeafe; color: #1e40af; }
+.medias-code--lien     { background: var(--pc-100); color: var(--pc-800); }
 .medias-code--ebook    { background: #e0f2fe; color: #075985; }
 
 .medias-item__corps {
@@ -321,9 +321,9 @@
 }
 .medias-item__meta { font-size: 0.75rem; color: var(--ct-gray-600, #4b5563); }
 .medias-seance {
-  border: 1px solid #bfdbfe;
-  background: var(--ct-blue-xlight, #eff6ff);
-  color: var(--ct-blue-dark, #1d4ed8);
+  border: 1px solid var(--pc-200);
+  background: var(--ct-blue-xlight, var(--pc-50));
+  color: var(--ct-blue-dark, var(--pc-700));
   border-radius: 999px;
   padding: 3px 10px;
   font-size: 0.75rem;
@@ -347,7 +347,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.medias-btn:hover { border-color: var(--ct-blue, #2563eb); color: var(--ct-blue-dark, #1d4ed8); }
+.medias-btn:hover { border-color: var(--ct-blue, var(--pc-600)); color: var(--ct-blue-dark, var(--pc-700)); }
 .medias-aucun, .medias-vide__sub { color: var(--ct-gray-600, #4b5563); font-size: 0.9rem; }
 .medias-vide {
   background: #fff;

@@ -76,7 +76,7 @@
 
 /* ----- Header de la discipline ----- */
 .discipline-detail__header {
-  background: linear-gradient(135deg, var(--color-primary, #2563eb) 0%, #1e40af 100%);
+  background: linear-gradient(135deg, var(--color-primary, var(--pc-600)) 0%, var(--pc-800) 100%);
   color: white;
   padding: var(--spacing-xl, 2rem);
   position: relative;
@@ -241,9 +241,9 @@
 }
 
 .filter-btn--active {
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
   color: white;
-  border-color: var(--color-primary, #2563eb);
+  border-color: var(--color-primary, var(--pc-600));
 }
 
 .filter-btn__count {
@@ -398,7 +398,7 @@
 }
 
 .breadcrumb-link:hover {
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
 }
 
 .breadcrumb-separator {
@@ -713,7 +713,7 @@
 }
 
 .resource-view__text blockquote {
-  border-left: 4px solid var(--color-primary, #2563eb);
+  border-left: 4px solid var(--color-primary, var(--pc-600));
   padding-left: 1rem;
   margin: 1.5rem 0;
   color: #6b7280;
@@ -828,7 +828,7 @@
 .chapter-card__number {
   width: 48px;
   height: 48px;
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
   color: white;
   border-radius: 8px;
   display: flex;
@@ -1072,7 +1072,7 @@
 
 .resource-card:hover .resource-card__arrow {
   transform: translateX(4px);
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
 }
 
 /* Mode compact */
@@ -1114,7 +1114,7 @@
 
 /* En-tête */
 .resource-form__header {
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
   color: white;
   padding: 1.5rem 2rem;
 }
@@ -1192,8 +1192,8 @@
 .form-select:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: var(--color-primary, #2563eb);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--color-primary, var(--pc-600));
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 .form-textarea {
@@ -1247,8 +1247,8 @@
 }
 
 .form-checkbox input:checked + .form-checkbox__mark {
-  background: var(--color-primary, #2563eb);
-  border-color: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
+  border-color: var(--color-primary, var(--pc-600));
 }
 
 .form-checkbox input:checked + .form-checkbox__mark::after {
@@ -1290,7 +1290,7 @@
 }
 
 .file-upload__label:hover {
-  border-color: var(--color-primary, #2563eb);
+  border-color: var(--color-primary, var(--pc-600));
   background: #f3f4f6;
 }
 
@@ -1326,7 +1326,7 @@
 
 .file-preview__link {
   flex: 1;
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
 }
 
 .file-preview__name {
@@ -1361,7 +1361,7 @@
 
 .upload-progress__fill {
   height: 100%;
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
   transition: width 0.3s ease;
 }
 
@@ -1436,8 +1436,8 @@
 
 .search-input:focus {
   outline: none;
-  border-color: var(--color-primary, #2563eb);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--color-primary, var(--pc-600));
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 /* Filtres */
@@ -1481,7 +1481,7 @@
   width: 40px;
   height: 40px;
   border: 3px solid #f3f4f6;
-  border-top-color: var(--color-primary, #2563eb);
+  border-top-color: var(--color-primary, var(--pc-600));
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1516,7 +1516,7 @@
 }
 
 .resource-list__table th.sortable:hover {
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
 }
 
 .resource-list__table tr:hover {
@@ -1676,8 +1676,8 @@
 }
 
 .pagination-btn:hover:not(:disabled) {
-  background: var(--color-primary, #2563eb);
-  border-color: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
+  border-color: var(--color-primary, var(--pc-600));
   color: white;
 }
 
@@ -1719,12 +1719,12 @@
 }
 
 .btn--primary {
-  background: var(--color-primary, #2563eb);
+  background: var(--color-primary, var(--pc-600));
   color: white;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #1e40af;
+  background: var(--pc-800);
 }
 
 .btn--secondary {

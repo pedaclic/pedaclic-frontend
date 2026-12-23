@@ -66,7 +66,7 @@
 .ts-label-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 .ts-gerer {
   border: 0; background: none; padding: 0; cursor: pointer;
-  color: var(--ct-blue, #2563eb); font: inherit; font-size: 0.8rem; text-decoration: underline;
+  color: var(--ct-blue, var(--pc-600)); font: inherit; font-size: 0.8rem; text-decoration: underline;
 }
 
 /* ─── Mode sombre ───────────────────────────────────────────── */

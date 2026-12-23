@@ -783,8 +783,8 @@ const StatsNotesModal: React.FC<StatsNotesModalProps> = ({
                     padding: '0.6rem 0.8rem',
                     fontSize: '0.85rem',
                     fontWeight: actif ? 700 : 500,
-                    color: actif ? '#2563eb' : '#6b7280',
-                    borderBottom: `2px solid ${actif ? '#2563eb' : 'transparent'}`,
+                    color: actif ? 'var(--pc-600)' : '#6b7280',
+                    borderBottom: `2px solid ${actif ? 'var(--pc-600)' : 'transparent'}`,
                     marginBottom: -1,
                   }}
                 >
@@ -816,7 +816,7 @@ const StatsNotesModal: React.FC<StatsNotesModalProps> = ({
                 borderBottom: '2px solid #e5e7eb',
               }}
             >
-              <TrendingUp size={16} style={{ color: '#2563eb' }} />
+              <TrendingUp size={16} style={{ color: 'var(--pc-600)' }} />
               <h4
                 id="stats-notes-section-generale"
                 style={{ margin: 0, fontSize: '1rem', color: '#111827', fontWeight: 700 }}
@@ -906,7 +906,7 @@ const StatsNotesModal: React.FC<StatsNotesModalProps> = ({
                 borderBottom: '2px solid #e5e7eb',
               }}
             >
-              <Users size={16} style={{ color: '#2563eb' }} />
+              <Users size={16} style={{ color: 'var(--pc-600)' }} />
               <h4
                 id="stats-notes-section-sexe"
                 style={{ margin: 0, fontSize: '1rem', color: '#111827', fontWeight: 700 }}
@@ -959,7 +959,7 @@ const StatsNotesModal: React.FC<StatsNotesModalProps> = ({
                       marginBottom: 10, paddingBottom: 6, borderBottom: '2px solid #e5e7eb',
                     }}
                   >
-                    <BookOpen size={16} style={{ color: '#2563eb' }} />
+                    <BookOpen size={16} style={{ color: 'var(--pc-600)' }} />
                     <h4 style={{ margin: 0, fontSize: '1rem', color: '#111827', fontWeight: 700 }}>
                       Taux de réussite par compétence
                     </h4>
@@ -1014,7 +1014,7 @@ const StatsNotesModal: React.FC<StatsNotesModalProps> = ({
                       marginBottom: 10, paddingBottom: 6, borderBottom: '2px solid #e5e7eb',
                     }}
                   >
-                    <User size={16} style={{ color: '#2563eb' }} />
+                    <User size={16} style={{ color: 'var(--pc-600)' }} />
                     <h4 style={{ margin: 0, fontSize: '1rem', color: '#111827', fontWeight: 700 }}>
                       Synthèse individuelle
                     </h4>

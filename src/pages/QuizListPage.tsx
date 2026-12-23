@@ -107,7 +107,7 @@ const QuizListPage: React.FC = () => {
       {/* États */}
       {loading && (
         <div style={{ textAlign: 'center', padding: '3rem', color: '#6b7280' }}>
-          <div style={{ width: 36, height: 36, border: '3px solid #e5e7eb', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
+          <div style={{ width: 36, height: 36, border: '3px solid #e5e7eb', borderTopColor: 'var(--pc-600)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
           Chargement des quiz...
         </div>
       )}
@@ -202,7 +202,7 @@ const QuizListPage: React.FC = () => {
 
                 {/* Méta-infos */}
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
-                  <span style={{ fontSize: '0.75rem', background: '#eff6ff', color: '#2563eb', padding: '0.2rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.75rem', background: 'var(--pc-50)', color: 'var(--pc-600)', padding: '0.2rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
                     📝 {nbQ} question{nbQ > 1 ? 's' : ''}
                   </span>
                   <span style={{ fontSize: '0.75rem', background: '#f3f4f6', color: '#374151', padding: '0.2rem 0.55rem', borderRadius: 20, fontWeight: 600 }}>
@@ -224,7 +224,7 @@ const QuizListPage: React.FC = () => {
                   onClick={e => { e.stopPropagation(); canAccess && navigate(`/quiz-avance/${quiz.id}`); }}
                   style={{
                     marginTop: 'auto', padding: '0.55rem 1rem',
-                    background: canAccess ? '#2563eb' : '#e5e7eb',
+                    background: canAccess ? 'var(--pc-600)' : '#e5e7eb',
                     color: canAccess ? 'white' : '#9ca3af',
                     border: 'none', borderRadius: 8,
                     fontWeight: 600, fontSize: '0.85rem',

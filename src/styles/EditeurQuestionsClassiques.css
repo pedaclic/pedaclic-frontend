@@ -92,10 +92,10 @@
   background: #fff;
   transition: box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
 }
-.eqc-item--ouvert { border-color: #93c5fd; box-shadow: 0 2px 10px rgba(37, 99, 235, 0.08); }
+.eqc-item--ouvert { border-color: var(--pc-300); box-shadow: 0 2px 10px rgba(var(--pc-rgb), 0.08); }
 .eqc-item--incomplet { border-left: 4px solid #f59e0b; }        /* repère visuel */
 .eqc-item--glisse { opacity: 0.45; }                             /* élément en cours de glisser */
-.eqc-item--cible { border-color: #2563eb; border-style: dashed; } /* point de dépôt */
+.eqc-item--cible { border-color: var(--pc-600); border-style: dashed; } /* point de dépôt */
 
 /* En-tête : poignée | titre cliquable | ↑ ↓ */
 .eqc-entete {
@@ -129,7 +129,7 @@
   flex-shrink: 0;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   font-size: 0.78rem;
   font-weight: 700;
@@ -184,8 +184,8 @@
 }
 .eqc-champ:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.15);
 }
 
 /* Options de réponse */
@@ -248,12 +248,12 @@
   color: inherit;
 }
 .eqc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.eqc-btn--primaire { background: #2563eb; color: #fff; }
-.eqc-btn--primaire:hover { background: #1d4ed8; }
+.eqc-btn--primaire { background: var(--pc-600); color: #fff; }
+.eqc-btn--primaire:hover { background: var(--pc-700); }
 .eqc-btn--contour { border-color: #cbd5e1; background: #fff; color: #334155; }
-.eqc-btn--contour:hover:not(:disabled) { border-color: #2563eb; color: #1d4ed8; }
-.eqc-btn--leger { color: #2563eb; }
-.eqc-btn--leger:hover { background: #eff6ff; }
+.eqc-btn--contour:hover:not(:disabled) { border-color: var(--pc-600); color: var(--pc-700); }
+.eqc-btn--leger { color: var(--pc-600); }
+.eqc-btn--leger:hover { background: var(--pc-50); }
 .eqc-btn--danger { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
 .eqc-ajout { align-self: center; }
 
@@ -271,7 +271,7 @@
   color: #475569;
   cursor: pointer;
 }
-.eqc-icone:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+.eqc-icone:hover:not(:disabled) { border-color: var(--pc-600); color: var(--pc-600); }
 .eqc-icone:disabled { opacity: 0.35; cursor: not-allowed; }
 .eqc-icone--danger:hover:not(:disabled) { border-color: #dc2626; color: #dc2626; }
 

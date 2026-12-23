@@ -95,7 +95,7 @@
   display: flex;
   justify-content: flex-end;
   padding: 0 1rem;
-  background: #1f2937;                 /* même fond que le pied de page */
+  background: #151a55;                 /* indigo foncé : prolonge le pied de page */
 }
 
 /* Pied de page masqué : la barre devient discrète, couleur de la page */
@@ -108,11 +108,24 @@
   padding: 0.35rem 0.75rem;
   border: none;
   background: none;
-  color: #94a3b8;
+  color: #c3caee;                      /* indigo pâle, lisible sur le fond foncé */
   font-size: 0.78rem;
   cursor: pointer;
 }
 .layout__footer-toggle button:hover,
 .layout__footer-toggle button:focus-visible { color: #ffffff; text-decoration: underline; }
 .layout__footer-toggle--masque button { color: var(--color-text-light, #6b7280); }
-.layout__footer-toggle--masque button:hover { color: var(--color-primary, #2563eb); }
+.layout__footer-toggle--masque button:hover { color: var(--color-primary, var(--pc-600)); }
+
+/* ==================== TÉLÉPHONE ==================== */
+
+/**
+ * Sur petit écran, le contenu suit la largeur du téléphone.
+ * En mode « flex », les pages centrées (margin: auto) prenaient la largeur de
+ * leur contenu et débordaient à droite : on repasse en affichage simple.
+ */
+@media (max-width: 768px) {
+  .layout__main {
+    display: block;
+  }
+}

@@ -13,17 +13,17 @@
 
 :root {
   /* Couleurs parent (cohérentes avec la palette PedaClic) */
-  --parent-primary: #2563eb;         /* Bleu principal */
-  --parent-primary-dark: #1e40af;    /* Bleu foncé (hover) */
-  --parent-primary-light: #dbeafe;   /* Bleu très clair (fond) */
+  --parent-primary: var(--pc-600);         /* Bleu principal */
+  --parent-primary-dark: var(--pc-800);    /* Bleu foncé (hover) */
+  --parent-primary-light: var(--pc-100);   /* Bleu très clair (fond) */
   --parent-secondary: #10b981;       /* Vert secondaire */
   --parent-secondary-light: #d1fae5; /* Vert très clair */
   --parent-warning: #f59e0b;         /* Orange avertissement */
   --parent-warning-light: #fef3c7;   /* Orange clair */
   --parent-error: #ef4444;           /* Rouge erreur */
   --parent-error-light: #fee2e2;     /* Rouge clair */
-  --parent-info: #3b82f6;            /* Bleu info */
-  --parent-info-light: #eff6ff;      /* Bleu info clair */
+  --parent-info: var(--pc-500);            /* Bleu info */
+  --parent-info-light: var(--pc-50);      /* Bleu info clair */
 
   /* Couleurs neutres parent */
   --parent-bg: #f8fafc;              /* Fond général */
@@ -128,7 +128,7 @@
 .parent-btn-primary:hover {
   background-color: var(--parent-primary-dark);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--pc-rgb), 0.3);
 }
 
 .parent-btn-primary:disabled {
@@ -250,7 +250,7 @@
 .parent-input:focus {
   outline: none;
   border-color: var(--parent-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.15);
 }
 
 .parent-input:disabled {

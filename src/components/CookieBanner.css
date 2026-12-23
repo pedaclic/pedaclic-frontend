@@ -2,7 +2,7 @@
  * ============================================================================
  * STYLES BANDEAU COOKIES - PedaClic
  * ============================================================================
- * Charte : bleu #2563eb, gris #1f2937
+ * Charte : fond indigo foncé, bouton safran (voir charte.css)
  *
  * @author PedaClic Team
  */
@@ -12,8 +12,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: #1f2937;
-  color: #e5e7eb;
+  background: #151a55;
+  color: #e3e8fa;
   padding: 1rem 1.25rem;
   z-index: 9999;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
@@ -38,20 +38,20 @@
 }
 
 .cookie-banner__link {
-  color: #60a5fa;
+  color: #f2b544;
   text-decoration: underline;
   font-weight: 500;
 }
 
 .cookie-banner__link:hover {
-  color: #93c5fd;
+  color: #ffd98a;
 }
 
 .cookie-banner__btn {
   flex-shrink: 0;
-  background: #2563eb;
+  background: #f2b544;
   border: none;
-  color: white;
+  color: #171a45;
   padding: 0.5rem 1.25rem;
   border-radius: 6px;
   font-weight: 600;
@@ -61,7 +61,7 @@
 }
 
 .cookie-banner__btn:hover {
-  background: #1d4ed8;
+  background: #ffc65c;
 }
 
 @media (max-width: 640px) {

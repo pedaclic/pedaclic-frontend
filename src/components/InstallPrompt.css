@@ -34,7 +34,7 @@
   margin: 0 auto;
   background: #ffffff;
   border-radius: 16px;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(var(--pc-rgb), 0.1);
   padding: 16px 20px;
   display: flex;
   align-items: center;
@@ -57,7 +57,7 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  background: linear-gradient(135deg, var(--pc-600), var(--pc-500));
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -95,7 +95,7 @@
 
 /* --- Bouton Installer --- */
 .install-prompt__btn--primary {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  background: linear-gradient(135deg, var(--pc-600), var(--pc-700));
   color: #ffffff;
   border: none;
   padding: 10px 20px;
@@ -109,7 +109,7 @@
 
 .install-prompt__btn--primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 12px rgba(var(--pc-rgb), 0.4);
 }
 
 .install-prompt__btn--primary:active {
@@ -157,7 +157,7 @@
 }
 
 .install-prompt__ios-icon {
-  color: #2563eb;
+  color: var(--pc-600);
   vertical-align: middle;
 }
 

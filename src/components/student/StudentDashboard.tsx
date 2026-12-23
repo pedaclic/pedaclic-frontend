@@ -365,7 +365,7 @@ const StudentDashboard: React.FC = () => {
       <div className="sd-stats-grid">
         {/* Quiz passés */}
         <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: '#eff6ff', color: '#3b82f6' }}>
+          <div className="sd-stat-icon" style={{ background: 'var(--pc-50)', color: 'var(--pc-500)' }}>
             <BookOpen size={22} />
           </div>
           <div className="sd-stat-content">
@@ -461,9 +461,9 @@ const StudentDashboard: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <span style={{
               fontFamily: 'monospace', fontSize: '1.4rem', fontWeight: 700,
-              letterSpacing: '0.1em', background: '#eff6ff', color: '#2563eb',
+              letterSpacing: '0.1em', background: 'var(--pc-50)', color: 'var(--pc-600)',
               padding: '0.75rem 1.5rem', borderRadius: '12px',
-              border: '2px dashed #93c5fd', userSelect: 'all',
+              border: '2px dashed var(--pc-300)', userSelect: 'all',
             }}>
               {codeParent}
             </span>
@@ -634,8 +634,8 @@ const StudentDashboard: React.FC = () => {
                         padding: '0.5rem 0.9rem',
                         background: 'transparent',
                         border: 'none',
-                        borderBottom: actif ? '2px solid #2563eb' : '2px solid transparent',
-                        color: actif ? '#2563eb' : '#6b7280',
+                        borderBottom: actif ? '2px solid var(--pc-600)' : '2px solid transparent',
+                        color: actif ? 'var(--pc-600)' : '#6b7280',
                         fontWeight: 600,
                         fontSize: '0.9rem',
                         cursor: 'pointer',
@@ -647,8 +647,8 @@ const StudentDashboard: React.FC = () => {
                       {o.libelle}
                       <span style={{
                         fontSize: '0.72rem',
-                        background: actif ? '#eff6ff' : '#f1f5f9',
-                        color: actif ? '#2563eb' : '#475569',
+                        background: actif ? 'var(--pc-50)' : '#f1f5f9',
+                        color: actif ? 'var(--pc-600)' : '#475569',
                         padding: '1px 8px',
                         borderRadius: 9999,
                         fontWeight: 700,
@@ -741,8 +741,8 @@ const StudentDashboard: React.FC = () => {
                           {t.rubriqueNom && (
                             <span style={{
                               fontSize: '0.7rem',
-                              background: '#eff6ff',
-                              color: '#2563eb',
+                              background: 'var(--pc-50)',
+                              color: 'var(--pc-600)',
                               padding: '2px 8px',
                               borderRadius: 9999,
                               fontWeight: 600,
@@ -764,7 +764,7 @@ const StudentDashboard: React.FC = () => {
                             dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }}
                           />
                         )}
-                        <span style={{ fontSize: '0.8rem', color: '#2563eb', marginTop: '0.25rem', display: 'block' }}>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--pc-600)', marginTop: '0.25rem', display: 'block' }}>
                           📅 Échéance : {t.dateEcheance.toLocaleDateString('fr-FR')}
                           {t.heureEcheance && ` à ${t.heureEcheance}`}
                           {t.matiere && ` • 📚 ${t.matiere}`}
@@ -778,7 +778,7 @@ const StudentDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTravauxTousVisibles((v) => !v)}
-                      style={{ alignSelf: 'flex-start', fontSize: '0.8rem', padding: '4px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: '#f8fafc', cursor: 'pointer', color: '#2563eb', fontWeight: 600 }}
+                      style={{ alignSelf: 'flex-start', fontSize: '0.8rem', padding: '4px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: '#f8fafc', cursor: 'pointer', color: 'var(--pc-600)', fontWeight: 600 }}
                     >
                       {travauxTousVisibles ? 'Afficher moins' : `Afficher tout (${travauxFiltres.length})`}
                     </button>
@@ -836,9 +836,9 @@ const StudentDashboard: React.FC = () => {
           )}
         </div>
         {!currentUser?.isPremium && (
-          <div style={{ marginTop: '1.25rem', padding: '1rem', background: '#eff6ff', borderRadius: '12px', border: '1px solid #93c5fd' }}>
-            <p style={{ fontWeight: 600, color: '#1e40af', marginBottom: '0.5rem' }}>Passer Premium</p>
-            <p style={{ fontSize: '0.875rem', color: '#3b82f6', marginBottom: '0.75rem' }}>
+          <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'var(--pc-50)', borderRadius: '12px', border: '1px solid var(--pc-300)' }}>
+            <p style={{ fontWeight: 600, color: 'var(--pc-800)', marginBottom: '0.5rem' }}>Passer Premium</p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--pc-500)', marginBottom: '0.75rem' }}>
               Accédez aux cours et aux quiz Premium, à la carte ou en illimité.
             </p>
             <button

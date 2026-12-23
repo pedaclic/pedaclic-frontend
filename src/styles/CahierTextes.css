@@ -6,10 +6,10 @@
 
 /* ─── Variables ─────────────────────────────────────────────── */
 :root {
-  --ct-blue:         #2563eb;
-  --ct-blue-dark:    #1d4ed8;
-  --ct-blue-light:   #dbeafe;
-  --ct-blue-xlight:  #eff6ff;
+  --ct-blue:         var(--pc-600);
+  --ct-blue-dark:    var(--pc-700);
+  --ct-blue-light:   var(--pc-100);
+  --ct-blue-xlight:  var(--pc-50);
   --ct-green:        #059669;
   --ct-green-light:  #d1fae5;
   --ct-amber:        #d97706;
@@ -80,12 +80,12 @@
   align-items: center;
   gap: 0.4rem;
   transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 2px 6px rgba(var(--pc-rgb), 0.3);
 }
 .btn-primary:hover {
   background: var(--ct-blue-dark);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 12px rgba(var(--pc-rgb), 0.4);
 }
 .btn-primary:active { transform: translateY(0); }
 
@@ -616,7 +616,7 @@
 }
 .form-input:focus, .form-select:focus, .form-textarea:focus {
   border-color: var(--ct-blue);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.08);
 }
 .form-textarea { resize: vertical; min-height: 80px; }
 .form-row {
@@ -795,7 +795,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.85rem 1rem;
-  background: linear-gradient(135deg, var(--ct-blue) 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, var(--ct-blue) 0%, var(--pc-500) 100%);
   color: white;
 }
 .nav-sidebar-icon { font-size: 1rem; }
@@ -868,7 +868,7 @@
 }
 .nav-week-item:hover { background: var(--ct-blue-xlight); color: var(--ct-blue); }
 .nav-week-item.active {
-  background: #eff6ff;
+  background: var(--pc-50);
   color: var(--ct-blue);
   font-weight: 700;
 }
@@ -989,16 +989,16 @@
    s'est arrêté la fois précédente.
    ───────────────────────────────────────────────────────────── */
 @keyframes entree-pulse {
-  0%   { box-shadow: 0 0 0 0   rgba(37, 99, 235, 0.55); }
-  60%  { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);    }
-  100% { box-shadow: 0 0 0 0   rgba(37, 99, 235, 0);    }
+  0%   { box-shadow: 0 0 0 0   rgba(var(--pc-rgb), 0.55); }
+  60%  { box-shadow: 0 0 0 10px rgba(var(--pc-rgb), 0);    }
+  100% { box-shadow: 0 0 0 0   rgba(var(--pc-rgb), 0);    }
 }
 .entree-card.entree-focus {
   /* L'animation se joue 2 fois (≈ 3 s total) puis le halo disparaît.
      `forwards` garde l'état final pour éviter un retour brusque. */
   animation: entree-pulse 1.5s ease-out 2;
   /* Légère élévation pour appuyer le focus pendant l'animation. */
-  border-color: rgba(37, 99, 235, 0.55);
+  border-color: rgba(var(--pc-rgb), 0.55);
 }
 
 /* Numéro de séance */
@@ -1572,7 +1572,7 @@
   .cahier-detail-header {
     box-shadow: none;
     border: none;
-    border-bottom: 2px solid #2563eb;
+    border-bottom: 2px solid var(--pc-600);
     padding: 0.75rem 0 0.75rem;
     margin-bottom: 1rem;
     page-break-after: avoid;
@@ -1980,9 +1980,9 @@
   min-height: 40px;
   padding: 0 0.9rem;
   font-weight: 600;
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px dashed #93c5fd;
+  color: var(--pc-700);
+  background: var(--pc-50);
+  border: 1px dashed var(--pc-300);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -2001,3 +2001,16 @@
 [data-theme="dark"] .entrees-jour-alerte { background: #431407; color: #fed7aa; border-color: #9a3412; }
 [data-theme="dark"] .activites-sec__retirer { background: transparent; border-color: #475569; color: #fca5a5; }
 [data-theme="dark"] .activites-sec__ajouter { background: #1e3a8a33; color: #93c5fd; }
+
+/* ─── Téléphone : en-tête du cahier et éditeur de séance ─────────
+   Les boutons passent à la ligne et le formulaire suit l'écran.
+   !important : la grille des champs est écrite dans le composant.  */
+@media (max-width: 768px) {
+  .cahier-detail-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
+  .editor-layout { align-items: stretch; }
+  .editor-layout__form .form-row { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ─── Mode sombre : titres lisibles sur fond foncé ───────────── */
+[data-theme="dark"] .cahier-page-title,
+[data-theme="dark"] .cahier-card-titre { color: #f1f5f9; }

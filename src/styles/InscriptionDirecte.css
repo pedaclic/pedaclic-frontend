@@ -5,9 +5,9 @@
    ============================================================ */
 
 .idm-overlay {
-  --idm-primary: #2563eb;
-  --idm-primary-dark: #1e40af;
-  --idm-primary-light: #eff6ff;
+  --idm-primary: var(--pc-600);
+  --idm-primary-dark: var(--pc-800);
+  --idm-primary-light: var(--pc-50);
   --idm-success: #10b981;
   --idm-success-light: #ecfdf5;
   --idm-warning: #f59e0b;
@@ -156,12 +156,12 @@
   align-items: flex-start;
   gap: 0.625rem;
   background: var(--idm-primary-light);
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--pc-200);
   border-radius: var(--idm-radius);
   padding: 0.75rem 1rem;
 }
 .idm-notice__icone { font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
-.idm-notice__texte { font-size: 0.8125rem; color: #1e40af; line-height: 1.5; margin: 0; }
+.idm-notice__texte { font-size: 0.8125rem; color: var(--pc-800); line-height: 1.5; margin: 0; }
 
 .idm-champ-recherche { position: relative; display: flex; align-items: center; }
 .idm-champ-recherche__icone {
@@ -184,7 +184,7 @@
 }
 .idm-input:focus {
   border-color: var(--idm-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.12);
 }
 .idm-champ-recherche__effacer {
   position: absolute;
@@ -245,7 +245,7 @@
 }
 .idm-carte-eleve:hover {
   border-color: var(--idm-primary);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  box-shadow: 0 2px 8px rgba(var(--pc-rgb), 0.08);
 }
 .idm-carte-eleve--inscrit {
   background: var(--idm-success-light);
@@ -458,8 +458,8 @@
 }
 .idm-bulk-textarea:focus {
   outline: none;
-  border-color: var(--idm-blue, #2563eb);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--idm-blue, var(--pc-600));
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.15);
 }
 .idm-bulk-textarea:disabled {
   background: #f3f4f6;

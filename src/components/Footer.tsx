@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { GraduationCap, Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, FileText, Scale, Shield, PlayCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Youtube, Heart, FileText, Scale, Shield, PlayCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import LogoPedaClic from './shared/LogoPedaClic';
 import './Footer.css';
 
 const Footer: React.FC = () => {
@@ -45,11 +46,13 @@ const Footer: React.FC = () => {
 
   return (
     <footer className="footer">
+      {/* Liseré tissé (décoratif) — voir styles/charte.css */}
+      <div className="lisere-tisse" aria-hidden="true" />
       <div className="footer__main">
         <div className="footer__container">
           <div className="footer__column footer__column--about">
             <Link to="/" className="footer__logo">
-              <GraduationCap className="footer__logo-icon" size={36} />
+              <LogoPedaClic className="footer__logo-icon" taille={38} variante="clair" />
               <div className="footer__logo-text">
                 <span className="footer__logo-name">PedaClic</span>
                 <span className="footer__logo-tagline">L'école en un clic</span>
@@ -61,7 +64,7 @@ const Footer: React.FC = () => {
           </div>
 
           <div className="footer__column">
-            <h3 className="footer__title"><span className="footer__title-icon">📚</span>Plateforme</h3>
+            <h3 className="footer__title">Plateforme</h3>
             <nav className="footer__nav">
               <ul className="footer__list">
                 {platformLinks.map((link, index) => (
@@ -74,7 +77,7 @@ const Footer: React.FC = () => {
           </div>
 
           <div className="footer__column">
-            <h3 className="footer__title"><span className="footer__title-icon">📖</span>Ressources</h3>
+            <h3 className="footer__title">Ressources</h3>
             <nav className="footer__nav">
               <ul className="footer__list">
                 {resourceLinks.map((link, index) => (
@@ -94,7 +97,7 @@ const Footer: React.FC = () => {
           </div>
 
           <div className="footer__column">
-            <h3 className="footer__title"><span className="footer__title-icon">📞</span>Contact</h3>
+            <h3 className="footer__title">Contact</h3>
             <div className="footer__contact">
               <a href="mailto:contact@pedaclic.sn" className="footer__contact-item">
                 <Mail size={16} className="footer__contact-icon" /><span>contact@pedaclic.sn</span>

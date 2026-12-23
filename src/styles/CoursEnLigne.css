@@ -9,9 +9,9 @@
    VARIABLES — Cohérentes avec le thème PedaClic existant
    ──────────────────────────────────────────────────────────── */
 :root {
-  --cours-primary:       #2563eb;  /* Bleu PedaClic */
-  --cours-primary-dark:  #1d4ed8;
-  --cours-primary-light: #eff6ff;
+  --cours-primary:       var(--pc-600);  /* Bleu PedaClic */
+  --cours-primary-dark:  var(--pc-700);
+  --cours-primary-light: var(--pc-50);
   --cours-success:       #16a34a;
   --cours-warning:       #ca8a04;
   --cours-danger:        #dc2626;
@@ -42,7 +42,7 @@
 
 /* Badge matière — bleu primaire */
 .badge--matiere {
-  background: #dbeafe;
+  background: var(--pc-100);
   color: var(--cours-primary);
 }
 
@@ -195,7 +195,7 @@
   animation: spin 0.7s linear infinite;
 }
 .spinner--blue {
-  border-color: rgba(37,99,235,0.25);
+  border-color: rgba(var(--pc-rgb),0.25);
   border-top-color: var(--cours-primary);
   width: 28px;
   height: 28px;
@@ -224,7 +224,7 @@
 }
 .progression-bar__fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--cours-primary), #60a5fa);
+  background: linear-gradient(90deg, var(--cours-primary), var(--pc-400));
   border-radius: 9999px;
   transition: width 0.5s ease;
 }
@@ -252,7 +252,7 @@
 /* ── Hero ── */
 .cours-catalogue__hero {
   /* Dégradé bleu cohérent avec le header PedaClic */
-  background: linear-gradient(135deg, var(--cours-primary) 0%, #1e40af 100%);
+  background: linear-gradient(135deg, var(--cours-primary) 0%, var(--pc-800) 100%);
   color: #fff;
   padding: 48px 24px;
   text-align: center;
@@ -343,7 +343,7 @@
 .cours-catalogue__search-input:focus {
   outline: none;
   border-color: var(--cours-primary);
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb),0.1);
 }
 
 .cours-catalogue__select {
@@ -418,7 +418,7 @@
   position: relative;
   height: 140px;
   overflow: hidden;
-  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  background: linear-gradient(135deg, var(--pc-100), var(--pc-200));
 }
 .cours-card__cover img {
   width: 100%;
@@ -631,7 +631,7 @@
   padding: 20px;
   min-width: 220px;
   max-width: 260px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--pc-200);
 }
 .cours-detail__progression-card h3 {
   font-size: 0.9rem;
@@ -1052,7 +1052,7 @@
 .cours-editor__input:focus  {
   outline: none;
   border-color: var(--cours-primary);
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb),0.1);
 }
 .cours-editor__input--sm { width: auto; }
 
@@ -1198,7 +1198,7 @@
   border: 1.5px solid transparent;
 }
 .cours-editor__section-item:hover             { background: var(--cours-gray-100); }
-.cours-editor__section-item--active           { background: var(--cours-primary-light); border-color: #bfdbfe; }
+.cours-editor__section-item--active           { background: var(--cours-primary-light); border-color: var(--pc-200); }
 .cours-editor__section-item--drag-over        { border-color: var(--cours-primary); background: var(--cours-primary-light); }
 
 .cours-editor__section-drag {
@@ -1356,7 +1356,7 @@
   transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
 .editor-bloc--dragging   { opacity: 0.4; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
-.editor-bloc--drag-over  { border-color: var(--cours-primary); box-shadow: 0 0 0 2px rgba(37,99,235,0.25); background: var(--cours-primary-light); }
+.editor-bloc--drag-over  { border-color: var(--cours-primary); box-shadow: 0 0 0 2px rgba(var(--pc-rgb),0.25); background: var(--cours-primary-light); }
 
 /* En-tête du bloc */
 .editor-bloc__header {
@@ -1660,7 +1660,7 @@
   border: 1px solid var(--cours-gray-200);
 }
 .stats-card--success  { background: #f0fdf4; border-color: #86efac; }
-.stats-card--info     { background: var(--cours-primary-light); border-color: #bfdbfe; }
+.stats-card--info     { background: var(--cours-primary-light); border-color: var(--pc-200); }
 .stats-card--primary  { background: #faf5ff; border-color: #d8b4fe; }
 
 .stats-card__val {
@@ -1856,7 +1856,7 @@
 .prof-cours-catalogue__select:focus {
   outline: none;
   border-color: var(--cours-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.10);
 }
 /* Bandeau d'information (prof non Premium) */
 .prof-cours-catalogue__info {

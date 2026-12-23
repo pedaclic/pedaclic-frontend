@@ -21,7 +21,7 @@
 
 /* Bandeau dégradé bleu PedaClic */
 .eleve-cahiers-liste-hero {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  background: linear-gradient(135deg, var(--pc-700) 0%, var(--pc-600) 100%);
   color: #fff;
   padding: 28px 24px;
   border-radius: 14px;
@@ -88,12 +88,12 @@
 }
 
 .eleve-cahier-card:hover {
-  box-shadow: 0 6px 24px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 6px 24px rgba(var(--pc-rgb), 0.12);
   transform: translateY(-2px);
 }
 
 .eleve-cahier-card:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--pc-600);
   outline-offset: 2px;
 }
 
@@ -114,8 +114,8 @@
 .eleve-cahier-card-matiere {
   display: inline-block;
   padding: 2px 10px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--pc-100);
+  color: var(--pc-700);
   border-radius: 9999px;
   font-size: 0.72rem;
   font-weight: 600;
@@ -175,7 +175,7 @@
   bottom: 14px;
   right: 16px;
   font-size: 1.2rem;
-  color: #2563eb;
+  color: var(--pc-600);
   opacity: 0.5;
   transition: opacity 0.2s;
 }

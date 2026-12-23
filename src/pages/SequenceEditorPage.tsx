@@ -274,7 +274,7 @@ const SeanceCardEdit: React.FC<SeanceCardEditProps> = ({
                   estEvaluation: e.target.checked,
                   typeEvaluation: e.target.checked ? (seance.typeEvaluation ?? 'formative') : undefined,
                 })}
-                style={{ width: 16, height: 16, accentColor: '#2563eb' }}
+                style={{ width: 16, height: 16, accentColor: 'var(--pc-600)' }}
               />
               Cette séance est une évaluation
             </label>
@@ -331,7 +331,7 @@ const SeanceCardEdit: React.FC<SeanceCardEditProps> = ({
                 type="checkbox"
                 checked={seance.exporterVersCahier}
                 onChange={(e) => update({ exporterVersCahier: e.target.checked })}
-                style={{ width: 16, height: 16, accentColor: '#2563eb' }}
+                style={{ width: 16, height: 16, accentColor: 'var(--pc-600)' }}
               />
               Inclure dans l'export vers le Cahier de Textes
             </label>
@@ -1099,7 +1099,7 @@ const SequenceEditorPage: React.FC = () => {
     <>
     <p style={{ fontSize: '0.8rem', color: '#f59e0b', marginTop: 6 }}>
       ⚠️ Aucun cahier pour {form.matiere} – {form.niveau}.{' '}
-      <a href="/prof/cahiers" style={{ color: '#2563eb', textDecoration: 'underline' }}>
+      <a href="/prof/cahiers" style={{ color: 'var(--pc-600)', textDecoration: 'underline' }}>
         Créer un cahier
       </a>
     </p>

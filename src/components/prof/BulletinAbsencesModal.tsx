@@ -268,10 +268,10 @@ const BulletinAbsencesModal: React.FC<BulletinAbsencesModalProps> = ({
                     onClick={() => setPreset(opt.v)}
                     style={{
                       padding: '0.35rem 0.7rem',
-                      border: `1px solid ${actif ? '#2563eb' : '#d1d5db'}`,
+                      border: `1px solid ${actif ? 'var(--pc-600)' : '#d1d5db'}`,
                       borderRadius: 6,
-                      background: actif ? '#eff6ff' : '#ffffff',
-                      color: actif ? '#1e40af' : '#374151',
+                      background: actif ? 'var(--pc-50)' : '#ffffff',
+                      color: actif ? 'var(--pc-800)' : '#374151',
                       fontWeight: actif ? 600 : 500,
                       fontSize: '0.78rem',
                       cursor: 'pointer',

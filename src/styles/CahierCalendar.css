@@ -41,7 +41,7 @@
   color: #4b5563;
   transition: all 0.2s;
 }
-.calendar-nav-btn:hover { border-color: #2563eb; color: #2563eb; }
+.calendar-nav-btn:hover { border-color: var(--pc-600); color: var(--pc-600); }
 
 /* Grille jours semaine */
 .calendar-weekdays {
@@ -79,7 +79,7 @@
 .calendar-day.other-month { background: #fafafa; }
 .calendar-day.other-month .calendar-day-num { color: #d1d5db; }
 .calendar-day.today .calendar-day-num {
-  background: #2563eb;
+  background: var(--pc-600);
   color: white;
   border-radius: 50%;
   width: 24px;
@@ -88,7 +88,7 @@
   align-items: center;
   justify-content: center;
 }
-.calendar-day.selected { background: #eff6ff; }
+.calendar-day.selected { background: var(--pc-50); }
 
 .calendar-day-num {
   font-size: 0.82rem;
@@ -226,9 +226,9 @@
     cursor: pointer;
     flex-shrink: 0;
   }
-  .calendar-week-day.selected { background: #2563eb; color: white; }
+  .calendar-week-day.selected { background: var(--pc-600); color: white; }
   .calendar-week-day-name { font-size: 0.65rem; font-weight: 700; }
   .calendar-week-day-num { font-size: 1rem; font-weight: 700; }
-  .calendar-week-day-dot { width: 4px; height: 4px; border-radius: 50%; background: #2563eb; margin-top: 2px; }
+  .calendar-week-day-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--pc-600); margin-top: 2px; }
   .calendar-week-day.selected .calendar-week-day-dot { background: white; }
 }

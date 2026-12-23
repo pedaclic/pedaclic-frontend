@@ -28,8 +28,7 @@
   right: 0;
   z-index: var(--z-fixed);
   background-color: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
+  border-bottom: 1px solid var(--color-border);   /* trait fin, sans ombre : plus sobre */
 }
 
 /**
@@ -91,9 +90,10 @@
  * Nom "PedaClic"
  */
 .header__logo-name {
+  font-family: var(--font-titre);
   font-size: var(--text-xl);
   font-weight: var(--font-bold);
-  color: var(--color-primary);
+  color: var(--color-text);
 }
 
 /**
@@ -186,7 +186,7 @@
  * Lien actif - route courante
  */
 .header__nav-link--active {
-  background-color: rgba(37, 99, 235, 0.1);
+  background-color: rgba(var(--pc-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -202,24 +202,22 @@
  * CTA Premium dans la nav — visible uniquement si non-Premium
  */
 .header__nav-link--premium-cta {
-  color: #d97706;
+  color: #171a45;
   font-weight: 600;
-  border: 1.5px solid #fde68a;
-  border-radius: 20px;
+  border: 1px solid var(--pc-safran);
+  border-radius: var(--radius-md);
   padding: 0.3rem 0.85rem;
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  background: #fdf3de;
   transition: all 0.2s ease;
 }
 .header__nav-link--premium-cta:hover {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  color: #b45309;
-  border-color: #f59e0b;
+  background: var(--pc-safran);
+  color: #171a45;
+  border-color: var(--pc-safran);
   text-decoration: none;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2);
 }
 .header__nav-link--premium-cta svg {
-  color: #f59e0b;
+  color: #8a5a00;
 }
 
 /* ==================== GROUPE DÉROULANT DE NAVIGATION ====================
@@ -291,7 +289,7 @@
   text-decoration: none;
 }
 .header__nav-dropdown-link--active {
-  background-color: rgba(37, 99, 235, 0.1);
+  background-color: rgba(var(--pc-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -324,14 +322,13 @@
 
 /* Version mobile */
 .header__mobile-link--premium-cta {
-  color: #d97706;
+  color: #171a45;
   font-weight: 600;
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  background: #fdf3de;
   border-radius: 8px;
-  border-left: 3px solid #f59e0b;
 }
 .header__mobile-link--premium-cta svg {
-  color: #f59e0b;
+  color: #8a5a00;
 }
 
 /* ==================== ACTIONS UTILISATEUR ==================== */
@@ -459,8 +456,8 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: white;
+  background: var(--pc-safran);
+  color: #171a45;                /* texte foncé : contraste suffisant sur le safran */
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
   border-radius: var(--radius-full);
@@ -481,8 +478,8 @@
   gap: 6px;
   padding: 6px 12px;
   background: transparent;
-  color: var(--color-primary, #1a56db);
-  border: 1.5px solid var(--color-primary, #1a56db);
+  color: var(--color-primary, var(--pc-600));
+  border: 1.5px solid var(--color-primary, var(--pc-600));
   border-radius: var(--radius-full);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
@@ -492,7 +489,7 @@
 }
 
 .header__install-btn:hover {
-  background: var(--color-primary, #1a56db);
+  background: var(--color-primary, var(--pc-600));
   color: #ffffff;
 }
 
@@ -644,7 +641,7 @@
 }
 
 .header__dropdown-role--prof {
-  background-color: rgba(37, 99, 235, 0.1);
+  background-color: rgba(var(--pc-rgb), 0.1);
   color: var(--color-primary);
 }
 
@@ -856,7 +853,7 @@
 }
 
 .header__mobile-link--active {
-  background-color: rgba(37, 99, 235, 0.1);
+  background-color: rgba(var(--pc-rgb), 0.1);
   color: var(--color-primary);
 }
 

@@ -72,7 +72,7 @@
 .offline-page__subtitle {
   font-size: 15px;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--pc-600);
   margin: 0 0 12px;
   display: flex;
   align-items: center;
@@ -93,7 +93,7 @@
   align-items: center;
   gap: 8px;
   padding: 12px 28px;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  background: linear-gradient(135deg, var(--pc-600), var(--pc-700));
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -106,7 +106,7 @@
 
 .offline-page__retry:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 12px rgba(var(--pc-rgb), 0.4);
 }
 
 .offline-page__retry:active {

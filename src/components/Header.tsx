@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../contexts/ThemeContext';
+import LogoPedaClic from './shared/LogoPedaClic';
 import './Header.css';
 import NotificationBell from './NotificationBell';
 
@@ -480,7 +481,7 @@ const Header: React.FC = () => {
         
         {/* ----- LOGO ----- */}
         <Link to="/" className="header__logo">
-          <GraduationCap className="header__logo-icon" size={32} />
+          <LogoPedaClic className="header__logo-icon" taille={34} />
           <div className="header__logo-text">
             <span className="header__logo-name">PedaClic</span>
             <span className="header__logo-tagline">L'école en un clic</span>

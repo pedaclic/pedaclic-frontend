@@ -113,9 +113,9 @@
 
 /* Pill active — état "Tout" / période */
 .filtre-pill.actif {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #93c5fd;
+  background: var(--pc-50);
+  color: var(--pc-700);
+  border-color: var(--pc-300);
 }
 
 /* Point coloré dans la pill de rubrique */
@@ -157,14 +157,14 @@
 
 .filtres-mois-picker:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px #2563eb1a;
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 .filtres-mois-picker.actif {
-  border-color: #2563eb;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border-color: var(--pc-600);
+  background: var(--pc-50);
+  color: var(--pc-700);
 }
 
 
@@ -198,9 +198,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);
+  color: var(--pc-600);
+  border: 1px solid var(--pc-200);
   border-radius: 20px;
   padding: 0.15rem 0.6rem;
   font-size: 0.72rem;
@@ -294,7 +294,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.45rem 1rem;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -305,7 +305,7 @@
 }
 
 .filtres-vide-btn:hover {
-  background: #1d4ed8;
+  background: var(--pc-700);
 }
 
 

@@ -33,7 +33,7 @@
 
 .evs-retour {
   font-size: 0.9rem;
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
   text-decoration: none;
 }
 .evs-retour:hover { text-decoration: underline; }
@@ -76,7 +76,7 @@
 .evs-section {
   margin: 0;
   font-size: 1rem;
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
 }
 
 /* Sous-titre en petites capitales (« Classes entières »…) */
@@ -123,7 +123,7 @@
 .evs-champ input:focus,
 .evs-recherche input:focus,
 .evs-nombre:focus {
-  outline: 2px solid var(--color-primary, #2563eb);
+  outline: 2px solid var(--color-primary, var(--pc-600));
   outline-offset: 1px;
 }
 
@@ -150,7 +150,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--color-primary, #2563eb);
+  accent-color: var(--color-primary, var(--pc-600));
   flex: none;
 }
 
@@ -199,7 +199,7 @@
   cursor: pointer;
 }
 .evs-resultats button:hover,
-.evs-resultats button:focus-visible { background: #eff6ff; }
+.evs-resultats button:focus-visible { background: var(--pc-50); }
 
 /* Pastilles des élèves ajoutés un par un */
 .evs-pastilles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -207,8 +207,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: #eff6ff;
-  color: #1e40af;
+  background: var(--pc-50);
+  color: var(--pc-800);
   border-radius: 999px;
   padding: 0.3rem 0.3rem 0.3rem 0.75rem;
   font-size: 0.88rem;
@@ -221,8 +221,8 @@
   height: 26px;
   border: 0;
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--pc-100);
+  color: var(--pc-800);
   cursor: pointer;
 }
 
@@ -257,7 +257,7 @@
 .evs-alerte > span { flex: 1 1 240px; }
 .evs-alerte--attention { background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; }
 .evs-alerte--info { background: var(--color-bg-tertiary, #f3f4f6); color: #374151; }
-.evs-alerte--douce { background: #eff6ff; color: #1e40af; font-size: 0.85rem; }
+.evs-alerte--douce { background: var(--pc-50); color: var(--pc-800); font-size: 0.85rem; }
 
 .evs-aide { font-size: 0.85rem; color: var(--color-text-light, #6b7280); margin: 0; }
 .evs-discret { font-weight: 400; color: var(--color-text-light, #6b7280); font-size: 0.88rem; }
@@ -323,8 +323,8 @@
   border: 1px solid transparent;
 }
 .evs-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.evs-btn--principal { background: var(--color-primary, #2563eb); color: #fff; }
-.evs-btn--principal:hover:not(:disabled) { background: var(--color-primary-dark, #1e40af); }
+.evs-btn--principal { background: var(--color-primary, var(--pc-600)); color: #fff; }
+.evs-btn--principal:hover:not(:disabled) { background: var(--color-primary-dark, var(--pc-800)); }
 .evs-btn--secondaire { background: #fff; color: #374151; border-color: #d1d5db; }
 .evs-btn--attention { background: #fff; color: #92400e; border-color: #d97706; min-height: 38px; }
 .evs-btn--danger { background: #dc2626; color: #fff; }
@@ -336,7 +336,7 @@
   padding: 0;
   font: inherit;
   font-size: 0.9rem;
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
   text-decoration: underline;
   cursor: pointer;
 }
@@ -358,7 +358,7 @@
   font-weight: 700;
 }
 .evs-badge--en_cours { background: #fee2e2; color: #991b1b; }
-.evs-badge--a_venir  { background: #dbeafe; color: #1e40af; }
+.evs-badge--a_venir  { background: var(--pc-100); color: var(--pc-800); }
 .evs-badge--terminee { background: #d1fae5; color: #065f46; }
 .evs-badge--annulee  { background: #f3f4f6; color: #4b5563; }
 
@@ -459,7 +459,7 @@
 .evs-copie-entete { flex-direction: row; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
 .evs-copie-entete .evs-titre-page { margin-bottom: 0.2rem; }
 .evs-copie-note { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
-.evs-copie-note-valeur { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--color-primary, #2563eb); }
+.evs-copie-note-valeur { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--color-primary, var(--pc-600)); }
 
 .evs-copie-questions { list-style: none; margin: var(--spacing-md, 1rem) 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .evs-copie-question--a-relire { border-left: 4px solid #d97706; }   /* repère visuel : à relire */
@@ -532,7 +532,7 @@
   border-radius: var(--radius-md, 6px);
   border: 1px solid var(--color-border-light, #f3f4f6);
 }
-.evs-copie-option--cochee { border-color: #93c5fd; background: #eff6ff; }
+.evs-copie-option--cochee { border-color: var(--pc-300); background: var(--pc-50); }
 .evs-copie-option--attendue { box-shadow: inset 3px 0 0 #10b981; }
 .evs-copie-case { font-size: 0.9rem; color: var(--color-text-light, #6b7280); }
 .evs-copie-etiquette { font-size: 0.72rem; font-weight: 700; color: #047857; text-transform: uppercase; }
@@ -562,7 +562,7 @@
   border: 1px solid var(--color-border, #e5e7eb);
   white-space: pre-wrap;
 }
-.evs-copie-modele summary { cursor: pointer; font-weight: 600; color: var(--color-primary, #2563eb); }
+.evs-copie-modele summary { cursor: pointer; font-weight: 600; color: var(--color-primary, var(--pc-600)); }
 .evs-copie-modele > div { margin-top: 0.4rem; padding: 0.6rem 0.8rem; background: #ecfdf5; border-radius: var(--radius-md, 6px); }
 
 /* Ligne d'information sous le titre des pages de copies (évaluation, questions, classes).
@@ -597,7 +597,7 @@
 /* Compteurs cliquables : un clic filtre le tableau, un second clic retire le filtre */
 .evs-bilan-case--bouton { border: 2px solid transparent; font: inherit; text-align: left; cursor: pointer; }
 .evs-bilan-case--bouton:hover { border-color: var(--color-border, #e5e7eb); }
-.evs-bilan-case--actif { border-color: var(--color-primary, #2563eb); }
+.evs-bilan-case--actif { border-color: var(--color-primary, var(--pc-600)); }
 
 /* Barre de filtres */
 .evs-filtres { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; }
@@ -617,7 +617,7 @@
 /* Lignes du tableau : un clic ouvre le journal de l'élève */
 .evs-ligne-eleve { cursor: pointer; }
 .evs-ligne-eleve:hover { background: var(--color-bg-light, #f9fafb); }
-.evs-ligne-eleve--ouverte { background: #eff6ff; }
+.evs-ligne-eleve--ouverte { background: var(--pc-50); }
 .evs-table-controle input[type='checkbox'] { width: 20px; height: 20px; cursor: pointer; }
 .evs-lien--nom { font-weight: 700; color: var(--color-text, #1f2937); text-decoration: none; text-align: left; }
 .evs-lien--nom:hover { text-decoration: underline; }
@@ -632,7 +632,7 @@
   background: var(--color-border, #e5e7eb);
   overflow: hidden;
 }
-.evs-progression-barre > span { display: block; height: 100%; background: var(--color-primary, #2563eb); }
+.evs-progression-barre > span { display: block; height: 100%; background: var(--color-primary, var(--pc-600)); }
 
 /* Temps : rouge dans les 2 dernières minutes */
 .evs-temps { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -708,8 +708,8 @@
   font-weight: 600;
 }
 .evs-pastille-choix input { position: absolute; opacity: 0; pointer-events: none; }  /* la pastille entière est cliquable */
-.evs-pastille-choix--actif { border-color: var(--color-primary, #2563eb); background: #eff6ff; color: var(--color-primary, #2563eb); }
-.evs-pastille-choix:focus-within { outline: 2px solid var(--color-primary, #2563eb); outline-offset: 1px; }
+.evs-pastille-choix--actif { border-color: var(--color-primary, var(--pc-600)); background: var(--pc-50); color: var(--color-primary, var(--pc-600)); }
+.evs-pastille-choix:focus-within { outline: 2px solid var(--color-primary, var(--pc-600)); outline-offset: 1px; }
 
 /* Liste des évaluations : groupe « Annulées » replié */
 .evs-groupe-replie > summary { cursor: pointer; list-style: revert; }

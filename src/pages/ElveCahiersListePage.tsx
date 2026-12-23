@@ -138,7 +138,7 @@ const ElveCahiersListePage: React.FC = () => {
               className="eleve-cahier-card"
               style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
             >
-              <div className="eleve-cahier-card-bande" style={{ backgroundColor: '#2563eb' }} />
+              <div className="eleve-cahier-card-bande" style={{ backgroundColor: 'var(--pc-600)' }} />
               <div className="eleve-cahier-card-body">
                 <span className="eleve-cahier-card-matiere">{c.matiere}</span>
                 <h3 className="eleve-cahier-card-titre">{c.titre || 'Cahier sans titre'}</h3>

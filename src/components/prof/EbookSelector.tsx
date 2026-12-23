@@ -176,7 +176,7 @@ const EbookModal: React.FC<EbookModalProps> = ({ selectedIds, onSelect, onFermer
                     </div>
                     {dejaSelectionne && (
                       <div
-                        style={{ fontSize: '0.75rem', color: '#2563eb', marginTop: 2 }}
+                        style={{ fontSize: '0.75rem', color: 'var(--pc-600)', marginTop: 2 }}
                       >
                         ✓ Déjà lié à cette séance
                       </div>

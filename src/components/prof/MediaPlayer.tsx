@@ -293,7 +293,7 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
             gap: 8,
             padding: '12px 14px',
             textDecoration: 'none',
-            color: '#2563eb',
+            color: 'var(--pc-600)',
             fontWeight: 500,
             fontSize: '0.9rem',
             cursor: 'pointer',
@@ -358,7 +358,7 @@ const PieceJointeItem: React.FC<PieceJointeItemProps> = ({
               title="Télécharger"
               onClick={(e) => { e.stopPropagation(); telecharger(); }}
               style={{
-                color: '#2563eb',
+                color: 'var(--pc-600)',
                 fontSize: '0.9rem',
                 lineHeight: 1,
                 padding: '2px 4px',
@@ -553,7 +553,7 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
                   style={{
                     height: '100%',
                     width: `${progression}%`,
-                    background: '#2563eb',
+                    background: 'var(--pc-600)',
                     transition: 'width 0.3s ease',
                   }}
                   role="progressbar"

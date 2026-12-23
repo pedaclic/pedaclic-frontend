@@ -361,7 +361,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               onClick={() => { setShowBlockBgPicker(p => !p); setShowColorPicker(false); setShowHighlightPicker(false); }}
             >
               <span style={{
-                background: 'linear-gradient(135deg, #dbeafe 40%, #d1fae5 100%)',
+                background: 'linear-gradient(135deg, var(--pc-100) 40%, #d1fae5 100%)',
                 padding: '0 3px',
                 borderRadius: 2,
               }}>¶</span>

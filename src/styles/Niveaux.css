@@ -43,7 +43,7 @@
 /* Teintes par niveau — reprennent les couleurs de la page Disciplines */
 .niveau-hero--maternelle      { --niveau-teinte: #db2777; }
 .niveau-hero--elementaire     { --niveau-teinte: #7c3aed; }
-.niveau-hero--college         { --niveau-teinte: #2563eb; }
+.niveau-hero--college         { --niveau-teinte: var(--pc-600); }
 .niveau-hero--lycee           { --niveau-teinte: #d97706; }
 .niveau-hero--formation_libre { --niveau-teinte: #059669; }
 

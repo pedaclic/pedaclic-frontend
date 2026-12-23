@@ -1167,7 +1167,7 @@ const CahierTextesPage: React.FC = () => {
                     Aucun groupe créé.{' '}
                     <button
                       type="button"
-                      style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', padding: 0, fontSize: '0.82rem' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--pc-600)', cursor: 'pointer', padding: 0, fontSize: '0.82rem' }}
                       onClick={() => navigate('/prof/dashboard', { state: { vue: 'groupes' } })}
                     >
                       Créer un groupe →

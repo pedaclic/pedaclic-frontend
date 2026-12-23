@@ -1084,7 +1084,7 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
                                         inscription.eleveSexe === 'F'
                                           ? '#ec4899'
                                           : inscription.eleveSexe === 'M'
-                                            ? '#3b82f6'
+                                            ? 'var(--pc-500)'
                                             : '#9ca3af',
                                       fontWeight: 700,
                                       fontSize: '1rem',

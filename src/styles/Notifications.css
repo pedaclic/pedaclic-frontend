@@ -43,11 +43,11 @@
 }
 
 .notif-bell__btn:hover {
-  background: rgba(37, 99, 235, 0.1);
+  background: rgba(var(--pc-rgb), 0.1);
 }
 
 .notif-bell__btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--pc-600);
   outline-offset: 2px;
 }
 
@@ -135,7 +135,7 @@
 
 .notif-bell__dropdown-count {
   font-size: 0.72rem;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   padding: 2px 8px;
   border-radius: 10px;
@@ -145,7 +145,7 @@
 /* Bouton "Tout lire" */
 .notif-bell__mark-all-btn {
   font-size: 0.78rem;
-  color: #2563eb;
+  color: var(--pc-600);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -156,7 +156,7 @@
 }
 
 .notif-bell__mark-all-btn:hover {
-  background: #eff6ff;
+  background: var(--pc-50);
 }
 
 /* Liste des items */
@@ -186,11 +186,11 @@
 
 /* Item non lue : fond légèrement bleuté */
 .notif-bell__item--unread {
-  background: #eff6ff;
+  background: var(--pc-50);
 }
 
 .notif-bell__item--unread:hover {
-  background: #dbeafe;
+  background: var(--pc-100);
 }
 
 /* Icône de l'item */
@@ -243,7 +243,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--pc-600);
   margin-top: 6px;
 }
 
@@ -276,7 +276,7 @@
 
 .notif-bell__see-all-btn {
   font-size: 0.82rem;
-  color: #2563eb;
+  color: var(--pc-600);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -288,7 +288,7 @@
 }
 
 .notif-bell__see-all-btn:hover {
-  background: #eff6ff;
+  background: var(--pc-50);
 }
 
 
@@ -327,7 +327,7 @@
 }
 
 .notif-page__unread-count {
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   font-size: 0.78rem;
   font-weight: 700;
@@ -338,9 +338,9 @@
 /* Bouton "Tout marquer lu" */
 .notif-page__mark-all-btn {
   padding: 0.5rem 1.25rem;
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);
+  color: var(--pc-600);
+  border: 1px solid var(--pc-200);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -349,7 +349,7 @@
 }
 
 .notif-page__mark-all-btn:hover:not(:disabled) {
-  background: #dbeafe;
+  background: var(--pc-100);
 }
 
 .notif-page__mark-all-btn:disabled {
@@ -401,14 +401,14 @@
 }
 
 .notif-page__filter-tab:hover {
-  border-color: #2563eb;
-  color: #2563eb;
+  border-color: var(--pc-600);
+  color: var(--pc-600);
 }
 
 .notif-page__filter-tab--active {
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
-  border-color: #2563eb;
+  border-color: var(--pc-600);
 }
 
 .notif-page__filter-select {
@@ -423,7 +423,7 @@
 
 .notif-page__filter-select:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--pc-600);
 }
 
 /* Liste des notifications */
@@ -452,7 +452,7 @@
 
 /* Non lue : bordure bleue */
 .notif-page__item--unread {
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid var(--pc-600);
   background: #fafcff;
 }
 
@@ -490,7 +490,7 @@
 
 .notif-page__item-badge {
   font-size: 0.68rem;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   padding: 2px 8px;
   border-radius: 10px;
@@ -527,8 +527,8 @@
 /* Bouton d'action */
 .notif-page__item-action-btn {
   font-size: 0.82rem;
-  color: #2563eb;
-  background: #eff6ff;
+  color: var(--pc-600);
+  background: var(--pc-50);
   border: none;
   border-radius: 6px;
   padding: 5px 12px;
@@ -538,7 +538,7 @@
 }
 
 .notif-page__item-action-btn:hover {
-  background: #dbeafe;
+  background: var(--pc-100);
 }
 
 /* Boutons d'actions (lire/archiver/supprimer) */
@@ -717,7 +717,7 @@
 }
 
 .notif-composer__type-card:hover {
-  border-color: #2563eb;
+  border-color: var(--pc-600);
   background: #f8faff;
 }
 
@@ -747,8 +747,8 @@
   transition: all 0.15s;
 }
 
-.notif-composer__mode-tab:hover { border-color: #2563eb; color: #2563eb; }
-.notif-composer__mode-tab--active { background: #2563eb; color: #fff; border-color: #2563eb; }
+.notif-composer__mode-tab:hover { border-color: var(--pc-600); color: var(--pc-600); }
+.notif-composer__mode-tab--active { background: var(--pc-600); color: #fff; border-color: var(--pc-600); }
 
 /* Grille des rôles */
 .notif-composer__role-grid {
@@ -770,8 +770,8 @@
   transition: all 0.15s;
 }
 
-.notif-composer__role-card:hover { border-color: #2563eb; color: #2563eb; }
-.notif-composer__role-card--active { background: #eff6ff; border-color: #2563eb; color: #2563eb; font-weight: 700; }
+.notif-composer__role-card:hover { border-color: var(--pc-600); color: var(--pc-600); }
+.notif-composer__role-card--active { background: var(--pc-50); border-color: var(--pc-600); color: var(--pc-600); font-weight: 700; }
 
 /* Champs formulaire */
 .notif-composer__field {
@@ -814,8 +814,8 @@
 .notif-composer__input:focus,
 .notif-composer__select:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.12);
 }
 
 .notif-composer__textarea {
@@ -834,8 +834,8 @@
 
 .notif-composer__textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.12);
 }
 
 .notif-composer__char-count {
@@ -872,8 +872,8 @@
   gap: 0.3rem;
 }
 
-.notif-composer__canal-card:hover { border-color: #2563eb; background: #f8faff; }
-.notif-composer__canal-card--active { background: #eff6ff; border-color: #2563eb; border-width: 2px; }
+.notif-composer__canal-card:hover { border-color: var(--pc-600); background: #f8faff; }
+.notif-composer__canal-card--active { background: var(--pc-50); border-color: var(--pc-600); border-width: 2px; }
 
 .notif-composer__canal-label { font-size: 0.85rem; font-weight: 700; color: #111827; }
 .notif-composer__canal-desc  { font-size: 0.72rem; color: #9ca3af; }
@@ -917,11 +917,11 @@
 }
 
 .notif-composer__btn--primary {
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
 }
 
-.notif-composer__btn--primary:hover:not(:disabled) { background: #1d4ed8; }
+.notif-composer__btn--primary:hover:not(:disabled) { background: var(--pc-700); }
 .notif-composer__btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .notif-composer__btn--secondary {

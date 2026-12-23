@@ -510,7 +510,7 @@ export default function ProfCoursPage() {
             <span>Brouillons</span>
           </div>
           <div className="prof-cours-page__stat">
-            <span className="prof-cours-page__stat-val" style={{ color: '#2563eb' }}>
+            <span className="prof-cours-page__stat-val" style={{ color: 'var(--pc-600)' }}>
               {cours.reduce((acc, c) => acc + c.nombreInscrits, 0)}
             </span>
             <span>Élèves inscrits</span>

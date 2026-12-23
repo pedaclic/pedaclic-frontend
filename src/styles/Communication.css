@@ -24,7 +24,7 @@
 .com-retour {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--pc-600);
   text-decoration: none;
 }
 .com-retour:hover { text-decoration: underline; }
@@ -59,13 +59,13 @@
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.com-groupe:hover { border-color: #bfdbfe; }
+.com-groupe:hover { border-color: var(--pc-200); }
 .com-groupe strong { font-size: 0.92rem; color: #111827; }
 .com-groupe span { font-size: 0.78rem; color: #6b7280; }
 .com-groupe--actif {
-  border-left-color: #2563eb;    /* repère du groupe sélectionné */
-  background: #eff6ff;
-  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+  border-left-color: var(--pc-600);    /* repère du groupe sélectionné */
+  background: var(--pc-50);
+  box-shadow: 0 1px 4px rgba(var(--pc-rgb), 0.12);
 }
 
 /* --- Panneau principal --- */
@@ -101,8 +101,8 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.com-onglet:hover { color: #1d4ed8; }
-.com-onglet--actif { color: #1d4ed8; border-bottom-color: #2563eb; }
+.com-onglet:hover { color: var(--pc-700); }
+.com-onglet--actif { color: var(--pc-700); border-bottom-color: var(--pc-600); }
 
 /* Pastille de messages non lus */
 .com-compteur {
@@ -147,8 +147,8 @@
 .com-champ select:focus,
 .com-champ textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.15);
 }
 .com-champ--court { flex: 0 1 180px; }
 .com-ligne { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
@@ -195,7 +195,7 @@
 /* Carte (annonce / message privé) */
 .com-carte {
   border: 1px solid #e5e7eb;
-  border-left: 4px solid #2563eb;
+  border-left: 4px solid var(--pc-600);
   border-radius: 12px;
   padding: 0.85rem 1rem;
   background: #ffffff;
@@ -203,7 +203,7 @@
 .com-fil--prives .com-carte { border-left-color: #7c3aed; }
 .com-carte--epingle { background: #f8fafc; border-left-color: #1f3864; }   /* bleu marine PedaClic */
 .com-carte--important { border-left-color: #c00000; }                       /* rouge PedaClic */
-.com-carte--nouveau { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
+.com-carte--nouveau { box-shadow: 0 0 0 2px rgba(var(--pc-rgb), 0.25); }
 .com-carte--info { border-left-color: #f59e0b; }
 .com-carte-tete { display: flex; justify-content: space-between; gap: 0.5rem; align-items: flex-start; }
 .com-carte-titres { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
@@ -247,7 +247,7 @@
   letter-spacing: 0.03em;
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #ffffff;
 }
 .com-badge-prof {
@@ -281,7 +281,7 @@
   border-radius: 12px;
   background: #f3f4f6;
 }
-.com-bulle--moi .com-bulle-corps { background: #dbeafe; }
+.com-bulle--moi .com-bulle-corps { background: var(--pc-100); }
 .com-bulle--prof:not(.com-bulle--moi) .com-bulle-corps { background: #ecfdf5; }
 .com-bulle-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.78rem; }
 .com-bulle-tete strong { color: #111827; }

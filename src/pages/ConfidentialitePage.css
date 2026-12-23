@@ -9,8 +9,8 @@
  */
 
 .confidentialite-page {
-  --conf-primary: #2563eb;
-  --conf-primary-dark: #1d4ed8;
+  --conf-primary: var(--pc-600);
+  --conf-primary-dark: var(--pc-700);
   --conf-accent: #10b981;
   --conf-text: #374151;
   --conf-text-light: #6b7280;

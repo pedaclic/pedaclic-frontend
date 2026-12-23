@@ -46,8 +46,8 @@
 
 .evse-pastille-titre {
   align-self: flex-start;
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--pc-100);
+  color: var(--pc-800);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 12px;
@@ -59,8 +59,8 @@
 .evse-titre-section { margin: 0; font-size: 16px; }
 .evse-aide { font-size: 13px; color: var(--color-text-light, #6b7280); }
 .evse-erreur { color: #b91c1c; font-weight: 600; margin: 0; }
-.evse-info { background: #eff6ff; color: #1e40af; border-radius: 12px; padding: 12px 14px; font-size: 14px; margin: 0; width: 100%; box-sizing: border-box; text-align: left; }
-.evse-lien { text-align: center; font-size: 14px; color: var(--color-primary, #2563eb); }
+.evse-info { background: var(--pc-50); color: var(--pc-800); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin: 0; width: 100%; box-sizing: border-box; text-align: left; }
+.evse-lien { text-align: center; font-size: 14px; color: var(--color-primary, var(--pc-600)); }
 
 /* Texte réservé aux lecteurs d'écran */
 .evse-masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -82,7 +82,7 @@
 .evse-compte-valeur {
   font-size: 46px;
   font-weight: 800;
-  color: #1e40af;
+  color: var(--pc-800);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
@@ -108,7 +108,7 @@
   box-sizing: border-box;
 }
 .evse-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.evse-btn--principal { background: var(--color-primary, #2563eb); color: #fff; }
+.evse-btn--principal { background: var(--color-primary, var(--pc-600)); color: #fff; }
 .evse-btn--secondaire { background: #fff; color: #374151; border-color: #d1d5db; }
 .evse-btn--large { width: 100%; min-height: 52px; font-size: 17px; font-weight: 700; }
 .evse-lien-danger { background: none; border: 0; color: #b91c1c; font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; cursor: pointer; }
@@ -136,7 +136,7 @@
 
 /* Barre de progression */
 .evse-progression { display: block; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
-.evse-progression > span { display: block; height: 100%; background: var(--color-primary, #2563eb); border-radius: 3px; transition: width 0.2s; }
+.evse-progression > span { display: block; height: 100%; background: var(--color-primary, var(--pc-600)); border-radius: 3px; transition: width 0.2s; }
 
 .evse-sauvegarde { font-size: 13px; font-weight: 600; color: #047857; }
 .evse-sauvegarde--attente { color: #b45309; }
@@ -181,15 +181,15 @@
   box-sizing: border-box;
   cursor: pointer;
 }
-.evse-option--choisie { background: #eff6ff; border: 2px solid var(--color-primary, #2563eb); padding: 13px; }
-.evse-option input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--color-primary, #2563eb); }
+.evse-option--choisie { background: var(--pc-50); border: 2px solid var(--color-primary, var(--pc-600)); padding: 13px; }
+.evse-option input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--color-primary, var(--pc-600)); }
 
 /* Vrai / Faux */
 .evse-vf { display: flex; flex-direction: column; gap: 12px; }
 .evse-affirmation { font-size: 16px; line-height: 1.5; }
 .evse-vf-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .evse-vf-bouton { font: inherit; font-size: 16px; font-weight: 700; min-height: 56px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
-.evse-vf-bouton--choisi { background: #eff6ff; border: 2px solid var(--color-primary, #2563eb); color: #1e40af; }
+.evse-vf-bouton--choisi { background: var(--pc-50); border: 2px solid var(--color-primary, var(--pc-600)); color: var(--pc-800); }
 
 /* Champs de texte */
 .evse-texte { display: flex; flex-direction: column; gap: 8px; }
@@ -213,7 +213,7 @@
   font: inherit;
   font-size: 16px;
   border: 0;
-  border-bottom: 2px solid var(--color-primary, #2563eb);
+  border-bottom: 2px solid var(--color-primary, var(--pc-600));
   background: #f8fafc;
   padding: 2px 6px;
   margin: 0 4px;
@@ -225,7 +225,7 @@
 .evse-ordre { display: flex; flex-direction: column; gap: 10px; }
 .evse-ordre-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .evse-ordre-element { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px 8px 8px 12px; }
-.evse-ordre-rang { font-weight: 700; color: #1e40af; width: 22px; text-align: center; flex: none; }
+.evse-ordre-rang { font-weight: 700; color: var(--pc-800); width: 22px; text-align: center; flex: none; }
 .evse-ordre-texte { flex: 1; font-size: 15px; }
 .evse-ordre-fleches { display: flex; gap: 6px; flex: none; }
 .evse-ordre-fleches button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -254,8 +254,8 @@
 }
 .evse-grille { display: flex; gap: 6px; flex-wrap: wrap; max-height: 84px; overflow-y: auto; }
 .evse-case { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #374151; font: inherit; font-size: 13px; cursor: pointer; }
-.evse-case--faite { background: var(--color-primary, #2563eb); border-color: var(--color-primary, #2563eb); color: #fff; }
-.evse-case--courante { outline: 2px solid #1e40af; outline-offset: 1px; font-weight: 700; }
+.evse-case--faite { background: var(--color-primary, var(--pc-600)); border-color: var(--color-primary, var(--pc-600)); color: #fff; }
+.evse-case--courante { outline: 2px solid var(--pc-800); outline-offset: 1px; font-weight: 700; }
 .evse-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
 /* ==================== MODALE DE CONFIRMATION ==================== */
@@ -280,7 +280,7 @@
 .evse-cartes-dashboard { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
 .evse-carte-dashboard {
   background: var(--color-bg, #fff);
-  border: 2px solid #93c5fd;
+  border: 2px solid var(--pc-300);
   border-radius: 16px;
   padding: 16px 18px;
   display: flex;
@@ -288,7 +288,7 @@
   gap: 6px;
 }
 .evse-carte-dashboard-titre { font-size: 18px; }
-.evse-carte-dashboard-temps { font-size: 15px; font-weight: 600; color: #1e40af; font-variant-numeric: tabular-nums; }
+.evse-carte-dashboard-temps { font-size: 15px; font-weight: 600; color: var(--pc-800); font-variant-numeric: tabular-nums; }
 .evse-carte-dashboard .evse-btn { align-self: flex-start; margin-top: 6px; }
 
 /* ==================== ★ ÉTAPE 4 — AVERTISSEMENT DE SORTIE ==================== */

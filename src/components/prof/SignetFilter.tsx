@@ -135,7 +135,7 @@ const SignetFilter: React.FC<SignetFilterProps> = ({ profId, cahierId }) => {
                   </div>
                   <button
                     onClick={() => navigate(`/prof/cahiers/${cahierId}/modifier/${entree.id}`)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563eb', fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--pc-600)', fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}
                   >
                     ✏️ Modifier
                   </button>

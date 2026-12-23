@@ -274,7 +274,7 @@ const DisciplineDetail: React.FC = () => {
           width: '48px',
           height: '48px',
           border: '4px solid #e5e7eb',
-          borderTopColor: '#2563eb',
+          borderTopColor: 'var(--pc-600)',
           borderRadius: '50%',
           animation: 'spin 0.8s linear infinite'
         }} />
@@ -312,7 +312,7 @@ const DisciplineDetail: React.FC = () => {
           onClick={() => navigate('/disciplines')}
           style={{
             padding: '0.75rem 1.5rem',
-            background: '#2563eb',
+            background: 'var(--pc-600)',
             color: '#fff',
             border: 'none',
             borderRadius: '8px',
@@ -344,16 +344,16 @@ const DisciplineDetail: React.FC = () => {
 
       {/* ===== BREADCRUMB ===== */}
       <nav style={{ marginBottom: '1.5rem', fontSize: '0.875rem', color: '#6b7280' }}>
-        <Link to="/" style={{ color: '#2563eb', textDecoration: 'none' }}>Accueil</Link>
+        <Link to="/" style={{ color: 'var(--pc-600)', textDecoration: 'none' }}>Accueil</Link>
         <span style={{ margin: '0 0.5rem' }}>/</span>
-        <Link to="/disciplines" style={{ color: '#2563eb', textDecoration: 'none' }}>Disciplines</Link>
+        <Link to="/disciplines" style={{ color: 'var(--pc-600)', textDecoration: 'none' }}>Disciplines</Link>
         <span style={{ margin: '0 0.5rem' }}>/</span>
         <span style={{ color: '#374151' }}>{discipline.nom}</span>
       </nav>
 
       {/* ===== EN-TÊTE DISCIPLINE ===== */}
       <header style={{
-        background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)',
+        background: 'linear-gradient(135deg, var(--pc-800) 0%, var(--pc-500) 100%)',
         borderRadius: '16px',
         padding: '2rem',
         color: '#fff',
@@ -426,8 +426,8 @@ const DisciplineDetail: React.FC = () => {
             style={{
               padding: '0.5rem 1rem',
               borderRadius: '20px',
-              border: filtreType === 'tous' ? '2px solid #2563eb' : '1px solid #d1d5db',
-              background: filtreType === 'tous' ? '#2563eb' : '#fff',
+              border: filtreType === 'tous' ? '2px solid var(--pc-600)' : '1px solid #d1d5db',
+              background: filtreType === 'tous' ? 'var(--pc-600)' : '#fff',
               color: filtreType === 'tous' ? '#fff' : '#374151',
               cursor: 'pointer',
               fontSize: '0.85rem',

@@ -21,8 +21,8 @@
  * Conteneur principal du footer
  */
 .footer {
-  background-color: #1f2937; /* Gris foncé */
-  color: #e5e7eb;
+  background-color: #1e2470;   /* indigo PedaClic */
+  color: #e3e8fa;
   margin-top: auto; /* Push vers le bas avec flexbox */
 }
 
@@ -109,7 +109,6 @@
  * Icône du logo
  */
 .footer__logo-icon {
-  color: var(--color-primary-light);
   flex-shrink: 0;
 }
 
@@ -123,6 +122,7 @@
 }
 
 .footer__logo-name {
+  font-family: var(--font-titre);
   font-size: var(--text-xl);
   font-weight: var(--font-bold);
   color: white;
@@ -130,7 +130,7 @@
 
 .footer__logo-tagline {
   font-size: var(--text-xs);
-  color: #9ca3af;
+  color: #c9cfee;
 }
 
 /* ==================== DESCRIPTION ==================== */
@@ -140,7 +140,7 @@
  */
 .footer__description {
   font-size: var(--text-sm);
-  color: #9ca3af;
+  color: #c9cfee;
   line-height: 1.7;
   margin-bottom: var(--spacing-md);
   max-width: 300px;
@@ -162,7 +162,7 @@
   align-items: center;
   gap: var(--spacing-xs);
   font-size: var(--text-sm);
-  color: #d1d5db;
+  color: #e3e8fa;
 }
 
 .footer__stat svg {
@@ -210,7 +210,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  color: #9ca3af;
+  color: #c9cfee;
   font-size: var(--text-sm);
   text-decoration: none;
   transition: all var(--transition-base);
@@ -236,7 +236,7 @@
 .footer__link-icon {
   display: inline-flex;
   align-items: center;
-  color: var(--color-primary-light, #f59e0b);
+  color: var(--pc-safran);
   flex-shrink: 0;
 }
 
@@ -244,7 +244,7 @@
  * Lien mis en avant (Cours en ligne)
  */
 .footer__link--new {
-  color: #e5e7eb;
+  color: #e3e8fa;
   font-weight: var(--font-medium, 500);
 }
 
@@ -258,22 +258,15 @@
 .footer__badge {
   display: inline-block;
   padding: 1px 6px;
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-  color: #fff;
-  font-size: 9px;
+  background: var(--pc-safran);
+  color: #171a45;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
   border-radius: 4px;
   line-height: 1.6;
   vertical-align: middle;
-  animation: badge-pulse 2.5s ease-in-out infinite;
 }
 
-@keyframes badge-pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.75; }
-}
 
 /* ==================== CONTACT ==================== */
 
@@ -294,7 +287,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  color: #9ca3af;
+  color: #c9cfee;
   font-size: var(--text-sm);
   text-decoration: none;
   transition: color var(--transition-base);
@@ -306,7 +299,7 @@ a.footer__contact-item:hover {
 }
 
 .footer__contact-icon {
-  color: var(--color-primary-light);
+  color: var(--pc-safran);
   flex-shrink: 0;
 }
 
@@ -322,7 +315,7 @@ a.footer__contact-item:hover {
 .footer__social-title {
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
-  color: #d1d5db;
+  color: #e3e8fa;
   margin-bottom: var(--spacing-sm);
 }
 
@@ -346,14 +339,13 @@ a.footer__contact-item:hover {
   height: 36px;
   border-radius: var(--radius-lg);
   background-color: rgba(255, 255, 255, 0.1);
-  color: #d1d5db;
+  color: #e3e8fa;
   transition: all var(--transition-base);
 }
 
 .footer__social-link:hover {
-  background-color: var(--color-primary);
+  background-color: #3c45a3;
   color: white;
-  transform: translateY(-2px);
 }
 
 /* Couleurs spécifiques par réseau au hover */
@@ -412,7 +404,7 @@ a.footer__contact-item:hover {
  */
 .footer__copyright {
   font-size: var(--text-sm);
-  color: #9ca3af;
+  color: #c9cfee;
   margin: 0;
 }
 
@@ -424,19 +416,14 @@ a.footer__contact-item:hover {
   align-items: center;
   gap: var(--spacing-xs);
   font-size: var(--text-sm);
-  color: #9ca3af;
+  color: #c9cfee;
   margin: 0;
 }
 
 .footer__heart {
-  color: #ef4444;
-  animation: heartbeat 1.5s ease-in-out infinite;
+  color: var(--pc-safran);
 }
 
-@keyframes heartbeat {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.2); }
-}
 
 /**
  * Liens légaux
@@ -459,7 +446,7 @@ a.footer__contact-item:hover {
   align-items: center;
   gap: var(--spacing-xs);
   font-size: var(--text-sm);
-  color: #9ca3af;
+  color: #c9cfee;
   text-decoration: none;
   transition: color var(--transition-base);
 }

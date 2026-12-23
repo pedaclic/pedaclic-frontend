@@ -56,7 +56,7 @@
   padding: 0;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--pc-600);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -145,8 +145,8 @@
    Variante « contour » du bouton + Ajouter, pour rester secondaire. */
 .cahier-btn-copier-rubriques {
   background: #fff;
-  color: #2563eb;
-  border: 1px solid #2563eb;
+  color: var(--pc-600);
+  border: 1px solid var(--pc-600);
   border-radius: 6px;
   padding: 0.3rem 0.75rem;
   font-size: 0.82rem;
@@ -154,7 +154,7 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.cahier-btn-copier-rubriques:hover { background: #eff6ff; }
+.cahier-btn-copier-rubriques:hover { background: var(--pc-50); }
 
 /* Regroupe « Copier vers… » et « + Ajouter » dans l'en-tête */
 .cahier-rubriques-header-actions { display: inline-flex; gap: 0.5rem; }

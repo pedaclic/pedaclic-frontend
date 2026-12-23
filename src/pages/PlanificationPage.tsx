@@ -212,7 +212,7 @@ const PlanificationPage: React.FC = () => {
               margin: 0,
               fontSize: '1.6rem',
               fontWeight: 700,
-              color: '#2563eb',
+              color: 'var(--pc-600)',
             }}
           >
             📅 Planification
@@ -230,7 +230,7 @@ const PlanificationPage: React.FC = () => {
           type="button"
           onClick={() => navigate(`/prof/cahiers/${cahierId}/nouvelle`)}
           style={{
-            background: '#2563eb',
+            background: 'var(--pc-600)',
             color: '#fff',
             border: 'none',
             borderRadius: 8,
@@ -280,9 +280,9 @@ const PlanificationPage: React.FC = () => {
                 gap: '0.4rem',
                 padding: '0.4rem 0.85rem',
                 borderRadius: 999,
-                border: `1px solid ${isActive ? (cfg?.color || '#2563eb') : '#e5e7eb'}`,
-                background: isActive ? (cfg?.bg || '#dbeafe') : '#fff',
-                color: isActive ? (cfg?.color || '#1d4ed8') : '#374151',
+                border: `1px solid ${isActive ? (cfg?.color || 'var(--pc-600)') : '#e5e7eb'}`,
+                background: isActive ? (cfg?.bg || 'var(--pc-100)') : '#fff',
+                color: isActive ? (cfg?.color || 'var(--pc-700)') : '#374151',
                 fontWeight: 600,
                 fontSize: '0.85rem',
                 cursor: 'pointer',

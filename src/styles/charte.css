@@ -1,0 +1,61 @@
+/* ============================================================
+   PedaClic — CHARTE « TISSAGE ET CAHIER » (décembre 2026)
+   ------------------------------------------------------------
+   Palette unique du site. Pour ajuster une couleur partout,
+   c'est ICI qu'il faut la modifier, jamais dans les pages.
+
+   • --pc-50 … --pc-800 : l'indigo PedaClic, du plus clair au
+     plus foncé. Ces variables remplacent les anciens bleus
+     écrits en dur dans les feuilles de style.
+   • Mode sombre : elles reprennent EXACTEMENT les anciennes
+     valeurs, pour que cet affichage ne régresse pas en
+     attendant sa propre révision.
+   ============================================================ */
+
+:root {
+  /* --- Indigo (couleur principale) --- */
+  --pc-800: #151a55;   /* très foncé : survol des boutons      (ancien #1e40af) */
+  --pc-700: #171c5e;   /* foncé                                (ancien #1d4ed8) */
+  --pc-600: #1e2470;   /* couleur PedaClic                     (ancien #2563eb) */
+  --pc-500: #3c45a3;   /* moyen                                (ancien #3b82f6) */
+  --pc-400: #7c8bd0;   /* clair                                (ancien #60a5fa) */
+  --pc-300: #a9b4e6;   /* bordure appuyée                      (ancien #93c5fd) */
+  --pc-200: #c3caee;   /* bordure, lignes du cahier            (ancien #bfdbfe) */
+  --pc-100: #e3e8fa;   /* fond pâle                            (ancien #dbeafe) */
+  --pc-50:  #f1f4fd;   /* fond très pâle                       (ancien #eff6ff) */
+  --pc-rgb: 30, 36, 112;   /* pour les transparences : rgba(var(--pc-rgb), 0.1) */
+
+  /* --- Accents --- */
+  --pc-safran: #f2b544;    /* fil d'or : Premium, détails du motif */
+  --pc-marge:  #d9606f;    /* marge rouge du cahier */
+
+  /* --- Titres --- */
+  --font-titre: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+
+  /* --- Motif tissé (losanges ton sur ton), à poser en `background-image` --- */
+  --motif-tisse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='%231e2470' d='M0 0h24v24H0z'/%3E%3Cpath fill='%234c54ae' d='M12 1l11 11-11 11L1 12z'/%3E%3Cpath fill='%231e2470' d='M12 6l6 6-6 6-6-6z'/%3E%3Cpath fill='%23f2b544' d='M12 10l2 2-2 2-2-2z'/%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] {
+  --pc-800: #1e40af;
+  --pc-700: #1d4ed8;
+  --pc-600: #2563eb;
+  --pc-500: #3b82f6;
+  --pc-400: #60a5fa;
+  --pc-300: #93c5fd;
+  --pc-200: #bfdbfe;
+  --pc-100: #dbeafe;
+  --pc-50:  #eff6ff;
+  --pc-rgb: 37, 99, 235;
+}
+
+/* Titres de pages et de sections */
+h1, h2, h3 { font-family: var(--font-titre); }
+
+/* Liseré tissé : bande décorative (pied de page, tranche de cahier) */
+
+.lisere-tisse {
+  height: 12px;
+  background-image: var(--motif-tisse);
+  background-size: 12px 12px;
+}

@@ -673,7 +673,7 @@ const ResourceManager: React.FC = () => {
                     className={`discipline-tab ${selectedDiscipline === discipline.id ? 'discipline-tab--active' : ''}`}
                     onClick={() => handleDisciplineChange(discipline.id)}
                     style={{
-                      '--discipline-color': discipline.couleur || '#2563eb'
+                      '--discipline-color': discipline.couleur || 'var(--pc-600)'
                     } as React.CSSProperties}
                   >
                     <span className="discipline-tab__icon">{discipline.icone || '📚'}</span>

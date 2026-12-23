@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import LogoPedaClic from '../../components/shared/LogoPedaClic';
 import '../styles/auth.css';
 
 const EmailVerificationPage: React.FC = () => {
@@ -21,11 +22,7 @@ const EmailVerificationPage: React.FC = () => {
         <div className="auth-card auth-card--narrow">
           <div className="auth-header">
             <Link to="/" className="auth-logo">
-              <div className="auth-logo__icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-                </svg>
-              </div>
+              <LogoPedaClic taille={44} />
               <span>PedaClic</span>
             </Link>
 
@@ -36,7 +33,7 @@ const EmailVerificationPage: React.FC = () => {
                 height: 64,
                 margin: '0 auto 1rem',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                background: 'linear-gradient(135deg, var(--pc-600) 0%, var(--pc-700) 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'

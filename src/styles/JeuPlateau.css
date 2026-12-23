@@ -15,12 +15,12 @@
 
 /* ---- En-tête du jeu ---- */
 .jeu-entete {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  background: var(--pc-600);
   color: #fff;
   border-radius: 16px;
   padding: 20px 22px;
   margin-bottom: 20px;
-  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 10px 30px rgba(var(--pc-rgb), 0.25);
 }
 .jeu-entete h1 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; }
 .jeu-entete p  { margin: 0; opacity: 0.92; font-size: 0.92rem; }
@@ -54,9 +54,9 @@
 .jeu-theme-carte:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,0.08); }
 /* Carte sélectionnée : bordure bleue + léger fond teinté */
 .jeu-theme-carte.actif {
-  border-color: #2563eb;
-  background: #eff6ff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--pc-600);
+  background: var(--pc-50);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.15);
 }
 .jeu-theme-carte .emoji { font-size: 2rem; display: block; margin-bottom: 6px; }
 .jeu-theme-carte .nom   { font-weight: 700; color: #1f2937; font-size: 0.95rem; }
@@ -114,14 +114,14 @@
 /* Variantes de cases selon leur type (couleurs explicites) */
 .jeu-case.depart   { background: #dcfce7; border-color: #86efac; }
 .jeu-case.arrivee  { background: #fef9c3; border-color: #fde047; }
-.jeu-case.question { background: #eff6ff; border-color: #bfdbfe; }
+.jeu-case.question { background: var(--pc-50); border-color: var(--pc-200); }
 .jeu-case.bonus    { background: #ecfdf5; border-color: #6ee7b7; }
 .jeu-case.malus    { background: #fef2f2; border-color: #fecaca; }
 .jeu-case.rejouer  { background: #f5f3ff; border-color: #ddd6fe; }
 
 /* Case actuellement ciblée (mise en avant) */
 .jeu-case.active {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--pc-600);
   outline-offset: 1px;
   z-index: 2;
 }
@@ -175,7 +175,7 @@
   border-radius: 8px;
   font-size: 0.85rem;
 }
-.jeu-joueur.tour { background: #eff6ff; font-weight: 700; }
+.jeu-joueur.tour { background: var(--pc-50); font-weight: 700; }
 .jeu-joueur .puce {
   width: 18px; height: 18px; border-radius: 50%;
   flex-shrink: 0; border: 2px solid #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.25);
@@ -186,11 +186,11 @@
   width: 84px; height: 84px;
   margin: 0 auto 10px;
   border-radius: 16px;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   display: flex; align-items: center; justify-content: center;
   font-size: 2.6rem; font-weight: 900;
-  box-shadow: 0 6px 16px rgba(37,99,235,0.35);
+  box-shadow: 0 6px 16px rgba(var(--pc-rgb),0.35);
 }
 /* Petite animation au lancer */
 @keyframes jeu-de-roule {
@@ -213,7 +213,7 @@
 }
 .jeu-btn:active { transform: translateY(1px); }
 .jeu-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.jeu-btn-primaire   { background: #2563eb; color: #fff; }
+.jeu-btn-primaire   { background: var(--pc-600); color: #fff; }
 .jeu-btn-primaire:hover:not(:disabled) { filter: brightness(1.07); }
 .jeu-btn-secondaire { background: #f3f4f6; color: #374151; }
 
@@ -258,7 +258,7 @@
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
-.jeu-option:hover:not(:disabled) { border-color: #93c5fd; background: #eff6ff; }
+.jeu-option:hover:not(:disabled) { border-color: var(--pc-300); background: var(--pc-50); }
 /* États après réponse */
 .jeu-option.correcte { border-color: #16a34a; background: #dcfce7; color: #166534; font-weight: 700; }
 .jeu-option.fausse   { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
@@ -289,4 +289,4 @@
   padding: 22px;
 }
 .jeu-victoire .trophee { font-size: 3.5rem; }
-.jeu-victoire h2 { margin: 8px 0; color: #2563eb; }
+.jeu-victoire h2 { margin: 8px 0; color: var(--pc-600); }

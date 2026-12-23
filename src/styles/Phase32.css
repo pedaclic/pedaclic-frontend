@@ -127,8 +127,8 @@
 }
 
 .onglet-quiz-seance__count {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--pc-100);
+  color: var(--pc-700);
   font-size: 0.72rem;
   font-weight: 600;
   padding: 2px 8px;

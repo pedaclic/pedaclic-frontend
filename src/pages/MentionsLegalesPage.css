@@ -10,8 +10,8 @@
 
 /* ==================== VARIABLES ==================== */
 .mentions-legales-page {
-  --mentions-primary: #2563eb;
-  --mentions-primary-dark: #1d4ed8;
+  --mentions-primary: var(--pc-600);
+  --mentions-primary-dark: var(--pc-700);
   --mentions-accent: #10b981;
   --mentions-text: #374151;
   --mentions-text-light: #6b7280;

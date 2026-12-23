@@ -44,7 +44,7 @@
 
 .matieres-niveaux-selector__select:hover,
 .matieres-niveaux-selector__select:focus {
-  border-color: var(--color-primary, #2563eb);
+  border-color: var(--color-primary, var(--pc-600));
   outline: none;
 }
 
@@ -55,5 +55,5 @@
 }
 
 .matieres-niveaux-selector__hint strong {
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
 }

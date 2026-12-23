@@ -50,7 +50,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -63,7 +63,7 @@
 }
 
 .sequences-page__btn-new:hover {
-  background: #1d4ed8;
+  background: var(--pc-700);
 }
 
 /* Zone de filtres */
@@ -91,8 +91,8 @@
 
 .sequences-filters__search:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37,99,235,0.1);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 2px rgba(var(--pc-rgb),0.1);
 }
 
 /* Selects de filtre */
@@ -108,7 +108,7 @@
 
 .sequences-filters__select:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--pc-600);
 }
 
 /* Grille des cartes séquences */
@@ -165,7 +165,7 @@
 }
 
 .sequence-card:hover {
-  box-shadow: 0 4px 16px rgba(37,99,235,0.12), 0 0 0 1px #bfdbfe;
+  box-shadow: 0 4px 16px rgba(var(--pc-rgb),0.12), 0 0 0 1px var(--pc-200);
   transform: translateY(-2px);
 }
 
@@ -197,8 +197,8 @@
   font-size: 0.75rem;
   padding: 2px 8px;
   border-radius: 20px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--pc-50);
+  color: var(--pc-600);
   font-weight: 500;
 }
 
@@ -268,7 +268,7 @@
 
 .sequence-card__action-btn:hover {
   background: #f1f5f9;
-  color: #2563eb;
+  color: var(--pc-600);
 }
 
 .sequence-card__action-btn--danger:hover {
@@ -300,8 +300,8 @@
 
 /* En cours */
 .statut-badge--active {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--pc-50);
+  color: var(--pc-600);
 }
 
 /* Terminée */
@@ -325,7 +325,7 @@
   border-radius: 20px;
   font-size: 0.7rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  background: var(--pc-600);
   color: #fff;
 }
 
@@ -353,7 +353,7 @@
 }
 
 .sequence-editor__breadcrumb a {
-  color: #2563eb;
+  color: var(--pc-600);
   text-decoration: none;
   font-weight: 500;
 }
@@ -435,8 +435,8 @@
 
 .form-control:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  border-color: var(--pc-600);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb),0.1);
 }
 
 .form-control--textarea {
@@ -464,18 +464,18 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: #eff6ff;
+  background: var(--pc-50);
   border-radius: 20px;
   font-size: 0.8rem;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  color: var(--pc-600);
+  border: 1px solid var(--pc-200);
 }
 
 .competence-tag__remove {
   background: none;
   border: none;
   cursor: pointer;
-  color: #93c5fd;
+  color: var(--pc-300);
   padding: 0;
   line-height: 1;
   font-size: 1rem;
@@ -493,10 +493,10 @@
 
 .btn-add-competence {
   padding: 9px 14px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);
+  border: 1px solid var(--pc-200);
   border-radius: 7px;
-  color: #2563eb;
+  color: var(--pc-600);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -504,7 +504,7 @@
   transition: background 0.15s;
 }
 
-.btn-add-competence:hover { background: #dbeafe; }
+.btn-add-competence:hover { background: var(--pc-100); }
 
 
 /* ────────────────────────────────────────────────────────────
@@ -560,8 +560,8 @@
 }
 
 .seance-card:focus-within {
-  box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
-  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(var(--pc-rgb),0.2);
+  border-color: var(--pc-300);
 }
 
 /* En-tête de la carte séance (toujours visible, cliquable pour déplier) */
@@ -583,7 +583,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
@@ -627,7 +627,7 @@
   letter-spacing: 0.02em;
 }
 
-.type-activite-badge--cours      { background: #dbeafe; color: #1d4ed8; }
+.type-activite-badge--cours      { background: var(--pc-100); color: var(--pc-700); }
 .type-activite-badge--td         { background: #fef3c7; color: #92400e; }
 .type-activite-badge--tp         { background: #d1fae5; color: #065f46; }
 .type-activite-badge--evaluation { background: #fee2e2; color: #991b1b; }
@@ -673,7 +673,7 @@
 }
 
 .btn-seance-action--ia {
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  background: var(--pc-600);
   color: #fff;
 }
 
@@ -691,7 +691,7 @@
 
 /* Panneau IA global */
 .ia-panel {
-  background: linear-gradient(135deg, #faf5ff, #eff6ff);
+  background: linear-gradient(135deg, #faf5ff, var(--pc-50));
   border: 1px solid #c4b5fd;
   border-radius: 12px;
   padding: 20px;
@@ -747,7 +747,7 @@
 .ia-panel__btn-generate {
   width: 100%;
   padding: 11px 20px;
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  background: var(--pc-600);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -778,8 +778,8 @@
 }
 
 .ia-panel__status--loading {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--pc-50);
+  color: var(--pc-600);
 }
 
 .ia-panel__status--error {
@@ -805,8 +805,8 @@
 }
 
 .spinner--blue {
-  border-color: rgba(37,99,235,0.3);
-  border-top-color: #2563eb;
+  border-color: rgba(var(--pc-rgb),0.3);
+  border-top-color: var(--pc-600);
 }
 
 @keyframes spin {
@@ -874,7 +874,7 @@
   padding: 12px;
   background: #f8fafc;
   border-radius: 8px;
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid var(--pc-600);
   margin-top: 10px;
 }
 
@@ -902,11 +902,11 @@
   transition: color 0.15s, border-color 0.15s;
 }
 
-.sequence-tab:hover { color: #2563eb; }
+.sequence-tab:hover { color: var(--pc-600); }
 
 .sequence-tab--active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  color: var(--pc-600);
+  border-bottom-color: var(--pc-600);
 }
 
 /* Timeline des séances */
@@ -944,9 +944,9 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--pc-600);
   border: 2px solid #fff;
-  box-shadow: 0 0 0 2px #2563eb;
+  box-shadow: 0 0 0 2px var(--pc-600);
 }
 
 /* Pastille évaluation */
@@ -1176,7 +1176,7 @@
   width: 18px;
   height: 18px;
   margin-top: 4px;
-  accent-color: #2563eb;
+  accent-color: var(--pc-600);
   flex-shrink: 0;
 }
 
@@ -1237,7 +1237,7 @@
 /* Bouton primaire bleu */
 .btn-primary {
   padding: 9px 18px;
-  background: #2563eb;
+  background: var(--pc-600);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -1250,7 +1250,7 @@
   transition: background 0.2s;
 }
 
-.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-primary:hover:not(:disabled) { background: var(--pc-700); }
 .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* Bouton secondaire */

@@ -129,7 +129,7 @@ const ContenuIAModal: React.FC<ContenuIAModalProps> = ({
                     style={{
                       width: 36,
                       height: 48,
-                      background: '#eff6ff',
+                      background: 'var(--pc-50)',
                       borderRadius: 6,
                       display: 'flex',
                       alignItems: 'center',
@@ -148,7 +148,7 @@ const ContenuIAModal: React.FC<ContenuIAModalProps> = ({
                       {dateStr && ` · ${dateStr}`}
                     </div>
                     {dejaSelectionne && (
-                      <div style={{ fontSize: '0.75rem', color: '#2563eb', marginTop: 2 }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--pc-600)', marginTop: 2 }}>
                         ✓ Déjà lié à cette séance
                       </div>
                     )}

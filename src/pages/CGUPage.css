@@ -9,8 +9,8 @@
  */
 
 .cgu-page {
-  --cgu-primary: #2563eb;
-  --cgu-primary-dark: #1d4ed8;
+  --cgu-primary: var(--pc-600);
+  --cgu-primary-dark: var(--pc-700);
   --cgu-accent: #10b981;
   --cgu-text: #374151;
   --cgu-text-light: #6b7280;
@@ -132,7 +132,7 @@
 }
 
 .cgu__highlight {
-  background-color: #eff6ff;
+  background-color: var(--pc-50);
   padding: 1rem 1.25rem;
   border-left: 4px solid var(--cgu-primary);
   margin: 1rem 0;

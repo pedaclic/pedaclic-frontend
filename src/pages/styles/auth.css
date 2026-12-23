@@ -99,7 +99,7 @@
 .auth-logo__icon {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--pc-700) 100%);
   border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
@@ -138,7 +138,7 @@
 .auth-icon {
   width: 64px;
   height: 64px;
-  background: #eff6ff;
+  background: var(--pc-50);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -161,10 +161,10 @@
   align-items: flex-start;
   gap: var(--spacing-sm);
   padding: var(--spacing-md);
-  background: #eff6ff;            /* bleu très clair */
-  border: 1px solid #bfdbfe;
+  background: var(--pc-50);            /* bleu très clair */
+  border: 1px solid var(--pc-200);
   border-radius: var(--radius-md);
-  color: #1d4ed8;
+  color: var(--pc-700);
   font-size: var(--text-sm);
   margin-bottom: var(--spacing-lg);
 }
@@ -199,13 +199,13 @@
 
 /* Message vérification email (style informatif) */
 .auth-error--verification {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1d4ed8;
+  background: var(--pc-50);
+  border-color: var(--pc-200);
+  color: var(--pc-700);
 }
 
 .auth-error--verification .auth-forgot-link {
-  color: #2563eb;
+  color: var(--pc-600);
   font-weight: 500;
 }
 
@@ -265,7 +265,7 @@
 .auth-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 .auth-input::placeholder {
@@ -364,7 +364,7 @@
 /* Option sélectionnée */
 .auth-role-option--selected .auth-role-content {
   border-color: var(--color-primary);
-  background: #eff6ff;
+  background: var(--pc-50);
 }
 
 .auth-role-option--selected .auth-role-content svg {
@@ -428,7 +428,7 @@
 }
 
 .auth-checkbox:focus + .auth-checkbox-custom {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--pc-rgb), 0.1);
 }
 
 .auth-link {
@@ -468,7 +468,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-semibold);
   color: white;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--pc-700) 100%);
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -496,7 +496,7 @@
 }
 
 .auth-button--outline:hover {
-  background: #eff6ff;
+  background: var(--pc-50);
 }
 
 /* Spinner de chargement */
@@ -583,7 +583,7 @@
 /* Panneau latéral de bienvenue */
 .auth-welcome {
   flex: 1;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--pc-700) 100%);
   border-radius: var(--radius-xl);
   padding: var(--spacing-xl);
   color: white;

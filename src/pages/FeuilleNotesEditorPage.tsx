@@ -1441,7 +1441,7 @@ const FeuilleNotesEditorPage: React.FC = () => {
                               display: 'inline-block',
                               padding: '0 5px',
                               borderRadius: 3,
-                              background: isCompo ? '#fde68a' : '#bfdbfe',
+                              background: isCompo ? '#fde68a' : 'var(--pc-200)',
                               color: isCompo ? '#78350f' : '#1e3a8a',
                               fontSize: '0.65rem',
                               fontWeight: 700,
@@ -1661,7 +1661,7 @@ const FeuilleNotesEditorPage: React.FC = () => {
                               style={{
                                 padding: '4px 8px',
                                 fontSize: '0.74rem',
-                                background: '#1d4ed8',
+                                background: 'var(--pc-700)',
                                 color: '#fff',
                                 border: 'none',
                                 borderRadius: 4,

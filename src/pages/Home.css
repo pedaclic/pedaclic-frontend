@@ -27,7 +27,7 @@
   gap: var(--spacing-xl);
   align-items: center;
   padding: var(--spacing-2xl) var(--spacing-md);
-  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  background: linear-gradient(135deg, var(--pc-50) 0%, #f0fdf4 100%);
   min-height: calc(100vh - 64px);
 }
 
@@ -56,7 +56,7 @@
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xs) var(--spacing-md);
-  background-color: rgba(37, 99, 235, 0.1);
+  background-color: rgba(var(--pc-rgb), 0.1);
   color: var(--color-primary);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
@@ -182,7 +182,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+  background: var(--pc-600);
   border-radius: 50%;
   color: white;
 }
@@ -465,7 +465,7 @@
   width: 64px;
   height: 64px;
   border-radius: var(--radius-lg);
-  background-color: rgba(37, 99, 235, 0.1);
+  background-color: rgba(var(--pc-rgb), 0.1);
   color: var(--color-primary);
   margin-bottom: var(--spacing-md);
 }
@@ -486,8 +486,8 @@
 }
 
 .home-page__feature-icon--info {
-  background-color: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  background-color: rgba(var(--pc-rgb), 0.1);
+  color: var(--pc-500);
 }
 
 .home-page__feature-icon--premium {
@@ -736,4 +736,9 @@
 
 .home-page__final-cta .home-page__btn--large:hover {
   background-color: rgba(255, 255, 255, 0.9);
+}
+
+/* Mode sombre : le bouton secondaire était blanc sur blanc */
+[data-theme="dark"] .home-page__btn--outline {
+  background-color: transparent;
 }

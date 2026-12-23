@@ -442,7 +442,7 @@
   opacity: 0.4;
 }
 .feuille-editor-table th.eval-drag-over {
-  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #60a5fa;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--pc-400);
 }
 .eval-header {
   display: flex;
@@ -657,7 +657,7 @@ th.col-note:hover .eval-actions { opacity: 1; }
 .comp-add-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+  box-shadow: 0 0 0 2px rgba(var(--pc-rgb),0.15);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -698,7 +698,7 @@ th.col-note:hover .eval-actions { opacity: 1; }
   transform: scale(1.08);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
-.absence-toggle:focus { outline: 2px solid rgba(37, 99, 235, 0.3); outline-offset: 1px; }
+.absence-toggle:focus { outline: 2px solid rgba(var(--pc-rgb), 0.3); outline-offset: 1px; }
 
 /* État « absent » — le badge prend toute la cellule visuellement */
 .note-cell--absent {
@@ -972,9 +972,9 @@ th.col-note:hover .eval-actions { opacity: 1; }
   bottom: 0;
   left: -2px;                        /* chevauche le bord gauche */
   width: 4px;
-  background: #2563eb;               /* bleu primaire PedaClic */
+  background: var(--pc-600);               /* bleu primaire PedaClic */
   border-radius: 2px;
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.7);
+  box-shadow: 0 0 8px rgba(var(--pc-rgb), 0.7);
   z-index: 5;                        /* au-dessus de tout dans le <th> */
   pointer-events: none;              /* n'intercepte pas le drag */
 }
@@ -988,9 +988,9 @@ th.col-note:hover .eval-actions { opacity: 1; }
   bottom: 0;
   right: -2px;                       /* chevauche le bord droit */
   width: 4px;
-  background: #2563eb;
+  background: var(--pc-600);
   border-radius: 2px;
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.7);
+  box-shadow: 0 0 8px rgba(var(--pc-rgb), 0.7);
   z-index: 5;
   pointer-events: none;
 }
@@ -1089,15 +1089,15 @@ th.col-note:hover .eval-actions { opacity: 1; }
   padding: 4px 10px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary, var(--pc-600));
   background: transparent;
-  border: 1px solid var(--color-primary, #2563eb);
+  border: 1px solid var(--color-primary, var(--pc-600));
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .feuille-toggle-completees-btn:hover {
-  background: color-mix(in srgb, var(--color-primary, #2563eb) 10%, white);
+  background: color-mix(in srgb, var(--color-primary, var(--pc-600)) 10%, white);
 }
 
 /* Mention « zone de saisie vide » affichée à côté du bouton quand il ne
