@@ -88,97 +88,97 @@ define(['./workbox-e60fdd04'], (function (workbox) { 'use strict';
     "revision": "9e820a797a6c7f5cd34a106890bd0752"
   }, {
     "url": "index.html",
-    "revision": "015b4803f7a3a7d78ae4bd13cfb2fd30"
+    "revision": "d963b1e95075c48b3be1c0979f3623b1"
   }, {
     "url": "404.html",
     "revision": "6a70d336d00aecab451233c19c009113"
   }, {
     "url": "icons/shortcut-premium.png",
-    "revision": "b09c6110f13b124731656faf4907ff86"
+    "revision": "e1a2c58e4b4fd57c4a7120cd8283a1c7"
   }, {
     "url": "icons/shortcut-premium 2.png",
     "revision": "b09c6110f13b124731656faf4907ff86"
   }, {
     "url": "icons/shortcut-cours.png",
-    "revision": "036f72fdc629a8c4b249dee583046d4a"
+    "revision": "c958268d45cbcfc25e9c406c042187cb"
   }, {
     "url": "icons/shortcut-cours 2.png",
     "revision": "036f72fdc629a8c4b249dee583046d4a"
   }, {
     "url": "icons/icon-maskable-512x512.png",
-    "revision": "5a38e9ed85d1462ffdc606ed65ade567"
+    "revision": "96e087978d4c888bf3c5526c874789aa"
   }, {
     "url": "icons/icon-maskable-512x512 2.png",
     "revision": "5a38e9ed85d1462ffdc606ed65ade567"
   }, {
     "url": "icons/icon-maskable-192x192.png",
-    "revision": "d6abf6657b2f9d6f017b3f9e16f184da"
+    "revision": "f41f303a4367382c8284e06f710b1f41"
   }, {
     "url": "icons/icon-maskable-192x192 2.png",
     "revision": "d6abf6657b2f9d6f017b3f9e16f184da"
   }, {
     "url": "icons/icon-96x96.png",
-    "revision": "d0521053300b27bac7c1407db3bf80a1"
+    "revision": "a4eabdf381ff88b8243a103a82b715f5"
   }, {
     "url": "icons/icon-96x96 2.png",
     "revision": "d0521053300b27bac7c1407db3bf80a1"
   }, {
     "url": "icons/icon-72x72.png",
-    "revision": "3f2b317c57770d64e86b785238424dac"
+    "revision": "b1c086c31c2a431069d843cc82ca6a06"
   }, {
     "url": "icons/icon-72x72 2.png",
     "revision": "3f2b317c57770d64e86b785238424dac"
   }, {
     "url": "icons/icon-512x512.png",
-    "revision": "b713a329b13c3615ac7d8d692b26ae89"
+    "revision": "94a53e545a105c1787aa74cd73ef7de8"
   }, {
     "url": "icons/icon-512x512 2.png",
     "revision": "b713a329b13c3615ac7d8d692b26ae89"
   }, {
     "url": "icons/icon-384x384.png",
-    "revision": "cd0a912be884776ad4fbe49d276b138a"
+    "revision": "9183fae5bcd79459ff79f3efd1cb0d46"
   }, {
     "url": "icons/icon-384x384 2.png",
     "revision": "cd0a912be884776ad4fbe49d276b138a"
   }, {
     "url": "icons/icon-192x192.png",
-    "revision": "d97875ece19755aed0da2e03e360114d"
+    "revision": "8abcff8736694df344fbc0397d15e2ab"
   }, {
     "url": "icons/icon-192x192 2.png",
     "revision": "d97875ece19755aed0da2e03e360114d"
   }, {
     "url": "icons/icon-152x152.png",
-    "revision": "c87ec122fa62d79c983adc97e6cd2041"
+    "revision": "d7aec5565d0f515cc542bd1c25c381d3"
   }, {
     "url": "icons/icon-152x152 2.png",
     "revision": "c87ec122fa62d79c983adc97e6cd2041"
   }, {
     "url": "icons/icon-144x144.png",
-    "revision": "70c0029c287638b73578da97c7010ca8"
+    "revision": "2624ec6a2ae723b569ddf48063b4d327"
   }, {
     "url": "icons/icon-144x144 2.png",
     "revision": "70c0029c287638b73578da97c7010ca8"
   }, {
     "url": "icons/icon-128x128.png",
-    "revision": "ab372e2d14a330fc8d9762af4b6e2a93"
+    "revision": "a3875c1cf2d5f57125a6be3f4e716117"
   }, {
     "url": "icons/icon-128x128 2.png",
     "revision": "ab372e2d14a330fc8d9762af4b6e2a93"
   }, {
     "url": "icons/favicon-32x32.png",
-    "revision": "eda44b419b666fdad568e657d2403839"
+    "revision": "87e45ce2f92fc521dde8aee563f7a950"
   }, {
     "url": "icons/favicon-32x32 2.png",
     "revision": "eda44b419b666fdad568e657d2403839"
   }, {
     "url": "icons/favicon-16x16.png",
-    "revision": "30cdd0bfba1e0c4066d0ead25307bb66"
+    "revision": "8ae8074f864198a0a2f9db354b45d7f6"
   }, {
     "url": "icons/favicon-16x16 2.png",
     "revision": "30cdd0bfba1e0c4066d0ead25307bb66"
   }, {
     "url": "icons/apple-touch-icon.png",
-    "revision": "55983e67645a8f9a7ae8edc6fcf801f0"
+    "revision": "ff27018b65a0845fabdcbc016c2bb75b"
   }, {
     "url": "icons/apple-touch-icon 2.png",
     "revision": "55983e67645a8f9a7ae8edc6fcf801f0"
@@ -186,10 +186,10 @@ define(['./workbox-e60fdd04'], (function (workbox) { 'use strict';
     "url": "assets/xlsx-CNerDvZX.js",
     "revision": null
   }, {
-    "url": "assets/vendor-react-KEtGXRQX.js",
+    "url": "assets/vendor-react-ClEy3zc-.js",
     "revision": null
   }, {
-    "url": "assets/vendor-icons-CUVG37b2.js",
+    "url": "assets/vendor-icons-Bbe-dnOW.js",
     "revision": null
   }, {
     "url": "assets/vendor-firebase-BhT-oLmf.js",
@@ -204,32 +204,32 @@ define(['./workbox-e60fdd04'], (function (workbox) { 'use strict';
     "url": "assets/jspdf.plugin.autotable-CBbcTuFj.js",
     "revision": null
   }, {
-    "url": "assets/jspdf.es.min-CrxMa6Yg.js",
+    "url": "assets/jspdf.es.min-CbzMkWGe.js",
     "revision": null
   }, {
     "url": "assets/index.esm-CqCG7u32.js",
     "revision": null
   }, {
-    "url": "assets/index.es-Dc77SV8J.js",
+    "url": "assets/index.es-D3Syu4cr.js",
     "revision": null
   }, {
-    "url": "assets/index-DD0-85wn.js",
+    "url": "assets/index-DcY_m9Xl.js",
     "revision": null
   }, {
-    "url": "assets/index-4H9gunxf.css",
+    "url": "assets/index-4fUkN6ml.css",
     "revision": null
   }, {
     "url": "assets/html2canvas.esm-DXEQVQnt.js",
     "revision": null
   }, {
-    "url": "assets/contexteEleveService-BGE91AB_.js",
+    "url": "assets/contexteEleveService-P8XX3-Hd.js",
     "revision": null
   }, {
     "url": "assets/acorn-B-ROBIMU.js",
     "revision": null
   }, {
     "url": "manifest.json",
-    "revision": "5f97808cc1f465c6760e59790102a88b"
+    "revision": "c1ff630b831149c4cd042ea5c1ace14a"
   }, {
     "url": "offline.html",
     "revision": "9e820a797a6c7f5cd34a106890bd0752"
@@ -238,91 +238,91 @@ define(['./workbox-e60fdd04'], (function (workbox) { 'use strict';
     "revision": "55983e67645a8f9a7ae8edc6fcf801f0"
   }, {
     "url": "icons/apple-touch-icon.png",
-    "revision": "55983e67645a8f9a7ae8edc6fcf801f0"
+    "revision": "ff27018b65a0845fabdcbc016c2bb75b"
   }, {
     "url": "icons/favicon-16x16 2.png",
     "revision": "30cdd0bfba1e0c4066d0ead25307bb66"
   }, {
     "url": "icons/favicon-16x16.png",
-    "revision": "30cdd0bfba1e0c4066d0ead25307bb66"
+    "revision": "8ae8074f864198a0a2f9db354b45d7f6"
   }, {
     "url": "icons/favicon-32x32 2.png",
     "revision": "eda44b419b666fdad568e657d2403839"
   }, {
     "url": "icons/favicon-32x32.png",
-    "revision": "eda44b419b666fdad568e657d2403839"
+    "revision": "87e45ce2f92fc521dde8aee563f7a950"
   }, {
     "url": "icons/icon-128x128 2.png",
     "revision": "ab372e2d14a330fc8d9762af4b6e2a93"
   }, {
     "url": "icons/icon-128x128.png",
-    "revision": "ab372e2d14a330fc8d9762af4b6e2a93"
+    "revision": "a3875c1cf2d5f57125a6be3f4e716117"
   }, {
     "url": "icons/icon-144x144 2.png",
     "revision": "70c0029c287638b73578da97c7010ca8"
   }, {
     "url": "icons/icon-144x144.png",
-    "revision": "70c0029c287638b73578da97c7010ca8"
+    "revision": "2624ec6a2ae723b569ddf48063b4d327"
   }, {
     "url": "icons/icon-152x152 2.png",
     "revision": "c87ec122fa62d79c983adc97e6cd2041"
   }, {
     "url": "icons/icon-152x152.png",
-    "revision": "c87ec122fa62d79c983adc97e6cd2041"
+    "revision": "d7aec5565d0f515cc542bd1c25c381d3"
   }, {
     "url": "icons/icon-192x192 2.png",
     "revision": "d97875ece19755aed0da2e03e360114d"
   }, {
     "url": "icons/icon-192x192.png",
-    "revision": "d97875ece19755aed0da2e03e360114d"
+    "revision": "8abcff8736694df344fbc0397d15e2ab"
   }, {
     "url": "icons/icon-384x384 2.png",
     "revision": "cd0a912be884776ad4fbe49d276b138a"
   }, {
     "url": "icons/icon-384x384.png",
-    "revision": "cd0a912be884776ad4fbe49d276b138a"
+    "revision": "9183fae5bcd79459ff79f3efd1cb0d46"
   }, {
     "url": "icons/icon-512x512 2.png",
     "revision": "b713a329b13c3615ac7d8d692b26ae89"
   }, {
     "url": "icons/icon-512x512.png",
-    "revision": "b713a329b13c3615ac7d8d692b26ae89"
+    "revision": "94a53e545a105c1787aa74cd73ef7de8"
   }, {
     "url": "icons/icon-72x72 2.png",
     "revision": "3f2b317c57770d64e86b785238424dac"
   }, {
     "url": "icons/icon-72x72.png",
-    "revision": "3f2b317c57770d64e86b785238424dac"
+    "revision": "b1c086c31c2a431069d843cc82ca6a06"
   }, {
     "url": "icons/icon-96x96 2.png",
     "revision": "d0521053300b27bac7c1407db3bf80a1"
   }, {
     "url": "icons/icon-96x96.png",
-    "revision": "d0521053300b27bac7c1407db3bf80a1"
+    "revision": "a4eabdf381ff88b8243a103a82b715f5"
   }, {
     "url": "icons/icon-maskable-192x192 2.png",
     "revision": "d6abf6657b2f9d6f017b3f9e16f184da"
   }, {
     "url": "icons/icon-maskable-192x192.png",
-    "revision": "d6abf6657b2f9d6f017b3f9e16f184da"
+    "revision": "f41f303a4367382c8284e06f710b1f41"
   }, {
     "url": "icons/icon-maskable-512x512 2.png",
     "revision": "5a38e9ed85d1462ffdc606ed65ade567"
   }, {
     "url": "icons/icon-maskable-512x512.png",
-    "revision": "5a38e9ed85d1462ffdc606ed65ade567"
+    "revision": "96e087978d4c888bf3c5526c874789aa"
   }, {
     "url": "icons/shortcut-cours 2.png",
     "revision": "036f72fdc629a8c4b249dee583046d4a"
   }, {
     "url": "icons/shortcut-cours.png",
-    "revision": "036f72fdc629a8c4b249dee583046d4a"
+    "revision": "c958268d45cbcfc25e9c406c042187cb"
   }, {
     "url": "icons/shortcut-premium 2.png",
     "revision": "b09c6110f13b124731656faf4907ff86"
   }, {
     "url": "icons/shortcut-premium.png",
-    "revision": "b09c6110f13b124731656faf4907ff86"
+    "revision": "e1a2c58e4b4fd57c4a7120cd8283a1c7"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
