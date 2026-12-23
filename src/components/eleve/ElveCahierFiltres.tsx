@@ -158,9 +158,10 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
 
   return (
     <>
-      <div className="filtres-bar" role="search" aria-label="Filtrer les séances">
+      {/* Panneau repliable : sur téléphone, les leçons restent visibles d'emblée */}
+      <details className="filtres-bar" aria-label="Filtrer les séances">
+        <summary>Filtrer les séances{aFiltre ? ' (filtre actif)' : ''}</summary>
         <div className="filtres-bar-titre">
-          <span className="filtres-bar-label">🔍 Filtrer les séances</span>
           {aFiltre && (
             <button
               type="button"
@@ -168,13 +169,13 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
               onClick={reinitialiser}
               aria-label="Réinitialiser les filtres"
             >
-              ✕ Réinitialiser
+              Réinitialiser
             </button>
           )}
         </div>
 
         <div className="filtres-groupe" role="group" aria-label="Filtrer par période">
-          <span className="filtres-groupe-label">📆 Période</span>
+          <span className="filtres-groupe-label">Période</span>
           <div className="filtres-pills">
             {PERIODES.map((p) => (
               <button
@@ -184,7 +185,6 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
                 onClick={() => setPeriode(p.id)}
                 aria-pressed={filtres.periode === p.id}
               >
-                <span aria-hidden="true">{p.emoji}</span>
                 {p.label}
               </button>
             ))}
@@ -208,7 +208,7 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
 
         {rubriques.length > 0 && (
           <div className="filtres-groupe" role="group" aria-label="Filtrer par rubrique">
-            <span className="filtres-groupe-label">📂 Rubrique</span>
+            <span className="filtres-groupe-label">Rubrique</span>
             <div className="filtres-pills">
               <button
                 type="button"
@@ -274,7 +274,7 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
             ═══════════════════════════════════════════════════════ */}
         {aDesTitres && (
           <div className="filtres-groupe" role="group" aria-label="Filtrer par avancement">
-            <span className="filtres-groupe-label">🏁 Avancement</span>
+            <span className="filtres-groupe-label">Avancement</span>
             <div className="filtres-pills">
               <button
                 type="button"
@@ -283,13 +283,12 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
                 aria-pressed={filtres.titresAchevesSeuls}
                 title="N'afficher que les séances dont le titre est marqué « Achevé »"
               >
-                <span aria-hidden="true">✅</span>
                 Titres réalisés uniquement
               </button>
             </div>
           </div>
         )}
-      </div>
+      </details>
 
       {aFiltre && (
         <div className="filtres-resultats" role="status" aria-live="polite">
@@ -300,11 +299,11 @@ const ElveCahierFiltres: React.FC<ElveCahierFiltresProps> = ({
             <span className="filtres-resultats-detail"> sur {totalEntrees} au total</span>
           </div>
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-            {descPeriode && <span className="filtres-badge-actif">📆 {descPeriode}</span>}
-            {descRubrique && <span className="filtres-badge-actif">📂 {descRubrique}</span>}
+            {descPeriode && <span className="filtres-badge-actif">{descPeriode}</span>}
+            {descRubrique && <span className="filtres-badge-actif">{descRubrique}</span>}
             {/* Badge récapitulatif du filtre Avancement */}
             {filtres.titresAchevesSeuls && (
-              <span className="filtres-badge-actif">✅ Titres réalisés</span>
+              <span className="filtres-badge-actif">Titres réalisés</span>
             )}
           </div>
         </div>

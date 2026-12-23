@@ -17,9 +17,9 @@ import {
   getProgressionPourcent,
   getCouleurUrgence,
   getLabelUrgence,
-  getEmojiFendance,
 } from '../../services/suiviService';
 import '../../styles/suivi.css';
+import '../../styles/EleveDesign.css'; // charte « Tissage et Cahier », espace élève
 
 // ==================== INTERFACES LOCALES ====================
 
@@ -149,10 +149,10 @@ const StudentSuivi: React.FC = () => {
       <div className="suivi-page">
         <div className="suivi-container">
           <div className="suivi-error">
-            <p className="suivi-error-title">⚠️ Erreur de chargement</p>
+            <p className="suivi-error-title">Erreur de chargement</p>
             <p className="suivi-error-text">{error}</p>
             <button className="suivi-btn-retry" onClick={chargerSuivi}>
-              🔄 Réessayer
+              Réessayer
             </button>
           </div>
         </div>
@@ -182,9 +182,10 @@ const StudentSuivi: React.FC = () => {
           <div className="suivi-header-content">
             {/* Titre + message motivation */}
             <div>
-              <h1>📊 Mes points à améliorer</h1>
+              <h1>Mes points à améliorer</h1>
               <p className="suivi-motivation">
-                {getMessageMotivation(scoreGlobal)}
+                {/* Message du service, sans son icône finale */}
+                {getMessageMotivation(scoreGlobal).replace(/\s*\p{Extended_Pictographic}\uFE0F?\s*$/u, '')}
               </p>
             </div>
 
@@ -226,9 +227,6 @@ const StudentSuivi: React.FC = () => {
         <div className="streak-card">
           {/* En-tête streak : flamme + compteur */}
           <div className="streak-header">
-            <span className="streak-flamme">
-              {streak.streakActuel > 0 ? '🔥' : '❄️'}
-            </span>
             <div>
               <div className="streak-nombre">{streak.streakActuel}</div>
               <div className="streak-label">
@@ -256,18 +254,15 @@ const StudentSuivi: React.FC = () => {
           {/* Stats du streak */}
           <div className="streak-stats">
             <div className="streak-stat">
-              <span className="streak-stat-icon">🏅</span>
               <span className="streak-stat-value">{streak.meilleurStreak}</span>
               <span className="streak-stat-label">record</span>
             </div>
             <div className="streak-stat">
-              <span className="streak-stat-icon">📅</span>
               <span className="streak-stat-value">{streak.totalJoursActifs}</span>
               <span className="streak-stat-label">jours actifs au total</span>
             </div>
             {streak.dernierJourActif && (
               <div className="streak-stat">
-                <span className="streak-stat-icon">⏰</span>
                 <span className="streak-stat-label">
                   Dernier quiz : {new Date(streak.dernierJourActif).toLocaleDateString('fr-FR', {
                     day: 'numeric',
@@ -281,7 +276,7 @@ const StudentSuivi: React.FC = () => {
 
         {/* ==================== SECTION OBJECTIFS HEBDOMADAIRES ==================== */}
         <h2 className="suivi-section-title">
-          🎯 Objectifs de la semaine
+          Objectifs de la semaine
           <span className="suivi-section-badge">{objectifs.length}</span>
         </h2>
 
@@ -298,7 +293,7 @@ const StudentSuivi: React.FC = () => {
                   <div className="objectif-header">
                     <span className="objectif-titre">{objectif.titre}</span>
                     {objectif.recompense && (
-                      <span className="objectif-recompense">{objectif.recompense}</span>
+                      <span className="objectif-recompense">{objectif.recompense.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</span>
                     )}
                   </div>
 
@@ -325,9 +320,9 @@ const StudentSuivi: React.FC = () => {
 
                   {/* Statut */}
                   <p className={`objectif-statut ${objectif.statut}`}>
-                    {objectif.statut === 'atteint' ? '✅ Objectif atteint !'
-                      : objectif.statut === 'en_cours' ? '⏳ En cours...'
-                      : '🔜 Non commencé'}
+                    {objectif.statut === 'atteint' ? 'Objectif atteint'
+                      : objectif.statut === 'en_cours' ? 'En cours'
+                      : 'Non commencé'}
                   </p>
                 </div>
               );
@@ -335,7 +330,6 @@ const StudentSuivi: React.FC = () => {
           </div>
         ) : (
           <div className="suivi-empty">
-            <div className="suivi-empty-icon">🎯</div>
             <p className="suivi-empty-title">Pas encore d'objectifs</p>
             <p className="suivi-empty-text">
               Passe ton premier quiz pour débloquer tes objectifs hebdomadaires !
@@ -345,7 +339,7 @@ const StudentSuivi: React.FC = () => {
 
         {/* ==================== SECTION LACUNES ==================== */}
         <h2 className="suivi-section-title">
-          ⚠️ Points faibles détectés
+          Points faibles détectés
           {lacunes.length > 0 && (
             <span className="suivi-section-badge">{lacunes.length}</span>
           )}
@@ -388,10 +382,10 @@ const StudentSuivi: React.FC = () => {
                 {/* Détails : tendance, nb quiz, scores */}
                 <div className="lacune-details">
                   <span className="lacune-detail-tag">
-                    {getEmojiFendance(lacune.tendance)} {lacune.tendance}
+                    Tendance : {lacune.tendance}
                   </span>
                   <span className="lacune-detail-tag">
-                    📝 {lacune.nombreQuiz} quiz
+                    {lacune.nombreQuiz} quiz
                   </span>
                   <span className="lacune-detail-tag">
                     Dernier : {lacune.scoreDetails.dernierScore}/20
@@ -402,7 +396,6 @@ const StudentSuivi: React.FC = () => {
           </div>
         ) : (
           <div className="suivi-empty">
-            <div className="suivi-empty-icon">🎉</div>
             <p className="suivi-empty-title">Aucune lacune détectée !</p>
             <p className="suivi-empty-text">
               {scoreGlobal > 0
@@ -414,7 +407,7 @@ const StudentSuivi: React.FC = () => {
               onClick={() => navigate('/disciplines')}
               style={{ marginTop: '1rem' }}
             >
-              📚 Voir les disciplines
+              Voir les disciplines
             </button>
           </div>
         )}
@@ -423,7 +416,7 @@ const StudentSuivi: React.FC = () => {
         {recommandations.length > 0 && (
           <>
             <h2 className="suivi-section-title">
-              💡 Recommandations personnalisées
+              Recommandations personnalisées
               <span className="suivi-section-badge">{recommandations.length}</span>
             </h2>
 
@@ -435,7 +428,7 @@ const StudentSuivi: React.FC = () => {
 
                   {/* Contenu */}
                   <div className="recommandation-content">
-                    <p className="recommandation-titre">{reco.titre}</p>
+                    <p className="recommandation-titre">{reco.titre.replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</p>
                     <p className="recommandation-description">{reco.description}</p>
                     <span className="recommandation-discipline-tag">
                       {reco.disciplineNom}
@@ -453,7 +446,7 @@ const StudentSuivi: React.FC = () => {
             className="suivi-cta-btn"
             onClick={() => navigate('/disciplines')}
           >
-            🚀 Passer un quiz maintenant
+            Passer un quiz maintenant
           </button>
         </div>
 

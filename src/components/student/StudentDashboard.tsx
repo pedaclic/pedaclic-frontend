@@ -17,7 +17,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   LineChart,
   Line,
@@ -112,6 +112,9 @@ import ProgressBar from '../shared/ProgressBar';                        // ★ P
 import { CarteEvaluationEnCours } from '../evaluation/eleve/CarteEvaluationEnCours';
 // ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
 import { htmlRiche } from '../../utils/htmlSur';
+import type { CahierTextes } from '../../types/cahierTextes.types';
+import { couleurCahier } from '../../utils/couleurCahier';
+import '../../styles/EleveDesign.css'; // charte « Tissage et Cahier », espace élève
 
 /* ══════════════════════════════════════════════
    TYPES LOCAUX
@@ -191,7 +194,9 @@ const StudentDashboard: React.FC = () => {
   const [mesGroupesIds, setMesGroupesIds] = useState<Array<{ id: string; nom: string }>>([]);
 
   /* ── États Cahier de textes ── */
-  const [cahiersCount, setCahiersCount] = useState(0);
+  // Déjà chargés avec le tableau de bord, du plus récent au plus ancien :
+  // aucune lecture supplémentaire en base.
+  const [cahiers, setCahiers] = useState<CahierTextes[]>([]);
 
   /** Génère ou récupère le code d'invitation parent */
   const handleGenererCode = async () => {
@@ -277,7 +282,7 @@ const StudentDashboard: React.FC = () => {
           getTravauxForEleve(groupeIds, { lookbackDays: 30 }),
           getCahiersPartagesForEleve(groupeIds).catch(() => []),
         ]);
-        setCahiersCount(cahiersListe.length);
+        setCahiers(cahiersListe);
         setTravaux(travauxData.map(t => ({
           id: t.id,
           titre: t.titre,
@@ -336,7 +341,10 @@ const StudentDashboard: React.FC = () => {
           ══════════════════════════════════════════════ */}
       <div className="sd-welcome">
         <div className="sd-welcome-text">
-          <h1>Bienvenue, {displayName} 👋</h1>
+          <h1>Bonjour {displayName}</h1>
+          <p className="sd-date">
+            {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
           <p>
             {progress && progress.totalQuizPasses > 0
               ? `Vous avez passé ${progress.totalQuizPasses} quiz avec une moyenne de ${progress.moyenneGenerale}%. Continuez !`
@@ -350,7 +358,7 @@ const StudentDashboard: React.FC = () => {
           {/* ★ Phase 14 : Streak affiché dans l'en-tête */}
           {progressionGlobale && progressionGlobale.streakActuel > 0 && (
             <span className="sd-streak-badge">
-              🔥 {progressionGlobale.streakActuel} jour{progressionGlobale.streakActuel > 1 ? 's' : ''}
+              {progressionGlobale.streakActuel} jour{progressionGlobale.streakActuel > 1 ? 's' : ''} de suite
             </span>
           )}
         </div>
@@ -359,176 +367,101 @@ const StudentDashboard: React.FC = () => {
       {/* ★ Phase 67 — carte « Évaluation surveillée » (rien si aucune) */}
       <CarteEvaluationEnCours uid={currentUser?.uid} />
 
-      {/* ══════════════════════════════════════════════
-          CARTES STATISTIQUES (enrichies Phase 14)
-          ══════════════════════════════════════════════ */}
-      <div className="sd-stats-grid">
-        {/* Quiz passés */}
-        <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: 'var(--pc-50)', color: 'var(--pc-500)' }}>
-            <BookOpen size={22} />
-          </div>
-          <div className="sd-stat-content">
-            <span className="sd-stat-value">{progress?.totalQuizPasses || 0}</span>
-            <span className="sd-stat-label">Quiz passés</span>
-          </div>
-        </div>
-
-        {/* Moyenne générale */}
-        <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: '#f0fdf4', color: '#10b981' }}>
-            <Target size={22} />
-          </div>
-          <div className="sd-stat-content">
-            <span className="sd-stat-value" style={{ color: getScoreColor(progress?.moyenneGenerale || 0) }}>
-              {progress?.moyenneGenerale || 0}%
-            </span>
-            <span className="sd-stat-label">Moyenne générale</span>
-          </div>
-        </div>
-
-        {/* ★ Phase 14 : Ressources consultées */}
-        <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
-            <Eye size={22} />
-          </div>
-          <div className="sd-stat-content">
-            <span className="sd-stat-value">{progressionGlobale?.totalRessourcesVues || 0}</span>
-            <span className="sd-stat-label">Ressources vues</span>
-          </div>
-        </div>
-
-        {/* ★ Phase 14 : Streak de connexion */}
-        <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: '#fef2f2', color: '#ef4444' }}>
-            <Zap size={22} />
-          </div>
-          <div className="sd-stat-content">
-            <span className="sd-stat-value">
-              {progressionGlobale?.streakActuel || 0} 🔥
-            </span>
-            <span className="sd-stat-label">Jours consécutifs</span>
-          </div>
-        </div>
-
-        {/* Meilleur score */}
-        <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: '#fefce8', color: '#f59e0b' }}>
-            <Trophy size={22} />
-          </div>
-          <div className="sd-stat-content">
-            <span className="sd-stat-value">{progress?.meilleurScore || 0}%</span>
-            <span className="sd-stat-label">Meilleur score</span>
-          </div>
-        </div>
-
-        {/* ★ Phase 14 : Disciplines complétées */}
-        <div className="sd-stat-card">
-          <div className="sd-stat-icon" style={{ background: '#f0f9ff', color: '#0ea5e9' }}>
-            <Award size={22} />
-          </div>
-          <div className="sd-stat-content">
-            <span className="sd-stat-value">
-              {progressionGlobale?.disciplinesCompletees || 0}/{progressionGlobale?.disciplinesCommencees || 0}
-            </span>
-            <span className="sd-stat-label">Disciplines complétées</span>
-          </div>
-        </div>
-      </div>
+      {/* Sans classe, la première chose à faire est d'en rejoindre une */}
+      {mesGroupesIds.length === 0 && (
+        <section className="sd-chart-card"><RejoindreGroupe /></section>
+      )}
 
       {/* ══════════════════════════════════════════════
-          CODE PARENT
+          À LA UNE : dernier cahier mis à jour + prochain travail
           ══════════════════════════════════════════════ */}
-      <div className="sd-chart-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 className="sd-section-title">👨‍👩‍👧‍👦 Code Parent</h3>
-        <p style={{ color: '#6b7280', fontSize: '0.9rem', marginBottom: '1rem' }}>
-          Partagez ce code avec vos parents pour qu'ils puissent suivre votre progression.
-        </p>
-        {!codeParent ? (
-          <button
-            className="sd-btn sd-btn-primary"
-            onClick={handleGenererCode}
-            disabled={codeLoading}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-          >
-            {codeLoading ? (
-              <><span className="admin-spinner" style={{ width: '16px', height: '16px' }} /> Génération...</>
-            ) : (
-              <>🔑 Générer mon code</>
+      {(() => {
+        const cahier = cahiers[0]; // liste triée par date de mise à jour
+        const debutJour = new Date(); debutJour.setHours(0, 0, 0, 0);
+        const prochain = travaux
+          .filter(t => !t.corrige && t.dateEcheance >= debutJour)
+          .sort((a, b) => a.dateEcheance.getTime() - b.dateEcheance.getTime())[0];
+        if (!cahier && !prochain) return null;
+        return (
+          <div className="sd-une">
+            {cahier && (
+              <section
+                className={`sd-une__cahier${couleurCahier(cahier.couleur) === '#1e2470' ? ' sd-une__cahier--indigo' : ''}`}
+                style={{ '--c-tranche': couleurCahier(cahier.couleur) } as React.CSSProperties}
+                aria-label="Dernier cahier mis à jour"
+              >
+                <div className="sd-une__page">
+                  <p>Dernière mise à jour{cahier.updatedAt?.toDate ? `, ${cahier.updatedAt.toDate().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''}</p>
+                  <h2 className="ecriture-cursive">{cahier.matiere}</h2>
+                  <Link to={`/eleve/cahiers/${cahier.id}`} className="sd-btn sd-btn-primary">Ouvrir le cahier</Link>
+                </div>
+              </section>
             )}
-          </button>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <span style={{
-              fontFamily: 'monospace', fontSize: '1.4rem', fontWeight: 700,
-              letterSpacing: '0.1em', background: 'var(--pc-50)', color: 'var(--pc-600)',
-              padding: '0.75rem 1.5rem', borderRadius: '12px',
-              border: '2px dashed var(--pc-300)', userSelect: 'all',
-            }}>
-              {codeParent}
-            </span>
-            <button
-              className="sd-btn"
-              onClick={handleCopierCode}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                background: codeCopied ? '#10b981' : '#f3f4f6',
-                color: codeCopied ? '#fff' : '#374151',
-                border: 'none', padding: '0.6rem 1rem', borderRadius: '8px',
-                cursor: 'pointer', fontWeight: 500, transition: 'all 0.2s',
-              }}
-            >
-              {codeCopied ? '✅ Copié !' : '📋 Copier'}
-            </button>
+            {prochain && (
+              <a href="#mes-travaux" className="sd-une__travail"
+                onClick={e => { e.preventDefault(); document.getElementById('mes-travaux')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                <span>
+                  <strong>{prochain.titre.replace(/^\s*(🏠|📋)\s*/u, '')}</strong>
+                  À rendre {prochain.dateEcheance.toDateString() === new Date().toDateString()
+                    ? "aujourd'hui"
+                    : prochain.dateEcheance.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  {prochain.matiere ? `, ${prochain.matiere}` : ''}
+                </span>
+                <strong>Voir</strong>
+              </a>
+            )}
           </div>
-        )}
-      </div>
+        );
+      })()}
 
-      {/* ══════════════════════════════════════════════
-          MES GROUPES-CLASSES (Phase 11)
-          ══════════════════════════════════════════════ */}
-      <div className="sd-chart-card" style={{ marginBottom: '1.5rem' }}>
-        <RejoindreGroupe />
-      </div>
-
+      <div className="sd-colonnes">
       {/* ══════════════════════════════════════════════
           CAHIER DE TEXTES (Phase 22 — accès élève)
+          Un liseré par cahier : l'avancée de l'année dans cette matière.
           ══════════════════════════════════════════════ */}
-      <div className="sd-chart-card sd-cahier-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 className="sd-section-title">
-          <BookMarked size={18} /> Cahier de textes
-        </h3>
-        <p style={{ color: '#6b7280', fontSize: '0.9rem', marginBottom: '1rem' }}>
-          Consultez les cahiers de textes partagés par vos professeurs.
-        </p>
-        {cahiersCount > 0 ? (
-          <p style={{ color: '#059669', fontSize: '0.9rem', marginBottom: '1rem', fontWeight: 500 }}>
-            Vous avez {cahiersCount} cahier{cahiersCount > 1 ? 's' : ''} disponible{cahiersCount > 1 ? 's' : ''}.
-          </p>
+      <section className="sd-chart-card">
+        <h2 className="sd-section-title">Mes cahiers</h2>
+        {cahiers.length > 0 ? (
+          <ul className="sd-cahiers">
+            {cahiers.map(c => {
+              const faites = c.nombreSeancesRealise ?? 0;
+              const prevues = c.nombreSeancesPrevu ?? 0;
+              const pct = prevues > 0 ? Math.min(100, Math.round((faites / prevues) * 100)) : 0;
+              return (
+                <li key={c.id}>
+                  <Link to={`/eleve/cahiers/${c.id}`}>
+                    <span className="sd-cahiers__ligne">
+                      <strong>{c.matiere}</strong>
+                      <span>{faites > 0 && prevues > 0 ? `${faites} séances sur ${prevues}` : c.classe}</span>
+                    </span>
+                    {faites > 0 && prevues > 0 && (
+                      <span className="sd-lisere" aria-hidden="true">
+                        <span style={{ width: `${pct}%`, backgroundColor: couleurCahier(c.couleur) }} />
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
-          <p style={{ color: '#6b7280', fontSize: '0.875rem', marginBottom: '1rem' }}>
+          <p className="sd-aide">
             Aucun cahier partagé pour le moment. Vos professeurs pourront en partager avec vos groupes.
           </p>
         )}
         <button
-          className="sd-btn sd-btn-primary"
+          className="sd-btn sd-btn-contour"
           onClick={() => navigate('/eleve/cahiers')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
         >
-          <BookMarked size={16} /> Accéder au cahier de textes
+          Accéder aux cahiers de textes
         </button>
-      </div>
+      </section>
 
       {/* ══════════════════════════════════════════════
           TRAVAUX DE MA CLASSE (onglet Travaux de la classe)
           ══════════════════════════════════════════════ */}
-      <div className="sd-chart-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 className="sd-section-title">
-          <PenLine size={18} /> Travaux de ma classe
-        </h3>
-        <p style={{ color: '#6b7280', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
-          Retrouvez ici les exercices à domicile (liés à une séance) et les travaux assignés par votre professeur.
-        </p>
+      <section className="sd-chart-card" id="mes-travaux">
+        <h2 className="sd-section-title">Travaux de ma classe</h2>
 
         {(() => {
           // ── Une seule liste, filtrable par type ─────────────
@@ -588,7 +521,7 @@ const StudentDashboard: React.FC = () => {
           travaux.forEach(t => { if (t.groupeId) groupesUniques.set(t.groupeId, t.groupeNom || groupesUniques.get(t.groupeId) || t.groupeId); });
 
           const renderEmpty = () => (
-            <p style={{ color: '#6b7280', fontSize: '0.875rem', marginBottom: '1rem' }}>
+            <p className="sd-aide">
               {active.length === 0
                 ? (travauxTab === 'domicile'
                     ? <>Aucun exercice à domicile pour le moment. Votre professeur peut en ajouter depuis l&apos;&laquo;&nbsp;Exercice à domicile&nbsp;&raquo; d&apos;une séance du cahier de textes.</>
@@ -609,18 +542,12 @@ const StudentDashboard: React.FC = () => {
               <div
                 role="radiogroup"
                 aria-label="Type de travail"
-                style={{
-                  display: 'flex',
-                  gap: '0.25rem',
-                  borderBottom: '1px solid #e5e7eb',
-                  marginBottom: '0.75rem',
-                  flexWrap: 'wrap',
-                }}
+                className="sd-travaux-types"
               >
                 {([
-                  { id: 'tous', libelle: '📚 Tous', nb: travaux.length },
-                  { id: 'domicile', libelle: '🏠 Exercices à domicile', nb: travauxDomicile.length },
-                  { id: 'autres', libelle: '📋 Travaux assignés', nb: travauxAutres.length },
+                  { id: 'tous', libelle: 'Tous', nb: travaux.length },
+                  { id: 'domicile', libelle: 'À domicile', nb: travauxDomicile.length },
+                  { id: 'autres', libelle: 'Assignés', nb: travauxAutres.length },
                 ] as const).map((o) => {
                   const actif = travauxTab === o.id;
                   return (
@@ -630,29 +557,10 @@ const StudentDashboard: React.FC = () => {
                       role="radio"
                       aria-checked={actif}
                       onClick={() => { setTravauxTab(o.id); setTravauxTousVisibles(false); }}
-                      style={{
-                        padding: '0.5rem 0.9rem',
-                        background: 'transparent',
-                        border: 'none',
-                        borderBottom: actif ? '2px solid var(--pc-600)' : '2px solid transparent',
-                        color: actif ? 'var(--pc-600)' : '#6b7280',
-                        fontWeight: 600,
-                        fontSize: '0.9rem',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                      }}
+                      className={actif ? 'actif' : ''}
                     >
                       {o.libelle}
-                      <span style={{
-                        fontSize: '0.72rem',
-                        background: actif ? 'var(--pc-50)' : '#f1f5f9',
-                        color: actif ? 'var(--pc-600)' : '#475569',
-                        padding: '1px 8px',
-                        borderRadius: 9999,
-                        fontWeight: 700,
-                      }}>{o.nb}</span>
+                      <span>{o.nb}</span>
                     </button>
                   );
                 })}
@@ -664,23 +572,21 @@ const StudentDashboard: React.FC = () => {
                   l'onglet actif est vide), pour qu'il puisse revenir
                   vers la classe qui a effectivement des travaux. */}
               {(active.length > 0 || groupesUniques.size > 1) && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem', alignItems: 'center' }}>
-                  <Filter size={14} style={{ color: '#6b7280' }} />
+                <div className="sd-travaux-filtres">
                   {groupesUniques.size > 1 && (
                     <select
-                      style={{ fontSize: '0.8rem', padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', background: '#fff' }}
                       value={filtreTravailGroupe}
                       onChange={(e) => setFiltreTravailGroupe(e.target.value)}
                       title="Filtrer par classe"
                     >
                       <option value="tous">Toutes les classes</option>
                       {[...groupesUniques.entries()].map(([id, nom]) => (
-                        <option key={id} value={id}>👥 {nom}</option>
+                        <option key={id} value={id}>{nom}</option>
                       ))}
                     </select>
                   )}
                   <select
-                    style={{ fontSize: '0.8rem', padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', background: '#fff' }}
+                    aria-label="Filtrer par échéance"
                     value={filtreTravailEcheance}
                     onChange={(e) => setFiltreTravailEcheance(e.target.value as any)}
                   >
@@ -691,7 +597,7 @@ const StudentDashboard: React.FC = () => {
                   </select>
                   {rubriquesUniques.size > 0 && (
                     <select
-                      style={{ fontSize: '0.8rem', padding: '4px 8px', borderRadius: 6, border: '1px solid #d1d5db', background: '#fff' }}
+                      aria-label="Filtrer par rubrique"
                       value={filtreTravailRubrique}
                       onChange={(e) => setFiltreTravailRubrique(e.target.value)}
                     >
@@ -704,72 +610,42 @@ const StudentDashboard: React.FC = () => {
                   )}
                   {(filtreTravailEcheance !== 'tous' || filtreTravailRubrique !== 'tous' || filtreTravailGroupe !== 'tous') && (
                     <button
-                      style={{ fontSize: '0.72rem', padding: '3px 8px', borderRadius: 6, border: '1px solid #d1d5db', background: '#f1f5f9', cursor: 'pointer', color: '#374151' }}
+                      type="button"
+                      className="sd-btn sd-btn-contour"
                       onClick={() => { setFiltreTravailEcheance('tous'); setFiltreTravailRubrique('tous'); setFiltreTravailGroupe('tous'); }}
                     >
-                      ✕ Réinitialiser
+                      Réinitialiser
                     </button>
                   )}
                 </div>
               )}
 
               {travauxFiltres.length === 0 ? renderEmpty() : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
+                <div className="sd-travaux-liste">
                   {(travauxTousVisibles ? travauxFiltres : travauxFiltres.slice(0, 12)).map((t) => {
                     const echuNonCorrige = !t.corrige && t.dateEcheance.getTime() < nowTime;
-                    // Icône selon le type RÉEL du travail (liste mixte) ; pas de
-                    // doublon si le titre commence déjà par l'icône (« 🏠 Exercice… »).
-                    const icone = t.seanceId ? '🏠' : '📋';
-                    const titreAffiche = t.titre.trim().startsWith(icone) ? t.titre : `${icone} ${t.titre}`;
+                    // Certains titres enregistrés commencent par une icône : on ne garde que le texte.
+                    const titreAffiche = t.titre.replace(/^\s*(🏠|📋)\s*/u, '');
                     return (
                       <div
                         key={t.id}
-                        className="sd-travaux-item"
-                        style={{
-                          padding: '0.75rem 1rem',
-                          background: t.corrige ? '#f0fdf4' : (echuNonCorrige ? '#fef2f2' : '#f8fafc'),
-                          border: `1px solid ${t.corrige ? '#bbf7d0' : (echuNonCorrige ? '#fecaca' : '#e2e8f0')}`,
-                          borderRadius: '8px',
-                          transition: 'background 0.2s, border-color 0.2s',
-                          opacity: t.corrige ? 0.8 : 1,
-                        }}
+                        className={`sd-travaux-item${t.corrige ? ' sd-travaux-item--fait' : echuNonCorrige ? ' sd-travaux-item--retard' : ''}`}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <strong style={{ fontSize: '0.95rem', ...(t.corrige ? { textDecoration: 'line-through', color: '#6b7280' } : {}) }}>
-                            {titreAffiche}
-                          </strong>
-                          {t.rubriqueNom && (
-                            <span style={{
-                              fontSize: '0.7rem',
-                              background: 'var(--pc-50)',
-                              color: 'var(--pc-600)',
-                              padding: '2px 8px',
-                              borderRadius: 9999,
-                              fontWeight: 600,
-                            }}>
-                              📂 {t.rubriqueNom}
-                            </span>
-                          )}
-                          {t.corrige && (
-                            <span style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 600 }}>✅ Fait & corrigé</span>
-                          )}
-                          {echuNonCorrige && (
-                            <span style={{ fontSize: '0.7rem', color: '#dc2626', fontWeight: 600 }}>⏰ Échéance passée</span>
-                          )}
+                        <div className="sd-travaux-item__tete">
+                          <strong>{titreAffiche}</strong>
+                          {t.corrige && <span className="sd-travaux-etat sd-travaux-etat--fait">Fait et corrigé</span>}
+                          {echuNonCorrige && <span className="sd-travaux-etat">Échéance passée</span>}
                         </div>
                         {t.description && (
                           <div
                             className="sd-travaux-desc sd-travaux-desc--html"
-                            style={{ fontSize: '0.875rem', color: '#64748b', margin: '0.25rem 0 0', lineHeight: 1.4 }}
                             dangerouslySetInnerHTML={{ __html: htmlRiche(t.description) }}
                           />
                         )}
-                        <span style={{ fontSize: '0.8rem', color: 'var(--pc-600)', marginTop: '0.25rem', display: 'block' }}>
-                          📅 Échéance : {t.dateEcheance.toLocaleDateString('fr-FR')}
-                          {t.heureEcheance && ` à ${t.heureEcheance}`}
-                          {t.matiere && ` • 📚 ${t.matiere}`}
-                          {` • 👥 ${t.groupeNom}`}
-                          {t.profNom && ` • 👤 ${t.profNom}`}
+                        <span className="sd-travaux-item__meta">
+                          <strong>Pour le {t.dateEcheance.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                          {t.heureEcheance && `, ${t.heureEcheance}`}</strong>
+                          {[t.seanceId ? 'Exercice à domicile' : 'Travail assigné', t.matiere, t.rubriqueNom, t.groupeNom, t.profNom].filter(Boolean).join(', ')}
                         </span>
                       </div>
                     );
@@ -778,7 +654,7 @@ const StudentDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTravauxTousVisibles((v) => !v)}
-                      style={{ alignSelf: 'flex-start', fontSize: '0.8rem', padding: '4px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: '#f8fafc', cursor: 'pointer', color: 'var(--pc-600)', fontWeight: 600 }}
+                      className="sd-btn sd-btn-contour"
                     >
                       {travauxTousVisibles ? 'Afficher moins' : `Afficher tout (${travauxFiltres.length})`}
                     </button>
@@ -788,68 +664,166 @@ const StudentDashboard: React.FC = () => {
             </>
           );
         })()}
+      </section>
+
       </div>
 
       {/* ══════════════════════════════════════════════
           MES NOTES
           ══════════════════════════════════════════════ */}
       {currentUser?.uid && (
-        <div className="sd-chart-card" style={{ marginBottom: '1.5rem' }}>
-          <h3 className="sd-section-title">
-            <FileSpreadsheet size={18} /> Mes notes
-          </h3>
+        <section className="sd-chart-card">
+          <h2 className="sd-section-title">Mes notes</h2>
           <FeuillesNotesView eleveIds={[currentUser.uid]} showGroupeNom={true} filterForEleves={true} listLayout="grid"
             nomsEleves={{ [currentUser.uid]: currentUser.displayName || 'Moi' }} />
-        </div>
+        </section>
       )}
 
+      <div className="sd-colonnes sd-colonnes--trois">
       {/* ══════════════════════════════════════════════
           COURS EN LIGNE (Phase 24) — Non-premium : accès + CTA formules
           Premium : matières formule + classes + lien Choisir mes cours
           ══════════════════════════════════════════════ */}
-      <div className="sd-chart-card" style={{ marginBottom: '1.5rem' }}>
-        <h3 className="sd-section-title">
-          <BookOpen size={18} /> Cours en ligne
-        </h3>
-        <p style={{ color: '#6b7280', fontSize: '0.9rem', marginBottom: '1rem' }}>
+      <section className="sd-chart-card">
+        <h2 className="sd-section-title">Cours en ligne</h2>
+        <p className="sd-aide">
           Des cours complets du programme sénégalais, accessibles partout.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
           <button
             className="sd-btn sd-btn-primary"
             onClick={() => navigate('/cours')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
           >
-            <Play size={16} /> Accéder aux cours
+            Accéder aux cours
           </button>
           {currentUser?.isPremium && estFormuleALaCarte(currentUser.subscriptionPlan) && (
             <button
-              className="sd-btn"
+              className="sd-btn sd-btn-contour"
               onClick={() => navigate('/premium/mes-cours')}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                background: '#f0fdf4', color: '#15803d', border: '1px solid #86efac',
-              }}
             >
-              <Star size={16} /> Choisir mes cours
+              Choisir mes cours
             </button>
           )}
         </div>
         {!currentUser?.isPremium && (
-          <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'var(--pc-50)', borderRadius: '12px', border: '1px solid var(--pc-300)' }}>
-            <p style={{ fontWeight: 600, color: 'var(--pc-800)', marginBottom: '0.5rem' }}>Passer Premium</p>
-            <p style={{ fontSize: '0.875rem', color: 'var(--pc-500)', marginBottom: '0.75rem' }}>
+          <div className="sd-premium-appel">
+            <strong>Passer Premium</strong>
+            <p>
               Accédez aux cours et aux quiz Premium, à la carte ou en illimité.
             </p>
             <button
               className="sd-btn sd-btn-primary"
               onClick={() => navigate('/premium')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
             >
-              <Star size={16} /> Découvrir les formules
+              Découvrir les formules
             </button>
           </div>
         )}
+      </section>
+
+      {/* ══════════════════════════════════════════════
+          MES GROUPES-CLASSES (Phase 11)
+          ══════════════════════════════════════════════ */}
+      {mesGroupesIds.length > 0 && (
+      <section className="sd-chart-card">
+        <RejoindreGroupe />
+      </section>
+      )}
+
+      {/* ══════════════════════════════════════════════
+          CODE PARENT
+          ══════════════════════════════════════════════ */}
+      <section className="sd-chart-card">
+        <h2 className="sd-section-title">Code parent</h2>
+        <p className="sd-aide">
+          Partagez ce code avec vos parents pour qu'ils puissent suivre votre progression.
+        </p>
+        {!codeParent ? (
+          <button
+            className="sd-btn sd-btn-primary"
+            onClick={handleGenererCode}
+            disabled={codeLoading}
+          >
+            {codeLoading ? (
+              <><span className="admin-spinner" style={{ width: '16px', height: '16px' }} /> Génération...</>
+            ) : (
+              <>Générer mon code</>
+            )}
+          </button>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <span className="sd-code">
+              {codeParent}
+            </span>
+            <button
+              className="sd-btn sd-btn-contour"
+              onClick={handleCopierCode}
+            >
+              {codeCopied ? 'Copié' : 'Copier'}
+            </button>
+          </div>
+        )}
+      </section>
+
+      </div>
+
+      {/* ══════════════════════════════════════════════
+          CARTES STATISTIQUES (enrichies Phase 14)
+          ══════════════════════════════════════════════ */}
+      <div className="sd-stats-grid">
+        {/* Quiz passés */}
+        <div className="sd-stat-card">
+          <div className="sd-stat-content">
+            <span className="sd-stat-value">{progress?.totalQuizPasses || 0}</span>
+            <span className="sd-stat-label">Quiz passés</span>
+          </div>
+        </div>
+
+        {/* Moyenne générale */}
+        <div className="sd-stat-card">
+          <div className="sd-stat-content">
+            <span className="sd-stat-value" style={{ color: getScoreColor(progress?.moyenneGenerale || 0) }}>
+              {progress?.moyenneGenerale || 0}%
+            </span>
+            <span className="sd-stat-label">Moyenne générale</span>
+          </div>
+        </div>
+
+        {/* ★ Phase 14 : Ressources consultées */}
+        <div className="sd-stat-card">
+          <div className="sd-stat-content">
+            <span className="sd-stat-value">{progressionGlobale?.totalRessourcesVues || 0}</span>
+            <span className="sd-stat-label">Ressources vues</span>
+          </div>
+        </div>
+
+        {/* ★ Phase 14 : Streak de connexion */}
+        <div className="sd-stat-card">
+          <div className="sd-stat-content">
+            <span className="sd-stat-value">
+              {progressionGlobale?.streakActuel || 0}
+            </span>
+            <span className="sd-stat-label">Jours consécutifs</span>
+          </div>
+        </div>
+
+        {/* Meilleur score */}
+        <div className="sd-stat-card">
+          <div className="sd-stat-content">
+            <span className="sd-stat-value">{progress?.meilleurScore || 0}%</span>
+            <span className="sd-stat-label">Meilleur score</span>
+          </div>
+        </div>
+
+        {/* ★ Phase 14 : Disciplines complétées */}
+        <div className="sd-stat-card">
+          <div className="sd-stat-content">
+            <span className="sd-stat-value">
+              {progressionGlobale?.disciplinesCompletees || 0}/{progressionGlobale?.disciplinesCommencees || 0}
+            </span>
+            <span className="sd-stat-label">Disciplines complétées</span>
+          </div>
+        </div>
       </div>
 
       {/* ══════════════════════════════════════════════
@@ -860,7 +834,7 @@ const StudentDashboard: React.FC = () => {
           className={`sd-tab ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveTab('overview')}
         >
-          <BarChart3 size={16} /> Vue d'ensemble
+          Vue d'ensemble
         </button>
 
         {/* ★ Phase 14 : Nouvel onglet Progression */}
@@ -868,20 +842,20 @@ const StudentDashboard: React.FC = () => {
           className={`sd-tab ${activeTab === 'progression' ? 'active' : ''}`}
           onClick={() => setActiveTab('progression')}
         >
-          <TrendingUp size={16} /> Progression
+          Progression
         </button>
 
         <button
           className={`sd-tab ${activeTab === 'history' ? 'active' : ''}`}
           onClick={() => setActiveTab('history')}
         >
-          <Calendar size={16} /> Historique
+          Historique
         </button>
         <button
           className={`sd-tab ${activeTab === 'badges' ? 'active' : ''}`}
           onClick={() => setActiveTab('badges')}
         >
-          <Award size={16} /> Badges ({badgesObtenus.length}/{badgesTotal})
+          Badges ({badgesObtenus.length}/{badgesTotal})
         </button>
       </div>
 
@@ -912,8 +886,8 @@ const StudentDashboard: React.FC = () => {
                       labelFormatter={(label: string) => `Date : ${label}`}
                       contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', boxShadow: '0 4px 6px rgba(0,0,0,0.07)' }}
                     />
-                    <Line type="monotone" dataKey="score" stroke="#3b82f6" strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }}
+                    <Line type="monotone" dataKey="score" stroke="#3c45a3" strokeWidth={2.5}
+                      dot={{ r: 4, fill: '#3c45a3', stroke: '#fff', strokeWidth: 2 }}
                       activeDot={{ r: 6 }}
                     />
                   </LineChart>
@@ -992,7 +966,6 @@ const StudentDashboard: React.FC = () => {
                         <span
                           className="sd-quiz-badge-avance"
                           title="Quiz rattaché à une séance de votre cahier de textes"
-                          style={{ background: '#eef2ff', color: '#4338ca' }}
                         >
                           <BookMarked size={10} /> Séance
                         </span>
@@ -1107,9 +1080,9 @@ const StudentDashboard: React.FC = () => {
               </div>
               <div className="sd-prog-stat-item">
                 <span className="sd-prog-stat-number">
-                  🔥 {progressionGlobale?.streakActuel || 0}
+                  {progressionGlobale?.streakActuel || 0}
                 </span>
-                <span className="sd-prog-stat-text">Streak (max: {progressionGlobale?.meilleurStreak || 0})</span>
+                <span className="sd-prog-stat-text">Jours de suite (record : {progressionGlobale?.meilleurStreak || 0})</span>
               </div>
             </div>
           </div>
@@ -1127,7 +1100,7 @@ const StudentDashboard: React.FC = () => {
                     {/* En-tête de la discipline */}
                     <div className="sd-prog-disc-header">
                       <span className="sd-prog-disc-name">{prog.disciplineNom}</span>
-                      {prog.pourcentage >= 100 && <span className="sd-prog-complete-tag">✅ Complété</span>}
+                      {prog.pourcentage >= 100 && <span className="sd-prog-complete-tag">Complété</span>}
                     </div>
 
                     {/* Barre de progression */}
@@ -1281,11 +1254,11 @@ const StudentDashboard: React.FC = () => {
           <div className="sd-badges-filters">
             {([
               { key: 'all', label: 'Tous' },
-              { key: 'ressources', label: '📖 Ressources' },
-              { key: 'quiz', label: '🧩 Quiz' },
-              { key: 'performance', label: '⭐ Performance' },
-              { key: 'discipline', label: '🌍 Disciplines' },
-              { key: 'streak', label: '🔥 Streak' },
+              { key: 'ressources', label: 'Ressources' },
+              { key: 'quiz', label: 'Quiz' },
+              { key: 'performance', label: 'Performance' },
+              { key: 'discipline', label: 'Disciplines' },
+              { key: 'streak', label: 'Assiduité' },
             ] as { key: BadgeFilter; label: string }[]).map((f) => (
               <button
                 key={f.key}
@@ -1305,11 +1278,11 @@ const StudentDashboard: React.FC = () => {
                 className={`sd-badge-card ${badge.obtenu ? 'obtained' : 'locked'}`}
               >
                 <span className="sd-badge-icon">{badge.icone}</span>
-                <h4 className="sd-badge-name">{badge.nom}</h4>
+                <h4 className="sd-badge-name">{badge.nom.replace(/\s*\p{Extended_Pictographic}\uFE0F?\s*$/u, '')}</h4>
                 <p className="sd-badge-description">{badge.description}</p>
                 <span className="sd-badge-condition">{badge.condition}</span>
                 {badge.obtenu && (
-                  <span className="sd-badge-obtained-tag">✅ Obtenu</span>
+                  <span className="sd-badge-obtained-tag">Obtenu</span>
                 )}
                 {/* ★ Phase 14 : Catégorie affichée */}
                 <span className="sd-badge-category">{badge.categorie}</span>

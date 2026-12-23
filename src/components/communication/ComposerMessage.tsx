@@ -74,8 +74,8 @@ const ComposerMessage: React.FC<ComposerMessageProps> = ({
     }
   };
 
-  const libelleBouton = nature === 'annonce' ? '📢 Publier l\'annonce'
-    : nature === 'prive' ? '✉️ Envoyer' : '💬 Envoyer';
+  const libelleBouton = nature === 'annonce' ? 'Publier l\'annonce'
+    : 'Envoyer';
 
   return (
     <form className={`com-composer com-composer--${nature}`} onSubmit={envoyer}>

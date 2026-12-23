@@ -86,7 +86,7 @@ const RejoindreGroupe: React.FC = () => {
         codeInvitation
       );
 
-      setSuccess('Tu as rejoint le groupe avec succès ! 🎉');
+      setSuccess('Tu as rejoint le groupe avec succès !');
       setCodeInvitation('');
       setShowForm(false);
 
@@ -110,19 +110,19 @@ const RejoindreGroupe: React.FC = () => {
 
       {/* ===== TITRE ===== */}
       <div className="rejoindre-groupe-header">
-        <h3>📚 Mes groupes-classes</h3>
+        <h3>Mes classes</h3>
         <button
           className="prof-btn prof-btn-primary prof-btn-sm"
           onClick={() => setShowForm(!showForm)}
         >
-          {showForm ? '✕ Annuler' : '➕ Rejoindre un groupe'}
+          {showForm ? 'Annuler' : 'Rejoindre un groupe'}
         </button>
       </div>
 
       {/* ===== MESSAGES ===== */}
       {error && (
         <div className="prof-alert prof-alert-error">
-          ❌ {error}
+          {error}
           <button onClick={() => setError(null)} className="prof-alert-close">✕</button>
         </div>
       )}
@@ -138,7 +138,7 @@ const RejoindreGroupe: React.FC = () => {
           <p style={{ marginBottom: '0.75rem', color: '#6b7280', fontSize: '0.875rem' }}>
             Saisis le code donné par ton professeur (format: PROF-XXXX-XXXX)
           </p>
-          <form onSubmit={handleRejoindre} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <form onSubmit={handleRejoindre} className="rejoindre-groupe-form">
             {/* Champ code */}
             <input
               type="text"
@@ -155,7 +155,7 @@ const RejoindreGroupe: React.FC = () => {
               className="prof-btn prof-btn-primary"
               disabled={loadingRejoindre || codeInvitation.length < 14}
             >
-              {loadingRejoindre ? '⏳ Vérification...' : '✅ Rejoindre'}
+              {loadingRejoindre ? 'Vérification...' : 'Rejoindre'}
             </button>
           </form>
         </div>
@@ -178,25 +178,15 @@ const RejoindreGroupe: React.FC = () => {
           {mesGroupes.map(groupe => (
             <div
               key={groupe.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.75rem 1rem',
-                background: '#f9fafb',
-                borderRadius: '8px',
-                border: '1px solid #e5e7eb'
-              }}
+              className="rejoindre-groupe-item"
             >
               <div>
-                <strong style={{ color: '#1f2937' }}>{groupe.nom}</strong>
-                <span style={{ display: 'block', fontSize: '0.75rem', color: '#9ca3af' }}>
-                  {groupe.matiereNom} • Prof: {groupe.profNom}
+                <strong>{groupe.nom}</strong>
+                <span>
+                  {[groupe.matiereNom, groupe.profNom].filter(Boolean).join(', ')}
                 </span>
               </div>
-              <span style={{ fontSize: '0.875rem', color: '#10b981', fontWeight: 600 }}>
-                ✅ Inscrit(e)
-              </span>
+              <span className="rejoindre-groupe-item__etat">Inscrit</span>
             </div>
           ))}
         </div>

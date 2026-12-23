@@ -7,6 +7,7 @@
 // Utilisé côté professeur ET côté élève (droits passés en props).
 // ============================================================
 
+import { Pin, Trash2 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef } from 'react';
 import type { MessageClasse } from '../../types/communication.types';
 
@@ -100,7 +101,7 @@ const FilMessages: React.FC<FilMessagesProps> = ({
               </div>
               {peutSupprimer && onSupprimer && (
                 <button type="button" className="com-btn-icone" title="Supprimer ce message"
-                        aria-label="Supprimer ce message" onClick={() => onSupprimer(m)}>🗑</button>
+                        aria-label="Supprimer ce message" onClick={() => onSupprimer(m)}><Trash2 size={18} aria-hidden="true" /></button>
               )}
             </div>
           );
@@ -114,7 +115,7 @@ const FilMessages: React.FC<FilMessagesProps> = ({
           >
             <header className="com-carte-tete">
               <div className="com-carte-titres">
-                {m.epingle && <span className="com-pastille com-pastille--epingle">📌 Épinglé</span>}
+                {m.epingle && <span className="com-pastille com-pastille--epingle">Épinglé</span>}
                 {m.important && <span className="com-pastille com-pastille--important">⚠️ Important</span>}
                 {nouveau && <span className="com-badge-nouveau">Nouveau</span>}
                 <h3>{m.titre || (variante === 'prives' ? 'Message personnel' : 'Annonce')}</h3>
@@ -124,17 +125,17 @@ const FilMessages: React.FC<FilMessagesProps> = ({
                   <button type="button" className="com-btn-icone"
                           title={m.epingle ? 'Désépingler' : 'Épingler en tête'}
                           aria-label={m.epingle ? 'Désépingler' : 'Épingler en tête'}
-                          onClick={() => onEpingler(m)}>📌</button>
+                          onClick={() => onEpingler(m)}><Pin size={18} aria-hidden="true" /></button>
                 )}
                 {peutSupprimer && onSupprimer && (
                   <button type="button" className="com-btn-icone" title="Supprimer"
-                          aria-label="Supprimer" onClick={() => onSupprimer(m)}>🗑</button>
+                          aria-label="Supprimer" onClick={() => onSupprimer(m)}><Trash2 size={18} aria-hidden="true" /></button>
                 )}
               </div>
             </header>
 
             {/* Date d'événement mise en avant */}
-            {evenement && <p className="com-evenement">🗓️ {evenement}</p>}
+            {evenement && <p className="com-evenement">{evenement}</p>}
 
             <p className="com-texte">{m.contenu}</p>
 

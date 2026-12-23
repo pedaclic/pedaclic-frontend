@@ -26,11 +26,12 @@ import ComposerMessage, { type DonneesComposer } from '../components/communicati
 import { useNonLus } from '../hooks/useNonLus';
 import '../styles/CahierTextes.css';
 import '../styles/Communication.css';
+import '../styles/EleveDesign.css'; // charte « Tissage et Cahier », espace élève
 
 const ONGLETS: { cle: NatureMessage; label: string }[] = [
-  { cle: 'annonce', label: '📢 Annonces' },
-  { cle: 'forum',   label: '💬 Forum de classe' },
-  { cle: 'prive',   label: '✉️ Messages du prof' },
+  { cle: 'annonce', label: 'Annonces' },
+  { cle: 'forum',   label: 'Forum de classe' },
+  { cle: 'prive',   label: 'Messages du prof' },
 ];
 
 const EleveCommunicationPage: React.FC = () => {
@@ -115,10 +116,10 @@ const EleveCommunicationPage: React.FC = () => {
   if (chargement) return <div className="com-page"><p className="com-vide">Chargement…</p></div>;
 
   return (
-    <div className="com-page">
+    <div className="com-page com-page--eleve">
       <header className="com-entete">
         <Link to="/eleve/cahiers" className="com-retour">← Cahiers de textes</Link>
-        <h1>💬 Espace classe</h1>
+        <h1>Espace classe</h1>
         <p>Annonces de vos professeurs, forum de classe et messages personnels.</p>
       </header>
 
@@ -147,7 +148,7 @@ const EleveCommunicationPage: React.FC = () => {
                   aria-current={g.id === groupeId}
                 >
                   <strong>{g.nom}</strong>
-                  <span>{[g.matiereNom, g.profNom].filter(Boolean).join(' · ')}{nbPrives > 0 ? ` · ✉️ ${nbPrives}` : ''}</span>
+                  <span>{[g.matiereNom, g.profNom].filter(Boolean).join(', ')}{nbPrives > 0 ? `, ${nbPrives} message${nbPrives > 1 ? 's' : ''}` : ''}</span>
                 </button>
               );
             })}
@@ -201,7 +202,7 @@ const EleveCommunicationPage: React.FC = () => {
               {onglet === 'prive' && (
                 <>
                   <p className="com-note">
-                    🔒 Messages personnels de ton professeur. Pour répondre, utilise le forum de classe ou parle-lui en classe.
+                    Messages personnels de ton professeur. Pour répondre, utilise le forum de classe ou parle-lui en classe.
                   </p>
                   <FilMessages
                     messages={privesGroupe} variante="prives" uidCourant={currentUser?.uid ?? ''}

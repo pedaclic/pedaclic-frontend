@@ -14,6 +14,8 @@ import { getCahiersPartagesForEleve } from '../services/cahierTextesService';
 import type { CahierTextes } from '../types/cahierTextes.types';
 import '../styles/CahierEnrichi.css';
 import '../styles/ElveCahiersListe.css';
+import '../styles/EleveDesign.css'; // charte « Tissage et Cahier », espace élève
+import { couleurCahier } from '../utils/couleurCahier';
 
 const ElveCahiersListePage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -86,18 +88,17 @@ const ElveCahiersListePage: React.FC = () => {
     return (
       <main className="eleve-cahiers-liste-page">
         <header className="eleve-cahiers-liste-hero">
-          <h1>📓 Cahiers de textes</h1>
+          <h1>Mes cahiers</h1>
           <p>Retrouvez ici les séances réalisées par vos professeurs.</p>
         </header>
         <div className="eleve-cahiers-vide">
-          <span className="emoji">🏫</span>
           <h3>Aucun groupe rejoint</h3>
           <p>
             Vous ne faites partie d'aucun groupe classe.
             Demandez le <strong>code d'invitation</strong> à votre professeur
             et rejoignez votre classe pour accéder aux cahiers de textes.
           </p>
-          <Link to="/eleve/dashboard" className="btn-pedaclic" style={{ marginTop: 16, display: 'inline-block' }}>
+          <Link to="/eleve/dashboard" className="sd-btn sd-btn-primary">
             Rejoindre un groupe
           </Link>
         </div>
@@ -108,17 +109,16 @@ const ElveCahiersListePage: React.FC = () => {
   return (
     <main className="eleve-cahiers-liste-page">
       <header className="eleve-cahiers-liste-hero">
-        <h1>📖 Cahiers de textes</h1>
+        <h1>Mes cahiers</h1>
         <p>Retrouvez ici les séances réalisées par vos professeurs.</p>
         {/* Phase 54 — accès à l'espace classe (annonces, forum, messages) */}
-        <Link to="/eleve/communication" className="btn-pedaclic" style={{ marginTop: 12, display: 'inline-block' }}>
-          💬 Espace classe : annonces & forum
+        <Link to="/eleve/communication" className="sd-btn sd-btn-contour">
+          Espace classe : annonces et forum
         </Link>
       </header>
 
       {cahiers.length === 0 ? (
         <div className="eleve-cahiers-vide">
-          <span className="emoji">📭</span>
           <h3>Aucun cahier partagé pour l'instant</h3>
           <p>
             Votre professeur n'a pas encore partagé de cahier de textes
@@ -136,15 +136,14 @@ const ElveCahiersListePage: React.FC = () => {
               key={c.id}
               to={`/eleve/cahiers/${c.id}`}
               className="eleve-cahier-card"
-              style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
             >
-              <div className="eleve-cahier-card-bande" style={{ backgroundColor: 'var(--pc-600)' }} />
+              <div className="eleve-cahier-card-bande" style={{ backgroundColor: couleurCahier(c.couleur) }} />
               <div className="eleve-cahier-card-body">
-                <span className="eleve-cahier-card-matiere">{c.matiere}</span>
                 <h3 className="eleve-cahier-card-titre">{c.titre || 'Cahier sans titre'}</h3>
                 <div className="eleve-cahier-card-meta">
-                  <span>🎓 {c.classe}</span>
-                  <span>📅 {c.anneeScolaire}</span>
+                  <span>{c.matiere}</span>
+                  <span>{c.classe}</span>
+                  <span>{c.anneeScolaire}</span>
                 </div>
                 {c.description && (
                   <p className="eleve-cahier-card-desc">
@@ -154,12 +153,11 @@ const ElveCahiersListePage: React.FC = () => {
                 {c.groupeNoms && c.groupeNoms.length > 0 && (
                   <div className="eleve-cahier-card-groupes">
                     {c.groupeNoms.map((nom, i) => (
-                      <span key={i} className="badge-groupe-eleve">👥 {nom}</span>
+                      <span key={i} className="badge-groupe-eleve">{nom}</span>
                     ))}
                   </div>
                 )}
               </div>
-              <div className="eleve-cahier-card-arrow">→</div>
             </Link>
           ))}
         </div>

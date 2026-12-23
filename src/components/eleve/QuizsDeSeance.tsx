@@ -81,7 +81,7 @@ const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compa
       aria-label="Quiz liés à cette séance"
     >
       <h4 className="quizs-de-seance__titre">
-        🧩 Quiz proposés
+        Quiz proposés
         <span className="quizs-de-seance__count">{quiz.length}</span>
       </h4>
 
@@ -89,18 +89,15 @@ const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compa
         {quiz.map((q) => (
           <li key={`${q.nature}:${q.id}`} className="quizs-de-seance__item">
             <Link to={routePourQuiz(q)} className="quizs-de-seance__lien">
-              <span className="quizs-de-seance__item-icone" aria-hidden="true">
-                {q.nature === 'classic' ? '🎯' : '🚀'}
-              </span>
               <span className="quizs-de-seance__item-info">
                 <span className="quizs-de-seance__item-titre">{q.titre}</span>
                 <span className="quizs-de-seance__item-meta">
                   {q.nombreQuestions} question{q.nombreQuestions > 1 ? 's' : ''}
-                  {q.duree > 0 && ` • ${q.duree} min`}
-                  {q.isPremium && ' • ⭐ Premium'}
+                  {q.duree > 0 && `, ${q.duree} min`}
+                  {q.isPremium && ', Premium'}
                 </span>
               </span>
-              <span className="quizs-de-seance__item-cta">Commencer →</span>
+              <span className="quizs-de-seance__item-cta">Commencer</span>
             </Link>
           </li>
         ))}

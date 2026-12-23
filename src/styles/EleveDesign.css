@@ -1,0 +1,515 @@
+/* ============================================================
+   PEDACLIC — ESPACE ÉLÈVE
+   Charte « Tissage et Cahier » (étape 4, décembre 2026)
+   ------------------------------------------------------------
+   Pensé d'abord pour le téléphone, puis élargi (section G).
+   Pages : StudentDashboard        (.student-dashboard)
+           ElveCahiersListePage    (.eleve-cahiers-liste-page)
+           ElveCahierPage          (.eleve-cahier)
+           StudentSuivi            (.suivi-page)
+           EleveCommunicationPage  (.com-page--eleve)
+   Tout est préfixé par ces classes : les autres espaces ne
+   sont pas touchés. Réservé à l'ÉCRAN (impression inchangée).
+   Sommaire : A. Commun   B. Tableau de bord   C. Mes cahiers
+              D. Un cahier   E. Suivi   F. Espace classe
+              G. Tablette et ordinateur
+   ============================================================ */
+
+@media screen {
+
+/* ════════ A. COMMUN ════════ */
+
+.student-dashboard,
+.eleve-cahiers-liste-page,
+.eleve-cahier,
+.suivi-page,
+.com-page--eleve {
+  /* losanges blancs transparents, à poser sur n'importe quelle couleur */
+  --tissage-clair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath fill='%23fff' fill-opacity='.32' fill-rule='evenodd' d='M10 1l9 9-9 9-9-9zM10 5.500l4.500 4.500-4.500 4.500-4.500-4.500z'/%3E%3C/svg%3E");
+  --fond-alerte: #fdf3de;
+  --encre-alerte: #7a4f00;
+  --fond-ok: #e6f2ee;
+  --encre-ok: #0b5747;
+  --encre-retard: #9c3848;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+[data-theme="dark"] :is(.student-dashboard, .eleve-cahiers-liste-page, .eleve-cahier, .suivi-page, .com-page--eleve) {
+  --fond-alerte: #3a2a0a; --encre-alerte: #fbd58a; --fond-ok: #0d3529; --encre-ok: #7fe0c0; --encre-retard: #f3a3b0;
+}
+
+/* Boutons : plein (action principale) et contour (action secondaire) */
+:is(.student-dashboard, .eleve-cahiers-liste-page) .sd-btn,
+.student-dashboard .prof-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+:is(.student-dashboard, .eleve-cahiers-liste-page) .sd-btn-primary,
+.student-dashboard .prof-btn-primary { background: var(--pc-600); color: #ffffff; }
+:is(.student-dashboard, .eleve-cahiers-liste-page) .sd-btn-primary:hover,
+.student-dashboard .prof-btn-primary:hover { background: var(--pc-800); color: #ffffff; }
+:is(.student-dashboard, .eleve-cahiers-liste-page) :is(.sd-btn-contour, .sd-btn-secondary) { border-color: var(--color-border); background: var(--color-bg); color: var(--color-text); }
+:is(.student-dashboard, .eleve-cahiers-liste-page) :is(.sd-btn-contour, .sd-btn-secondary):hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+/* ════════ B. TABLEAU DE BORD ════════ */
+
+.student-dashboard { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+/* --- Bonjour --- */
+.student-dashboard .sd-welcome { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; }
+.student-dashboard .sd-welcome h1 { margin: 0; color: var(--color-text); font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
+.student-dashboard .sd-welcome p { margin: 0.35rem 0 0; color: var(--color-text-light); font-size: 1rem; }
+.student-dashboard .sd-welcome .sd-date { margin-top: 0.15rem; }
+.student-dashboard .sd-welcome-badges-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.student-dashboard :is(.sd-premium-badge, .sd-streak-badge) { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border: 0; border-radius: 6px; background: var(--fond-alerte); color: var(--encre-alerte); font-size: 0.875rem; font-weight: 600; animation: none; }
+
+/* --- À la une : le cahier (tranche + lignes) et le prochain travail --- */
+.student-dashboard .sd-une { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+.student-dashboard .sd-une__cahier {
+  position: relative;
+  min-width: 0;
+  padding-left: 24px;                                   /* largeur de la tranche */
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 6px 12px 12px 6px;
+}
+.student-dashboard .sd-une__cahier::before,
+.eleve-cahier .eleve-cahier-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24px;
+  background-color: var(--c-tranche);                   /* couleur du cahier */
+  background-image: var(--tissage-clair);
+  background-size: 24px 24px;
+}
+/* Cahier indigo : motif PedaClic à points d'or */
+.student-dashboard .sd-une__cahier--indigo::before,
+.eleve-cahier .eleve-cahier-header--indigo::before { background-image: var(--motif-tisse); }
+.student-dashboard .sd-une__page {
+  height: 100%;
+  padding: 1rem 1.25rem 1.25rem 3.25rem;
+  /* marge rouge, puis lignes Seyès tous les 40 px */
+  background:
+    linear-gradient(var(--pc-marge), var(--pc-marge)) 2rem 0 / 1px 100% no-repeat,
+    linear-gradient(#c3caee 1px, transparent 1px) 0 -1px / 100% 40px,
+    linear-gradient(#eceffb 1px, transparent 1px) 0 -1px / 100% 10px,
+    #ffffff;
+  color: #171a45;
+}
+.student-dashboard .sd-une__page p { margin: 0; color: #4a5080; font-size: 0.9375rem; }
+.student-dashboard .sd-une__page h2 { margin: 0.35rem 0 1rem; color: #1e2470; font-family: 'Playwrite FR Moderne', cursive; font-size: clamp(1.25rem, 5vw, 1.6rem); font-weight: 400; line-height: 1.8; overflow-wrap: anywhere; }
+[data-theme="dark"] .student-dashboard .sd-une__page {
+  background:
+    linear-gradient(var(--pc-marge), var(--pc-marge)) 2rem 0 / 1px 100% no-repeat,
+    linear-gradient(rgba(169, 180, 230, 0.22) 1px, transparent 1px) 0 -1px / 100% 40px,
+    var(--color-bg);
+  color: var(--color-text);
+}
+[data-theme="dark"] .student-dashboard .sd-une__page :is(p, h2) { color: var(--color-text); }
+.student-dashboard .sd-une__travail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; padding: 1rem 1.25rem; border-radius: 10px; background: var(--fond-alerte); color: var(--encre-alerte); font-size: 0.9375rem; text-decoration: none; }
+.student-dashboard .sd-une__travail span strong { display: block; color: var(--color-text); font-size: 1.0625rem; overflow-wrap: anywhere; }
+.student-dashboard .sd-une__travail > strong { flex: none; text-decoration: underline; }
+
+/* --- Sections --- */
+.student-dashboard .sd-colonnes { display: grid; gap: 0 1.5rem; }
+.student-dashboard .sd-chart-card { min-width: 0; margin: 0 0 1.25rem; padding: 1.15rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); box-shadow: none; }
+.student-dashboard .sd-section-title,
+.student-dashboard .rejoindre-groupe-header h3 { margin: 0 0 0.75rem; color: var(--color-text); font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.student-dashboard .sd-section-title svg { display: none; }
+.student-dashboard .sd-aide { margin: 0 0 1rem; color: var(--color-text-light); font-size: 0.9375rem; }
+.student-dashboard .sd-chart-card > :last-child { margin-bottom: 0; }
+.student-dashboard .feuilles-notes-empty { padding: 0.5rem 0; color: var(--color-text-light); text-align: left; }
+.student-dashboard .feuilles-notes-empty svg { display: none; }
+#mes-travaux { scroll-margin-top: 84px; }               /* l'en-tête fixe ne cache pas le titre */
+
+/* Mes cahiers : un liseré tissé par matière */
+.student-dashboard .sd-cahiers { margin: 0 0 1rem; padding: 0; list-style: none; }
+.student-dashboard .sd-cahiers li + li { border-top: 1px solid var(--color-border); }
+.student-dashboard .sd-cahiers a { display: block; padding: 0.8rem 0; color: var(--color-text); text-decoration: none; }
+.student-dashboard .sd-cahiers a:hover strong { color: var(--color-primary); text-decoration: underline; }
+.student-dashboard .sd-cahiers__ligne { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.student-dashboard .sd-cahiers__ligne > span { color: var(--color-text-light); font-size: 0.9375rem; }
+.student-dashboard .sd-lisere { display: block; height: 12px; margin-top: 0.45rem; overflow: hidden; border-radius: 2px; background: var(--color-bg-tertiary); }
+.student-dashboard .sd-lisere > span { display: block; height: 100%; background-image: var(--tissage-clair); background-size: 12px 12px; }
+
+/* Travaux de ma classe */
+.student-dashboard .sd-travaux-types { display: flex; flex-wrap: wrap; gap: 0 1.35rem; margin-bottom: 0.9rem; border-bottom: 1px solid var(--color-border); }
+.student-dashboard .sd-travaux-types button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--color-text-light); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.student-dashboard .sd-travaux-types button.actif { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+.student-dashboard .sd-travaux-types button span { font-weight: 400; }
+.student-dashboard .sd-travaux-filtres { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+.student-dashboard .sd-travaux-filtres select { flex: 1 1 140px; min-width: 0; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--color-border); border-radius: 6px; background-color: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; }
+.student-dashboard .sd-travaux-liste { display: flex; flex-direction: column; }
+.student-dashboard .sd-travaux-liste > .sd-btn { align-self: flex-start; margin-top: 0.75rem; }
+.student-dashboard .sd-travaux-item { padding: 0.9rem 0; border: 0; border-radius: 0; background: none; }
+.student-dashboard .sd-travaux-item + .sd-travaux-item { border-top: 1px solid var(--color-border); }
+.student-dashboard .sd-travaux-item__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; }
+.student-dashboard .sd-travaux-item__tete strong { overflow-wrap: anywhere; }
+.student-dashboard .sd-travaux-item--fait .sd-travaux-item__tete strong { color: var(--color-text-light); font-weight: 500; text-decoration: line-through; }
+.student-dashboard .sd-travaux-etat { color: var(--encre-retard); font-size: 0.875rem; font-weight: 600; }
+.student-dashboard .sd-travaux-etat--fait { color: var(--encre-ok); }
+.student-dashboard .sd-travaux-desc { max-width: 100%; margin-top: 0.3rem; overflow-x: auto; color: var(--color-text); font-size: 0.9375rem; line-height: 1.5; }
+.student-dashboard .sd-travaux-desc :is(p, ul, ol) { margin: 0.25rem 0; }
+.student-dashboard .sd-travaux-item__meta { display: block; margin-top: 0.35rem; color: var(--color-text-light); font-size: 0.9rem; }
+.student-dashboard .sd-travaux-item__meta strong { display: block; color: var(--color-text); font-weight: 600; }
+
+/* Mes classes */
+.student-dashboard .rejoindre-groupe-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+.student-dashboard .rejoindre-groupe-header h3 { margin: 0; }
+.student-dashboard .rejoindre-groupe-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0; border-top: 1px solid var(--color-border); }
+.student-dashboard .rejoindre-groupe-item span { display: block; color: var(--color-text-light); font-size: 0.9375rem; }
+.student-dashboard .rejoindre-groupe-item .rejoindre-groupe-item__etat { flex: none; color: var(--encre-ok); font-weight: 600; }
+.student-dashboard .rejoindre-groupe-form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.student-dashboard .rejoindre-groupe-form .prof-input { min-height: 44px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 1rem; }
+.student-dashboard .groupe-form-container { padding: 1rem; border: 0; border-radius: 8px; background: var(--color-bg-secondary); }
+
+/* Code parent */
+.student-dashboard .sd-code { display: inline-block; padding: 0.55rem 1rem; border: 1px dashed var(--color-primary); border-radius: 6px; color: var(--color-primary); font-family: ui-monospace, Menlo, monospace; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.08em; user-select: all; }
+
+/* Proposition Premium */
+.student-dashboard .sd-premium-appel { margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid var(--color-border); }
+.student-dashboard .sd-premium-appel p { margin: 0.2rem 0 0.75rem; color: var(--color-text-light); font-size: 0.9375rem; }
+
+/* Évaluation surveillée */
+.student-dashboard .evse-carte-dashboard { margin-bottom: 1.25rem; border: 1px solid var(--color-primary); border-radius: 10px; }
+
+/* --- Chiffres : une seule bande, sans icônes --- */
+.student-dashboard .sd-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0.75rem 0 1.5rem; padding: 1.15rem; border-radius: 10px; background: var(--color-bg-secondary); }
+.student-dashboard .sd-stat-card { display: block; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.student-dashboard .sd-stat-card:hover { transform: none; }
+.student-dashboard .sd-stat-value { color: var(--color-text); font-family: var(--font-titre); font-size: 1.6rem; line-height: 1.2; }
+.student-dashboard .sd-stat-label { color: var(--color-text-light); font-size: 0.9rem; }
+
+/* --- Onglets Vue d'ensemble, Progression, Historique, Badges --- */
+.student-dashboard .sd-tabs { flex-wrap: wrap; gap: 0 1.35rem; margin-bottom: 1.25rem; overflow: visible; border-bottom: 1px solid var(--color-border); }
+.student-dashboard .sd-tab { flex: none; min-height: 46px; margin-bottom: -1px; padding: 0; color: var(--color-text-light); font-size: 1rem; font-weight: 600; white-space: nowrap; }
+.student-dashboard .sd-tab.active { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+
+/* Graphiques en mode sombre : grille discrète, textes et courbe lisibles */
+[data-theme="dark"] .student-dashboard .recharts-cartesian-grid line { stroke: var(--color-border); }
+[data-theme="dark"] .student-dashboard .recharts-wrapper :is(text, tspan) { fill: var(--color-text-light); }
+[data-theme="dark"] .student-dashboard .recharts-line-curve { stroke: #a9b4e6; }
+
+/* Quiz disponibles */
+.student-dashboard .sd-quiz-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+.student-dashboard .sd-quiz-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); }
+.student-dashboard .sd-quiz-card:hover { border-color: var(--color-primary); box-shadow: none; transform: none; }
+.student-dashboard .sd-quiz-card.locked { opacity: 1; }
+.student-dashboard :is(.sd-quiz-badge-avance, .sd-quiz-badge-premium) { position: static; padding: 0; background: none; color: var(--color-text-light); font-size: 0.875rem; font-weight: 600; }
+.student-dashboard .sd-quiz-badge-premium { color: var(--encre-alerte); }
+.student-dashboard .sd-quiz-title { flex: 1 1 100%; margin: 0; padding: 0; color: var(--color-text); font-size: 1.0625rem; line-height: 1.35; }
+.student-dashboard .sd-quiz-meta { flex: 1 1 100%; margin: 0; color: var(--color-text-light); font-size: 0.9rem; }
+.student-dashboard :is(.sd-quiz-play-btn, .sd-quiz-unlock-btn) { min-height: 44px; margin-top: 0.35rem; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.9375rem; }
+.student-dashboard .sd-quiz-play-btn { background: var(--pc-600); color: #ffffff; }
+.student-dashboard .sd-quiz-unlock-btn { background: var(--fond-alerte); color: var(--encre-alerte); }
+
+/* Progression */
+.student-dashboard .progress-bar-track { height: 12px !important; border-radius: 2px; background: var(--color-bg-tertiary); }
+.student-dashboard .progress-bar-fill { border-radius: 2px; background-image: var(--tissage-clair); background-size: 12px 12px; }
+.student-dashboard .progress-bar-header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; font-weight: 600; }
+.student-dashboard .progress-bar-percent { color: var(--color-text) !important; }     /* la couleur vient d'un style en ligne */
+.student-dashboard .progress-bar-label { color: var(--color-text); }
+.student-dashboard :is(.sd-disc-card, .sd-prog-disc-card) { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); box-shadow: none; }
+.student-dashboard :is(.sd-disc-name, .sd-prog-disc-name) { color: var(--color-text); font-size: 1rem; }
+.student-dashboard .sd-disc-list { grid-template-columns: 1fr; }
+.student-dashboard :is(.sd-disc-stat-label, .sd-prog-stat-text, .sd-prog-disc-details) { color: var(--color-text-light); font-size: 0.875rem; }
+.student-dashboard .sd-prog-stats-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; border: 0; }
+.student-dashboard .sd-prog-stat-item { display: flex; flex-direction: column; align-items: flex-start; padding: 0; background: none; }
+.student-dashboard .sd-prog-stat-number { color: var(--color-text); font-family: var(--font-titre); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.student-dashboard .sd-prog-disciplines { display: grid; gap: 0.75rem; }
+.student-dashboard .sd-prog-disc-card { padding: 1rem; }
+.student-dashboard .sd-prog-disc-header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; font-weight: 600; }
+.student-dashboard .sd-prog-disc-details { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: 0.5rem; }
+.student-dashboard .sd-prog-complete-tag { background: none; color: var(--encre-ok); font-size: 0.875rem; }
+
+/* Historique */
+.student-dashboard .sd-history-list { gap: 0; }
+.student-dashboard .sd-history-item { gap: 0.85rem; padding: 0.95rem 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
+.student-dashboard .sd-history-item:hover { transform: none; }
+.student-dashboard .sd-history-icon.sd-history-icon { width: 28px; background: none; }
+.student-dashboard .sd-history-icon.success { color: var(--encre-ok); }
+.student-dashboard .sd-history-icon.fail { color: var(--encre-retard); }
+.student-dashboard .sd-history-top { flex-wrap: wrap; gap: 0 0.75rem; }
+.student-dashboard .sd-history-title { color: var(--color-text); font-size: 1rem; white-space: normal; }
+.student-dashboard .sd-history-discipline { padding: 0; background: none; color: var(--color-text-light); font-size: 0.9rem; }
+.student-dashboard .sd-history-meta { flex-wrap: wrap; gap: 0 0.85rem; color: var(--color-text-light); font-size: 0.875rem; }
+.student-dashboard .sd-history-score-label { color: var(--color-text-light); font-size: 0.8125rem; }
+
+/* Badges */
+.student-dashboard .sd-badges-summary { padding: 0 0 1.25rem; background: none; box-shadow: none; text-align: left; }
+.student-dashboard .sd-badges-summary p { color: var(--color-text-light); }
+.student-dashboard .sd-badges-count { color: var(--color-text); font-family: var(--font-titre); }
+.student-dashboard .sd-badges-progress { max-width: none; height: 12px; margin: 0; border-radius: 2px; background: var(--color-bg-tertiary); }
+.student-dashboard .sd-badges-progress-fill { border-radius: 2px; background: var(--tissage-clair) 0 0 / 12px 12px #b97a10; }
+.student-dashboard .sd-badges-filters { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.5rem; margin-bottom: 1rem; }
+.student-dashboard .sd-badge-filter-btn { min-height: 44px; padding: 0.4rem 0.9rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; }
+.student-dashboard .sd-badge-filter-btn.active { border-color: var(--pc-600); background: var(--pc-600); color: #ffffff; }
+.student-dashboard .sd-badges-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+.student-dashboard .sd-badge-card { padding: 1rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); box-shadow: none; }
+.student-dashboard .sd-badge-card:hover { transform: none; }
+.student-dashboard .sd-badge-card.obtained { border-color: transparent; background: var(--fond-alerte); }
+.student-dashboard .sd-badge-card.locked { border-style: dashed; opacity: 1; }
+.student-dashboard .sd-badge-name { color: var(--color-text); font-size: 1rem; }
+.student-dashboard .sd-badge-description { color: var(--color-text-light); font-size: 0.9rem; }
+.student-dashboard .sd-badge-condition { padding: 0; background: none; color: var(--color-text-light); font-size: 0.875rem; }
+.student-dashboard .sd-badge-obtained-tag { color: var(--encre-ok); font-size: 0.875rem; }
+.student-dashboard .sd-badge-category { display: none; }                   /* déjà donné par le filtre */
+
+/* Rien à afficher */
+.student-dashboard .sd-empty-state { margin-bottom: 1.25rem; padding: 2rem 1rem; border: 1px dashed var(--color-border); border-radius: 10px; }
+.student-dashboard .sd-empty-state > svg { display: none; }
+.student-dashboard .sd-empty-state h3 { margin: 0; color: var(--color-text); font-size: 1.25rem; }
+.student-dashboard .sd-empty-state p { margin: 0; color: var(--color-text-light); font-size: 1rem; }
+
+/* ════════ C. MES CAHIERS (liste) ════════ */
+
+.eleve-cahiers-liste-page.eleve-cahiers-liste-page { max-width: 1000px; padding: 1.25rem 1rem 3rem; }
+.eleve-cahiers-liste-page .eleve-cahiers-liste-hero { margin-bottom: 1.25rem; padding: 0; border-radius: 0; background: none; color: var(--color-text); }
+.eleve-cahiers-liste-page .eleve-cahiers-liste-hero h1 { margin: 0; color: var(--color-text); font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
+.eleve-cahiers-liste-page .eleve-cahiers-liste-hero p { margin: 0.35rem 0 1rem; color: var(--color-text-light); font-size: 1rem; opacity: 1; }
+.eleve-cahiers-liste-page .eleve-cahiers-compteur { margin: 0 0 0.75rem; color: var(--color-text-light); font-size: 0.9375rem; }
+
+/* Un cahier : la bande devient une tranche tissée à gauche */
+.eleve-cahiers-liste-page .eleve-cahier-card { flex-direction: row; min-width: 0; border: 1px solid var(--color-border); border-radius: 6px 12px 12px 6px; background: var(--color-bg); color: var(--color-text); text-decoration: none; }
+.eleve-cahiers-liste-page .eleve-cahier-card:hover { border-color: var(--color-primary); box-shadow: none; transform: none; }
+.eleve-cahiers-liste-page .eleve-cahier-card-bande { width: 24px; height: auto; background-image: var(--tissage-clair); background-size: 24px 24px; }
+.eleve-cahiers-liste-page .eleve-cahier-card-body { min-width: 0; padding: 1.15rem; }
+.eleve-cahiers-liste-page .eleve-cahier-card-titre { margin: 0 0 0.25rem; color: var(--color-text); font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
+.eleve-cahiers-liste-page .eleve-cahier-card-meta { flex-flow: row wrap; gap: 0 0.85rem; margin: 0; color: var(--color-text-light); font-size: 0.9375rem; }
+.eleve-cahiers-liste-page .eleve-cahier-card-desc { margin: 0.5rem 0 0; color: var(--color-text-light); font-size: 0.9375rem; }
+.eleve-cahiers-liste-page .eleve-cahier-card-groupes { margin-top: 0.5rem; }
+.eleve-cahiers-liste-page .badge-groupe-eleve { padding: 0; background: none; color: var(--encre-ok); font-size: 0.9rem; font-weight: 600; }
+.eleve-cahiers-liste-page .eleve-cahiers-vide { padding: 2rem 1.25rem; border: 1px dashed var(--color-border); border-radius: 10px; background: none; }
+.eleve-cahiers-liste-page .eleve-cahiers-vide h3 { margin: 0 0 0.4rem; color: var(--color-text); font-size: 1.25rem; }
+.eleve-cahiers-liste-page .eleve-cahiers-vide p { margin: 0 auto 1rem; color: var(--color-text-light); font-size: 1rem; }
+
+/* ════════ D. UN CAHIER (séances en lecture) ════════ */
+
+.eleve-cahier { max-width: 800px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+/* --- Couverture : tranche tissée, titre, matière et classe --- */
+.eleve-cahier .eleve-cahier-header { position: relative; margin: 0 0 1.25rem; padding: 1rem 1.15rem 1.15rem calc(24px + 1.15rem); overflow: hidden; border: 1px solid var(--color-border); border-radius: 6px 12px 12px 6px; background: var(--color-bg); color: var(--color-text); }
+.eleve-cahier .eleve-cahier-retour { min-height: 40px; margin: 0; padding: 0; border: 0; background: none; color: var(--color-primary); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.eleve-cahier .eleve-cahier-retour:hover { text-decoration: underline; }
+.eleve-cahier .eleve-cahier-header h1 { margin: 0.15rem 0 0.25rem; color: var(--color-text); font-size: clamp(1.5rem, 6vw, 2.1rem); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.eleve-cahier .eleve-cahier-header p { color: var(--color-text-light); font-size: 1rem; opacity: 1; }
+.eleve-cahier .badge-lecture-seule { margin-top: 0.35rem; padding: 0; background: none; color: var(--color-text-light); font-size: 0.9rem; font-weight: 400; }
+.eleve-cahier .eleve-cahier-description,
+.eleve-cahier .eleve-cahier-compte { margin: 0 0 1.15rem; color: var(--color-text-light); font-size: 1rem; }
+
+/* --- Leçons à réviser --- */
+.eleve-cahier .eleve-revisions { margin-bottom: 1.25rem; padding: 1.1rem 1.15rem 0.5rem; border-radius: 10px; background: var(--fond-alerte); }
+.eleve-cahier .eleve-revisions h2 { margin: 0 0 0.35rem; color: var(--color-text); font-size: 1.25rem; line-height: 1.25; }
+.eleve-cahier .eleve-revisions h2 span { margin-left: 0.4rem; color: var(--encre-alerte); font-family: var(--font-family, inherit); font-size: 0.9375rem; font-weight: 400; }
+.eleve-cahier .eleve-revision { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.85rem; padding: 0.65rem 0; border-top: 1px solid rgba(185, 122, 16, 0.3); }
+.eleve-cahier .eleve-revision strong { flex: 1 1 100%; color: var(--color-text); overflow-wrap: anywhere; }
+.eleve-cahier .eleve-revision span { color: var(--encre-alerte); font-size: 0.9375rem; }
+.eleve-cahier .eleve-revision--passee :is(strong, span) { color: var(--color-text-light); font-weight: 400; }
+
+/* --- Bandeau d'arrivée par un lien --- */
+.eleve-cahier .seance-cible-bandeau { padding: 0.75rem 1rem; border: 0; border-radius: 8px; background: var(--fond-ok); color: var(--encre-ok); font-size: 0.9375rem; }
+.eleve-cahier .seance-cible-bandeau--alerte { background: var(--fond-alerte); color: var(--encre-alerte); }
+.eleve-cahier .seance-cible-bandeau button { min-height: 44px; }
+
+/* --- Onglets Séances / Médias --- */
+.eleve-cahier .eleve-bascule-vue { gap: 1.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
+.eleve-cahier .eleve-bascule-vue button,
+.eleve-cahier .eleve-bascule-vue button.is-actif { flex: none; min-height: 48px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--color-text-light); font-size: 1rem; }
+.eleve-cahier .eleve-bascule-vue button.is-actif { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+
+[data-theme="dark"] .eleve-cahier .eleve-bascule-vue button:not(.is-actif) { background: none; color: var(--color-text-light); }
+
+/* --- Filtres (repliés par défaut) --- */
+.eleve-cahier .filtres-bar { margin-bottom: 1rem; padding: 0 1rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); box-shadow: none; }
+.eleve-cahier .filtres-bar[open] { padding-bottom: 1rem; }
+.eleve-cahier .filtres-bar summary { min-height: 48px; color: var(--color-text); font-weight: 600; line-height: 48px; cursor: pointer; }
+.eleve-cahier .filtres-bar-titre { margin: 0; }
+.eleve-cahier .filtres-groupe-label { color: var(--color-text-light); font-size: 0.9rem; letter-spacing: 0; text-transform: none; }
+.eleve-cahier .filtre-pill,
+.eleve-cahier .filtres-mois-picker { min-height: 44px; padding: 0.4rem 0.9rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 0.9375rem; white-space: normal; text-align: left; }
+.eleve-cahier .filtre-pill:hover { border-color: var(--color-primary); }
+.eleve-cahier .filtre-pill.actif,
+.eleve-cahier .filtre-pill[aria-pressed="true"] { border-color: var(--pc-600) !important; background: var(--pc-600) !important; color: #ffffff !important; }
+.eleve-cahier .filtres-mois-picker.actif { border-color: var(--color-primary); }
+[data-theme="dark"] .eleve-cahier .filtres-mois-picker { color-scheme: dark; }
+.eleve-cahier .filtres-sep { display: none; }
+.eleve-cahier .filtres-reset-btn { min-height: 44px; margin-bottom: 0.5rem; padding: 0; border: 0; background: none; color: var(--color-primary); font-size: 0.9375rem; text-decoration: underline; }
+.eleve-cahier .filtres-resultats { padding: 0.75rem 1rem; border: 0; border-radius: 8px; background: var(--color-bg-secondary); font-size: 0.9375rem; }
+.eleve-cahier .filtres-resultats-count { color: var(--color-text); }
+.eleve-cahier .filtres-resultats-detail { color: var(--color-text-light); font-size: inherit; }
+.eleve-cahier .filtres-badge-actif { padding: 0 0.4rem; border: 0; background: none; color: var(--color-primary); font-size: 0.9375rem; }
+.eleve-cahier .filtres-vide { padding: 1.75rem 1.15rem; border-color: var(--color-border); background: none; }
+.eleve-cahier .filtres-vide-titre { color: var(--color-text); font-size: 1.125rem; }
+.eleve-cahier .filtres-vide-sub { color: var(--color-text-light); font-size: 0.9375rem; }
+.eleve-cahier .filtres-vide-btn { min-height: 44px; border-radius: 6px; font-size: 0.9375rem; }
+
+/* --- Séances, mois par mois --- */
+.eleve-cahier .seances-mois-header { margin: 1.5rem 0 0.35rem; color: var(--color-text); font-family: var(--font-titre); font-size: 1.25rem; letter-spacing: 0; text-transform: none; }
+.eleve-cahier .seances-mois-header span::first-letter { text-transform: uppercase; }
+.eleve-cahier .seances-mois-header span { display: inline-block; }
+.eleve-cahier .seances-mois-header::before { display: none; }
+.eleve-cahier .seances-mois-header::after { background: var(--color-border); }
+.eleve-cahier .seance-card-eleve { margin: 0; padding: 0; overflow: hidden; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: var(--color-bg); }
+.eleve-cahier .seance-card-eleve:hover { box-shadow: none; }
+.eleve-cahier .seance-card-eleve-entete { display: block; width: 100%; padding: 0.95rem 0; border: 0; background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.eleve-cahier .seance-card-eleve-ligne { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.eleve-cahier .seance-card-eleve-ligne > div { flex: 1; min-width: 0; }
+.eleve-cahier .seance-card-eleve-ligne > svg { flex: none; margin-top: 0.15rem; color: var(--color-text-light); transition: transform 0.2s; }
+.eleve-cahier .seance-card-eleve-ligne > svg.est-ouvert { transform: rotate(180deg); }
+.eleve-cahier .seance-card-eleve-ligne h3 { margin: 0; color: var(--color-text); font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.eleve-cahier .seance-card-eleve-entete:hover h3 { color: var(--color-primary); }
+.eleve-cahier .seance-card-eleve-date,
+.eleve-cahier .seance-card-eleve-contient { margin: 0.2rem 0 0; color: var(--color-text-light); font-size: 0.9375rem; }
+.eleve-cahier .seance-card-eleve-activites { margin: 0.2rem 0 0; padding: 0; color: var(--color-text); font-size: 0.9375rem; line-height: 1.4; list-style: none; }
+.eleve-cahier .seance-card-eleve-rubrique { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; color: var(--color-text-light); font-size: 0.9375rem; }
+.eleve-cahier .seance-card-eleve-rubrique::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--c-rubrique); }
+
+/* Leçon ouverte : une page de cahier, avec sa marge rouge */
+.eleve-cahier .seance-card-eleve--ouverte {
+  --marge: 18px;
+  margin: 0.75rem 0 1.25rem;
+  padding: 0 1rem 1.25rem calc(var(--marge) + 1rem);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: linear-gradient(var(--pc-marge), var(--pc-marge)) var(--marge) 0 / 2px 100% no-repeat var(--color-bg);
+}
+.eleve-cahier .seance-card-eleve--ouverte h3.ecriture-cursive { color: var(--color-primary); font-family: 'Playwrite FR Moderne', cursive; font-size: 1.15rem; font-weight: 400; line-height: 1.8; }
+.eleve-cahier .seance-card-eleve-corps { min-width: 0; }
+.eleve-cahier .seance-card-eleve-objectifs { margin: 0 0 1rem; font-size: 1rem; }
+.eleve-cahier .seance-card-eleve-contenu { max-width: 100%; overflow-x: auto; color: var(--color-text); font-size: 1rem; line-height: 1.65; }
+.eleve-cahier .seance-card-eleve-contenu a { color: var(--color-primary); }
+.eleve-cahier .seance-card-eleve-contenu img { max-width: 100%; height: auto; }
+.eleve-cahier .seance-card-eleve-exercice { margin-top: 1.25rem; padding: 1rem; border-radius: 8px; background: var(--color-bg-secondary); }
+.eleve-cahier .seance-card-eleve-exercice--domicile { background: var(--fond-alerte); }
+.eleve-cahier .seance-card-eleve-exercice h4 { margin: 0 0 0.35rem; color: var(--color-text); font-family: var(--font-titre); font-size: 1.125rem; font-weight: 700; }
+.eleve-cahier .seance-card-eleve-exercice__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; margin-bottom: 0.35rem; }
+.eleve-cahier .seance-card-eleve-exercice__tete span { color: var(--encre-alerte); font-size: 0.9375rem; font-weight: 600; }
+
+.eleve-cahier .rte-content--lecture { min-height: 0; padding: 0; background: none; color: var(--color-text); font-size: 1rem; }
+
+/* Quiz proposés */
+.eleve-cahier .quizs-de-seance { margin-top: 1.25rem; padding: 0; border: 0; background: none; }
+.eleve-cahier .quizs-de-seance__titre { color: var(--color-text); font-family: var(--font-titre); font-size: 1.125rem; }
+.eleve-cahier .quizs-de-seance__lien { min-height: 52px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text); }
+.eleve-cahier .quizs-de-seance__item-titre { color: var(--color-text); font-size: 1rem; white-space: normal; }
+.eleve-cahier .quizs-de-seance__item-meta { color: var(--color-text-light); font-size: 0.875rem; }
+.eleve-cahier .quizs-de-seance__item-cta { background: none; color: var(--color-primary); font-size: 0.9375rem; }
+
+/* Onglet Médias */
+.eleve-cahier :is(.medias-types, .medias-type) { border-color: var(--color-border); background: var(--color-bg); color: var(--color-text); }
+.eleve-cahier .medias-type.is-actif { background: var(--color-bg-secondary); color: var(--color-primary); }
+
+/* ════════ E. SUIVI (« Mes points à améliorer ») ════════ */
+
+/* Classe racine doublée (ici et plus bas) : la règle l'emporte
+   quel que soit l'ordre de chargement des feuilles de style. */
+.suivi-page.suivi-page { padding: 1.25rem 1rem 3rem; background: var(--color-bg); }
+.suivi-page .suivi-header { margin-bottom: 1.25rem; padding: 0; overflow: visible; border-radius: 0; background: none; box-shadow: none; color: var(--color-text); }
+.suivi-page .suivi-header::before,
+.suivi-page .suivi-header::after { display: none; }                         /* cercles décoratifs */
+.suivi-page .suivi-header-content { flex-flow: row nowrap; align-items: flex-start; text-align: left; }
+.suivi-page :is(.streak-label, .streak-stat-label, .objectif-description, .objectif-statut, .objectif-progress-labels span, .objectif-recompense, .lacune-details, .lacune-score-objectif, .recommandation-description, .score-global-label) { font-size: 0.9375rem; }
+.suivi-page .streak-jour-label { font-size: 0.875rem; }
+.suivi-page .objectif-recompense { padding: 0; background: none; color: var(--encre-alerte); }
+.suivi-page .objectif-header { flex-wrap: wrap; gap: 0 0.75rem; margin-bottom: 0.35rem; }
+.suivi-page .suivi-header h1 { margin: 0 0 0.35rem; color: var(--color-text); font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
+.suivi-page .suivi-header .suivi-motivation { color: var(--color-text-light); opacity: 1; }
+.suivi-page .score-circle-bg { stroke: var(--color-bg-tertiary); }
+.suivi-page .score-circle-text { fill: var(--color-text); }
+.suivi-page .score-global-label { color: var(--color-text-light); white-space: nowrap; opacity: 1; }
+.suivi-page :is(.streak-card, .lacune-card, .recommandation-card, .objectif-card, .suivi-empty, .suivi-error) { padding: 1.15rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); box-shadow: none; }
+.suivi-page :is(.lacune-card, .recommandation-card, .objectif-card):hover { box-shadow: none; transform: none; }
+.suivi-page .objectif-card.atteint { border-color: transparent; background: var(--fond-ok); }
+.suivi-page .streak-header { margin-bottom: 1rem; }
+.suivi-page .streak-nombre { font-family: var(--font-titre); }
+.suivi-page .streak-semaine { gap: 0.25rem; margin-bottom: 1rem; }
+.suivi-page .streak-jour-indicateur { border-radius: 6px; }
+.suivi-page .streak-jour-indicateur.actif { background: var(--pc-600); }
+.suivi-page .streak-jour-indicateur.inactif { color: var(--color-text-light); }
+.suivi-page .streak-stats { flex-wrap: wrap; gap: 0.25rem 1.25rem; border-color: var(--color-border); }
+.suivi-page .suivi-section-title { margin: 1.75rem 0 0.85rem; font-size: 1.4rem; }
+.suivi-page .suivi-section-badge { padding: 0; background: none; color: var(--color-text-light); font-size: 1rem; font-weight: 400; }
+.suivi-page :is(.lacunes-grid, .objectifs-grid) { grid-template-columns: 1fr; margin-bottom: 0; }
+.suivi-page :is(.lacune-progress-track, .objectif-progress-track) { height: 12px; border-radius: 2px; background: var(--color-bg-tertiary); }
+.suivi-page :is(.lacune-progress-fill, .objectif-progress-fill) { border-radius: 2px; background: var(--tissage-clair) 0 0 / 12px 12px var(--pc-500); }
+.suivi-page .objectif-progress-fill.atteint { background: var(--tissage-clair) 0 0 / 12px 12px #0b6b57; }
+.suivi-page .lacune-progress-fill.critique { background: var(--tissage-clair) 0 0 / 12px 12px #9c3848; }
+.suivi-page .lacune-progress-fill:is(.important, .modere) { background: var(--tissage-clair) 0 0 / 12px 12px #b97a10; }
+.suivi-page .lacune-badge.lacune-badge { padding: 0; background: none; font-size: 0.9rem; letter-spacing: 0; text-transform: none; }
+.suivi-page .lacune-badge.critique { color: var(--encre-retard); }
+.suivi-page .lacune-badge:is(.important, .modere) { color: var(--encre-alerte); }
+.suivi-page .lacune-detail-tag { padding: 0; background: none; }
+.suivi-page .recommandations-list { gap: 0.75rem; }
+.suivi-page .recommandation-card { flex-direction: row; align-items: flex-start; text-align: left; }
+.suivi-page .lacune-card.lacune-card { border-left: 1px solid var(--color-border); }
+.suivi-page .recommandation-priorite { border-radius: 6px; background: var(--color-bg-secondary); color: var(--color-primary); }
+.suivi-page .recommandation-discipline-tag { padding: 0; background: none; color: var(--color-text-light); font-size: 0.9rem; }
+.suivi-page :is(.suivi-cta-btn, .suivi-btn-retry) { min-height: 46px; padding: 0.6rem 1.3rem; border: 0; border-radius: 6px; background: var(--pc-600); box-shadow: none; color: #ffffff; font-size: 1rem; }
+.suivi-page :is(.suivi-cta-btn, .suivi-btn-retry):hover { background: var(--pc-800); transform: none; }
+
+/* ════════ F. ESPACE CLASSE ════════ */
+
+.com-page--eleve.com-page--eleve { padding: 1.25rem 1rem 3rem; }
+.com-page--eleve .com-retour { display: inline-flex; align-items: center; min-height: 40px; color: var(--color-primary); font-size: 0.9375rem; }
+.com-page--eleve .com-entete h1 { margin: 0; color: var(--color-text); font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
+.com-page--eleve .com-entete p { margin-top: 0.35rem; color: var(--color-text-light); }
+.com-page--eleve .com-groupe { min-height: 56px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); box-shadow: none; }
+.com-page--eleve .com-groupe strong { color: var(--color-text); font-size: 1rem; }
+.com-page--eleve .com-groupe span { color: var(--color-text-light); font-size: 0.9rem; }
+.com-page--eleve .com-groupe--actif { border-color: var(--color-primary); }
+.com-page--eleve .com-groupe--actif strong { color: var(--color-primary); }
+.com-page--eleve .com-panneau { padding: 0.5rem 1.15rem 1.15rem; border-color: var(--color-border); border-radius: 10px; background: var(--color-bg); }
+.com-page--eleve .com-onglets { flex-wrap: wrap; gap: 0 1.35rem; overflow: visible; border-color: var(--color-border); }
+.com-page--eleve .com-onglet { min-height: 48px; margin-bottom: -1px; padding: 0; color: var(--color-text-light); font-size: 1rem; }
+.com-page--eleve .com-onglet--actif { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+.com-page--eleve .com-carte { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); }
+.com-page--eleve .com-carte--epingle { background: var(--color-bg-secondary); }
+.com-page--eleve .com-carte :is(h3, .com-texte) { color: var(--color-text); font-size: 1rem; }
+.com-page--eleve .com-carte h3 { font-size: 1.125rem; }
+.com-page--eleve .com-carte-pied { color: var(--color-text-light); font-size: 0.875rem; }
+.com-page--eleve .com-vide { color: var(--color-text-light); }
+.com-page--eleve .com-note { background: var(--color-bg-secondary); color: var(--color-text-light); font-size: 0.9375rem; }
+.com-page--eleve .com-composer { border-color: var(--color-border); border-radius: 8px; background: var(--color-bg-secondary); }
+.com-page--eleve .com-champ > span { color: var(--color-text); font-size: 0.9375rem; }
+.com-page--eleve .com-champ :is(input, select, textarea) { border-color: var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 1rem; }
+.com-page--eleve .com-composer-pied small { color: var(--color-text-light); font-size: 0.875rem; }
+.com-page--eleve .btn-primary { min-height: 44px; border-radius: 6px; }
+
+/* ════════ G. TABLETTE ET ORDINATEUR ════════ */
+
+@media (min-width: 700px) {
+  .student-dashboard .sd-welcome { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+  .student-dashboard .sd-une { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .student-dashboard .sd-une > :only-child { grid-column: 1 / -1; }
+  .student-dashboard .sd-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 1.25rem 1.5rem; }
+  .student-dashboard .sd-chart-card { padding: 1.5rem; }
+  .student-dashboard :is(.sd-quiz-grid, .sd-badges-grid, .sd-disc-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-dashboard .sd-prog-stats-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .suivi-page :is(.lacunes-grid, .objectifs-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eleve-cahier .seance-card-eleve--ouverte { --marge: 44px; padding-right: 1.5rem; padding-left: calc(var(--marge) + 1.5rem); }
+  .eleve-cahier .seance-card-eleve--ouverte h3.ecriture-cursive { font-size: 1.35rem; }
+}
+@media (min-width: 1000px) {
+  .student-dashboard,
+  .suivi-page.suivi-page,
+  .com-page--eleve.com-page--eleve,
+  .eleve-cahiers-liste-page.eleve-cahiers-liste-page,
+  .eleve-cahier { padding-top: 2rem; }
+  .student-dashboard .sd-colonnes { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+  .student-dashboard .sd-colonnes--trois { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .student-dashboard .sd-stats-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .student-dashboard :is(.sd-quiz-grid, .sd-badges-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+} /* fin @media screen */
