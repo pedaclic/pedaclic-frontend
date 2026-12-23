@@ -16,6 +16,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   collection,
@@ -299,14 +300,14 @@ const ResultsAdmin: React.FC = () => {
       {/* ==================== EN-TÊTE ==================== */}
       <div className="admin-page-header">
         <div className="admin-page-header__info">
-          <h1 className="admin-page-header__title">📈 Résultats des Quiz</h1>
+          <h1 className="admin-page-header__title">Résultats des Quiz</h1>
           <p className="admin-page-header__subtitle">
             Vue d'ensemble des performances des élèves
           </p>
         </div>
         <div className="admin-page-header__actions">
           <button className="admin-btn admin-btn-secondary" onClick={loadResults}>
-            🔄 Actualiser
+            Actualiser
           </button>
         </div>
       </div>
@@ -316,7 +317,6 @@ const ResultsAdmin: React.FC = () => {
         <div className="stats-grid">
           {/* Total des résultats */}
           <div className="stat-card">
-            <div className="stat-card__icon stat-card__icon--primary">📋</div>
             <div className="stat-card__content">
               <div className="stat-card__value">{stats.totalResultats}</div>
               <div className="stat-card__label">Résultats totaux</div>
@@ -325,7 +325,6 @@ const ResultsAdmin: React.FC = () => {
 
           {/* Moyenne générale */}
           <div className="stat-card">
-            <div className="stat-card__icon stat-card__icon--secondary">📊</div>
             <div className="stat-card__content">
               <div className="stat-card__value">{stats.moyenneGenerale}%</div>
               <div className="stat-card__label">Moyenne générale</div>
@@ -334,7 +333,6 @@ const ResultsAdmin: React.FC = () => {
 
           {/* Taux de réussite */}
           <div className="stat-card">
-            <div className="stat-card__icon stat-card__icon--warning">🎯</div>
             <div className="stat-card__content">
               <div className="stat-card__value">{stats.tauxReussite}%</div>
               <div className="stat-card__label">Taux de réussite</div>
@@ -343,7 +341,6 @@ const ResultsAdmin: React.FC = () => {
 
           {/* Aujourd'hui */}
           <div className="stat-card">
-            <div className="stat-card__icon stat-card__icon--info">📅</div>
             <div className="stat-card__content">
               <div className="stat-card__value">{stats.resultatsAujourdHui}</div>
               <div className="stat-card__label">Aujourd'hui</div>
@@ -356,7 +353,7 @@ const ResultsAdmin: React.FC = () => {
       <div className="admin-toolbar">
         {/* Recherche */}
         <div className="admin-search">
-          <span className="admin-search-icon">🔍</span>
+          <span className="admin-search-icon"><Search size={18} aria-hidden="true" /></span>
           <input
             type="text"
             className="admin-search-input"
@@ -371,7 +368,7 @@ const ResultsAdmin: React.FC = () => {
           className={`admin-btn admin-btn-ghost ${showFilters ? 'active' : ''}`}
           onClick={() => setShowFilters(!showFilters)}
         >
-          🎛️ Filtres
+          Filtres
         </button>
       </div>
 
@@ -428,14 +425,13 @@ const ResultsAdmin: React.FC = () => {
         </div>
       ) : error ? (
         <div className="admin-error">
-          <p>❌ {error}</p>
+          <p>{error}</p>
           <button className="admin-btn admin-btn-primary" onClick={loadResults}>
             Réessayer
           </button>
         </div>
       ) : filteredResults.length === 0 ? (
         <div className="admin-empty-state">
-          <span style={{ fontSize: '3rem' }}>📋</span>
           <h3>Aucun résultat trouvé</h3>
           <p>
             {results.length === 0
@@ -481,7 +477,7 @@ const ResultsAdmin: React.FC = () => {
                   {/* Type */}
                   <td>
                     <span className={`results-badge results-badge--${result.type}`}>
-                      {result.type === 'classique' ? '📝 Classique' : '🧠 Avancé'}
+                      {result.type === 'classique' ? 'Classique' : 'Avancé'}
                     </span>
                   </td>
 
@@ -498,7 +494,7 @@ const ResultsAdmin: React.FC = () => {
                   {/* Résultat */}
                   <td>
                     <span className={`results-status ${result.reussi ? 'results-status--success' : 'results-status--fail'}`}>
-                      {result.reussi ? '✅ Réussi' : '❌ Échoué'}
+                      {result.reussi ? 'Réussi' : 'Échoué'}
                     </span>
                   </td>
 

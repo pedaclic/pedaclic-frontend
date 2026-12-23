@@ -11,6 +11,8 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { X, Pencil, Trash2, Eye, Search, Star, CircleCheck, Circle, FileText, PenLine, Video, File as IconeFichier, CircleHelp } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import DisciplineService from '../../services/disciplineService';
 import { ChapitreService, Chapitre } from '../../services/chapitreService';
 import ResourceService from '../../services/ResourceService';
@@ -29,12 +31,12 @@ import { htmlRiche } from '../../utils/htmlSur';
 // ==================== CONSTANTES ====================
 
 /** Types de ressources disponibles */
-const RESOURCE_TYPES: { value: ResourceType; label: string; icon: string; color: string }[] = [
-  { value: 'cours', label: 'Cours', icon: '📚', color: '#2563eb' },
-  { value: 'exercice', label: 'Exercice', icon: '✏️', color: '#10b981' },
-  { value: 'video', label: 'Vidéo', icon: '🎬', color: '#ef4444' },
-  { value: 'document', label: 'Document', icon: '📄', color: '#f59e0b' },
-  { value: 'quiz', label: 'Quiz', icon: '🧩', color: '#8b5cf6' }
+const RESOURCE_TYPES: { value: ResourceType; label: string; icon: LucideIcon; color: string }[] = [
+  { value: 'cours', label: 'Cours', icon: FileText, color: '#1e2470' },
+  { value: 'exercice', label: 'Exercice', icon: PenLine, color: '#0b6b57' },
+  { value: 'video', label: 'Vidéo', icon: Video, color: '#9c3848' },
+  { value: 'document', label: 'Document', icon: IconeFichier, color: '#b97a10' },
+  { value: 'quiz', label: 'Quiz', icon: CircleHelp, color: '#66408f' }
 ];
 
 /** Extensions de fichiers autorisées par type */
@@ -627,7 +629,6 @@ const ResourceManager: React.FC = () => {
             className="btn btn--primary"
             disabled={!selectedDiscipline || loadingDisciplines}
           >
-            <span>➕</span>
             Nouvelle ressource
           </button>
         </div>
@@ -636,17 +637,15 @@ const ResourceManager: React.FC = () => {
       {/* ==================== MESSAGES ==================== */}
       {error && (
         <div className="alert alert--error">
-          <span className="alert__icon">⚠️</span>
           <div className="alert__content">
             <p className="alert__message">{error}</p>
           </div>
-          <button onClick={() => setError(null)} className="alert__close">✕</button>
+          <button onClick={() => setError(null)} className="alert__close"><X size={18} aria-hidden="true" /></button>
         </div>
       )}
 
       {success && (
         <div className="alert alert--success">
-          <span className="alert__icon">✅</span>
           <div className="alert__content">
             <p className="alert__message">{success}</p>
           </div>
@@ -676,7 +675,6 @@ const ResourceManager: React.FC = () => {
                       '--discipline-color': discipline.couleur || 'var(--pc-600)'
                     } as React.CSSProperties}
                   >
-                    <span className="discipline-tab__icon">{discipline.icone || '📚'}</span>
                     <span className="discipline-tab__name">{discipline.nom}</span>
                     <span className="discipline-tab__class">{discipline.classe}</span>
                   </button>
@@ -697,7 +695,7 @@ const ResourceManager: React.FC = () => {
           <div className="admin-table-actions">
             {/* Recherche */}
             <div className="search-input">
-              <span className="search-input__icon">🔍</span>
+              <span className="search-input__icon"><Search size={18} aria-hidden="true" /></span>
               <input
                 type="text"
                 className="search-input__field"
@@ -731,7 +729,7 @@ const ResourceManager: React.FC = () => {
               <option value="">Tous les types</option>
               {RESOURCE_TYPES.map(t => (
                 <option key={t.value} value={t.value}>
-                  {t.icon} {t.label}
+                  {t.label}
                 </option>
               ))}
             </select>
@@ -743,7 +741,7 @@ const ResourceManager: React.FC = () => {
               onChange={(e) => setFilterPremium(e.target.value as '' | 'premium' | 'free')}
             >
               <option value="">Tous</option>
-              <option value="premium">⭐ Premium</option>
+              <option value="premium">Premium</option>
               <option value="free">Gratuit</option>
             </select>
           </div>
@@ -757,7 +755,6 @@ const ResourceManager: React.FC = () => {
           </div>
         ) : !selectedDiscipline ? (
           <div className="empty-state">
-            <div className="empty-state__icon">📚</div>
             <h3 className="empty-state__title">Sélectionnez une discipline</h3>
             <p className="empty-state__message">
               Choisissez une discipline ci-dessus pour voir ses ressources.
@@ -765,7 +762,6 @@ const ResourceManager: React.FC = () => {
           </div>
         ) : filteredResources.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-state__icon">📝</div>
             <h3 className="empty-state__title">Aucune ressource</h3>
             <p className="empty-state__message">
               {searchQuery || filterType || filterPremium || selectedChapitre
@@ -787,9 +783,9 @@ const ResourceManager: React.FC = () => {
                   {/* Icône du type */}
                   <div
                     className={`resource-item__icon resource-item__icon--${resource.type}`}
-                    style={{ backgroundColor: `${typeInfo.color}15`, color: typeInfo.color }}
+                    style={{ '--c-type': typeInfo.color } as React.CSSProperties}
                   >
-                    {typeInfo.icon}
+                    <typeInfo.icon size={22} aria-hidden="true" />
                   </div>
 
                   {/* Contenu */}
@@ -806,16 +802,16 @@ const ResourceManager: React.FC = () => {
                     <div className="resource-item__meta">
                       <span>{typeInfo.label}</span>
                       {resource.chapitre && (
-                        <span>📖 {getChapitreName(resource.chapitre)}</span>
+                        <span>{getChapitreName(resource.chapitre)}</span>
                       )}
                       {resource.duree && (
-                        <span>⏱️ {resource.duree} min</span>
+                        <span>{resource.duree} min</span>
                       )}
                       {resource.fichierNom && (
-                        <span>📎 {resource.fichierNom}</span>
+                        <span>{resource.fichierNom}</span>
                       )}
                       {resource.tags && resource.tags.length > 0 && (
-                        <span>🏷️ {resource.tags.join(', ')}</span>
+                        <span>{resource.tags.join(', ')}</span>
                       )}
                     </div>
                   </div>
@@ -827,14 +823,14 @@ const ResourceManager: React.FC = () => {
                       className={`table-action-btn ${resource.isPremium ? 'table-action-btn--warning' : 'table-action-btn--view'}`}
                       title={resource.isPremium ? 'Passer en gratuit' : 'Passer en Premium'}
                     >
-                      {resource.isPremium ? '⭐' : '☆'}
+                      {resource.isPremium ? <Star size={18} aria-hidden="true" fill="currentColor" /> : <Star size={18} aria-hidden="true" />}
                     </button>
                     <button
                       onClick={() => handleToggleActive(resource)}
                       className={`table-action-btn ${resource.actif !== false ? 'table-action-btn--view' : 'table-action-btn--warning'}`}
                       title={resource.actif !== false ? 'Désactiver' : 'Activer'}
                     >
-                      {resource.actif !== false ? '✓' : '○'}
+                      {resource.actif !== false ? <CircleCheck size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}
                     </button>
                     {/* [FIX ressources] aperçu disponible pour toute ressource
                         (fichier, lien externe ou simple contenu texte) */}
@@ -843,14 +839,14 @@ const ResourceManager: React.FC = () => {
                       className="table-action-btn table-action-btn--view"
                       title="Prévisualiser"
                     >
-                      👁️
+                      <Eye size={18} aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => handleEdit(resource)}
                       className="table-action-btn table-action-btn--edit"
                       title="Modifier"
                     >
-                      ✏️
+                      <Pencil size={18} aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => handleDeleteClick(resource)}
@@ -858,7 +854,7 @@ const ResourceManager: React.FC = () => {
                       title="Supprimer"
                       disabled={deleting === resource.id}
                     >
-                      {deleting === resource.id ? '⏳' : '🗑️'}
+                      {deleting === resource.id ? '…' : <Trash2 size={18} aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
@@ -877,7 +873,7 @@ const ResourceManager: React.FC = () => {
               <h2 className="modal__title">
                 {editingResource ? 'Modifier la ressource' : 'Nouvelle ressource'}
               </h2>
-              <button onClick={handleCloseModal} className="modal__close">✕</button>
+              <button onClick={handleCloseModal} className="modal__close"><X size={18} aria-hidden="true" /></button>
             </div>
 
             {/* Formulaire */}
@@ -933,7 +929,7 @@ const ResourceManager: React.FC = () => {
                     >
                       {RESOURCE_TYPES.map(t => (
                         <option key={t.value} value={t.value}>
-                          {t.icon} {t.label}
+                          {t.label}
                         </option>
                       ))}
                     </select>
@@ -1023,7 +1019,6 @@ const ResourceManager: React.FC = () => {
                     
                     {!selectedFile && !filePreview ? (
                       <label htmlFor="file-input" className="file-upload__dropzone">
-                        <div className="file-upload__icon">📁</div>
                         <p className="file-upload__text">
                           Cliquez ou glissez un fichier ici
                         </p>
@@ -1043,7 +1038,7 @@ const ResourceManager: React.FC = () => {
                         {!selectedFile?.type.startsWith('image/') && !selectedFile?.type.startsWith('video/') && (
                           <div className="file-preview__document">
                             <span className="file-preview__icon">
-                              {getTypeInfo(formData.type).icon}
+                              {React.createElement(getTypeInfo(formData.type).icon, { size: 30 })}
                             </span>
                           </div>
                         )}
@@ -1064,7 +1059,7 @@ const ResourceManager: React.FC = () => {
                           onClick={handleRemoveFile}
                           className="file-preview__remove"
                         >
-                          ✕
+                          <X size={18} aria-hidden="true" />
                         </button>
                       </div>
                     )}
@@ -1152,7 +1147,7 @@ const ResourceManager: React.FC = () => {
                             onClick={() => handleRemoveTag(index)}
                             className="tag__remove"
                           >
-                            ✕
+                            <X size={18} aria-hidden="true" />
                           </button>
                         </span>
                       ))}
@@ -1171,7 +1166,7 @@ const ResourceManager: React.FC = () => {
                         checked={formData.isPremium}
                         onChange={handleFormChange}
                       />
-                      <span>Contenu Premium ⭐</span>
+                      <span>Contenu Premium</span>
                     </label>
                     <label className="form-checkbox">
                       <input
@@ -1219,9 +1214,9 @@ const ResourceManager: React.FC = () => {
           <div className="modal modal--xl" onClick={(e) => e.stopPropagation()}>
             <div className="modal__header">
               <h2 className="modal__title">
-                {getTypeInfo(previewResource.type).icon} {previewResource.titre}
+                {previewResource.titre}
               </h2>
-              <button onClick={handleCloseModal} className="modal__close">✕</button>
+              <button onClick={handleCloseModal} className="modal__close"><X size={18} aria-hidden="true" /></button>
             </div>
             <div className="modal__body">
               {/* ============================================================
@@ -1246,7 +1241,7 @@ const ResourceManager: React.FC = () => {
                   </div>
                 ) : (
                   <p className="preview-link">
-                    🔗 <a href={previewResource.urlExterne} target="_blank" rel="noopener noreferrer">
+                    <a href={previewResource.urlExterne} target="_blank" rel="noopener noreferrer">
                       {previewResource.urlExterne}
                     </a>
                   </p>
@@ -1263,14 +1258,14 @@ const ResourceManager: React.FC = () => {
                     <MediaFichierProtege url={url} kind={kind} titre={previewResource.titre} />
                     {kind === 'other' && (
                       <span className="preview-download__icon">
-                        {getTypeInfo(previewResource.type).icon}
+                        {React.createElement(getTypeInfo(previewResource.type).icon, { size: 48 })}
                       </span>
                     )}
 
                     {/* Barre d'actions du fichier */}
                     <div className="preview-file__actions">
                       <span className="preview-file__name">
-                        📎 {previewResource.fichierNom || 'Fichier joint'}
+                        {previewResource.fichierNom || 'Fichier joint'}
                       </span>
                       <button
                         type="button"
@@ -1289,7 +1284,7 @@ const ResourceManager: React.FC = () => {
                         disabled={previewDownloading}
                         onClick={() => handlePreviewDownload(url, previewResource.fichierNom)}
                       >
-                        {previewDownloading ? '⏳ Téléchargement…' : '📥 Télécharger'}
+                        {previewDownloading ? 'Téléchargement…' : 'Télécharger'}
                       </button>
                     </div>
                   </div>
@@ -1331,7 +1326,7 @@ const ResourceManager: React.FC = () => {
                     rel="noopener noreferrer"
                     className="preview-student-link"
                   >
-                    👁️ Voir la page élève ↗
+                    Voir la page élève
                   </a>
                 </div>
               </div>
@@ -1346,7 +1341,7 @@ const ResourceManager: React.FC = () => {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal__header">
               <h2 className="modal__title">Confirmer la suppression</h2>
-              <button onClick={handleCloseModal} className="modal__close">✕</button>
+              <button onClick={handleCloseModal} className="modal__close"><X size={18} aria-hidden="true" /></button>
             </div>
             <div className="modal__body">
               <p>
@@ -1354,7 +1349,6 @@ const ResourceManager: React.FC = () => {
               </p>
               {deletingResource.fichierURL && (
                 <div className="alert alert--warning" style={{ marginTop: 'var(--spacing-md)' }}>
-                  <span className="alert__icon">⚠️</span>
                   <div className="alert__content">
                     <p className="alert__message">
                       Le fichier associé sera également supprimé de façon permanente.

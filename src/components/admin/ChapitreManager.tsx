@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { X, Pencil, Trash2, Eye, EyeOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DisciplineService from '../../services/disciplineService';
 import { ChapitreService, Chapitre, ChapitreFormData } from '../../services/chapitreService';
@@ -371,7 +372,6 @@ const ChapitreManager: React.FC = () => {
             className="btn btn--primary"
             disabled={!selectedDiscipline || loadingDisciplines}
           >
-            <span>➕</span>
             Nouveau chapitre
           </button>
         </div>
@@ -380,17 +380,15 @@ const ChapitreManager: React.FC = () => {
       {/* Messages */}
       {error && (
         <div className="alert alert--error">
-          <span className="alert__icon">⚠️</span>
           <div className="alert__content">
             <p className="alert__message">{error}</p>
           </div>
-          <button onClick={() => setError(null)} className="alert__close">✕</button>
+          <button onClick={() => setError(null)} className="alert__close"><X size={18} aria-hidden="true" /></button>
         </div>
       )}
 
       {success && (
         <div className="alert alert--success">
-          <span className="alert__icon">✅</span>
           <div className="alert__content">
             <p className="alert__message">{success}</p>
           </div>
@@ -407,7 +405,7 @@ const ChapitreManager: React.FC = () => {
             ) : disciplines.length === 0 ? (
               <p className="text-muted">
                 Aucune discipline disponible. 
-                <a href="/admin/disciplines"> Créer une discipline</a>
+                <Link to="/admin/disciplines"> Créer une discipline</Link>
               </p>
             ) : (
               <div className="discipline-tabs">
@@ -420,7 +418,6 @@ const ChapitreManager: React.FC = () => {
                       '--discipline-color': discipline.couleur || 'var(--pc-600)'
                     } as React.CSSProperties}
                   >
-                    <span className="discipline-tab__icon">{discipline.icone || '📚'}</span>
                     <span className="discipline-tab__name">{discipline.nom}</span>
                     <span className="discipline-tab__class">
                       {discipline.classe}
@@ -437,7 +434,6 @@ const ChapitreManager: React.FC = () => {
           Un chapitre est un « classeur » : il structure les ressources d'une
           discipline, mais n'a pas de contenu propre à lire. */}
       <div className="chapitres-info">
-        <span className="chapitres-info__icon" aria-hidden="true">💡</span>
         <p className="chapitres-info__texte">
           Un chapitre sert à <strong>regrouper les ressources</strong> d'une discipline
           (cours, exercices, vidéos…). Il apparaît sur la page de la discipline côté élève
@@ -463,7 +459,6 @@ const ChapitreManager: React.FC = () => {
           </div>
         ) : !selectedDiscipline ? (
           <div className="empty-state">
-            <div className="empty-state__icon">📖</div>
             <h3 className="empty-state__title">Sélectionnez une discipline</h3>
             <p className="empty-state__message">
               Choisissez une discipline ci-dessus pour voir ses chapitres.
@@ -471,7 +466,6 @@ const ChapitreManager: React.FC = () => {
           </div>
         ) : chapitres.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-state__icon">📖</div>
             <h3 className="empty-state__title">Aucun chapitre</h3>
             <p className="empty-state__message">
               Cette discipline n'a pas encore de chapitres.
@@ -511,13 +505,13 @@ const ChapitreManager: React.FC = () => {
                   <div className="chapitre-card__meta">
                     {/* !! : évite d'afficher « 0 » quand la durée vaut 0 */}
                     {!!chapitre.dureeEstimee && (
-                      <span>⏱️ {chapitre.dureeEstimee}h estimée</span>
+                      <span>{chapitre.dureeEstimee}h estimée</span>
                     )}
                     {chapitre.objectifs && chapitre.objectifs.length > 0 && (
-                      <span>🎯 {chapitre.objectifs.length} objectif(s)</span>
+                      <span>{chapitre.objectifs.length} objectif(s)</span>
                     )}
                     {/* [Chapitres] Nombre de ressources rattachées */}
-                    <span>📎 {nbRessources[chapitre.id] || 0} ressource(s)</span>
+                    <span>{nbRessources[chapitre.id] || 0} ressource(s)</span>
                   </div>
 
                   {/* [Chapitres] Alerte : chapitre vide = invisible pour les élèves */}
@@ -536,14 +530,14 @@ const ChapitreManager: React.FC = () => {
                     className={`table-action-btn ${chapitre.actif ? 'table-action-btn--view' : 'table-action-btn--edit'}`}
                     title={chapitre.actif ? 'Désactiver' : 'Activer'}
                   >
-                    {chapitre.actif ? '👁️' : '👁️‍🗨️'}
+                    {chapitre.actif ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />}
                   </button>
                   <button
                     onClick={() => handleEdit(chapitre)}
                     className="table-action-btn table-action-btn--edit"
                     title="Modifier"
                   >
-                    ✏️
+                    <Pencil size={18} aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => handleDeleteClick(chapitre)}
@@ -551,7 +545,7 @@ const ChapitreManager: React.FC = () => {
                     title="Supprimer"
                     disabled={deleting === chapitre.id}
                   >
-                    {deleting === chapitre.id ? '⏳' : '🗑️'}
+                    {deleting === chapitre.id ? '…' : <Trash2 size={18} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -568,7 +562,7 @@ const ChapitreManager: React.FC = () => {
               <h2 className="modal__title">
                 {editingChapitre ? 'Modifier le chapitre' : 'Nouveau chapitre'}
               </h2>
-              <button onClick={handleCloseModal} className="modal__close">✕</button>
+              <button onClick={handleCloseModal} className="modal__close"><X size={18} aria-hidden="true" /></button>
             </div>
 
             <form onSubmit={handleSubmit}>
@@ -666,13 +660,14 @@ const ChapitreManager: React.FC = () => {
                     <ul className="objectifs-list">
                       {formData.objectifs.map((obj, index) => (
                         <li key={index} className="objectif-item">
-                          <span>🎯 {obj}</span>
+                          <span>{obj}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveObjectif(index)}
                             className="objectif-remove"
+                            aria-label={`Retirer l'objectif ${index + 1}`}
                           >
-                            ✕
+                            <X size={18} aria-hidden="true" />
                           </button>
                         </li>
                       ))}
@@ -706,7 +701,7 @@ const ChapitreManager: React.FC = () => {
                           checked={formData.isPremium}
                           onChange={handleFormChange}
                         />
-                        <span>Contenu Premium ⭐</span>
+                        <span>Contenu Premium</span>
                       </label>
                       <label className="form-checkbox">
                         <input
@@ -750,14 +745,13 @@ const ChapitreManager: React.FC = () => {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal__header">
               <h2 className="modal__title">Confirmer la suppression</h2>
-              <button onClick={handleCloseModal} className="modal__close">✕</button>
+              <button onClick={handleCloseModal} className="modal__close"><X size={18} aria-hidden="true" /></button>
             </div>
             <div className="modal__body">
               <p>
                 Supprimer le chapitre <strong>{deletingChapitre.numero}. {deletingChapitre.titre}</strong> ?
               </p>
               <div className="alert alert--warning" style={{ marginTop: 'var(--spacing-md)' }}>
-                <span className="alert__icon">⚠️</span>
                 <div className="alert__content">
                   <p className="alert__message">
                     Les ressources associées ne seront pas supprimées automatiquement.

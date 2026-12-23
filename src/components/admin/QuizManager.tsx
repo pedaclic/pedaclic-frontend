@@ -846,7 +846,7 @@ const QuizManager: React.FC = () => {
               <h3>Score : {score}/{totalPoints} ({Math.round((score / totalPoints) * 100)}%)</h3>
               <p>
                 Note minimale : {previewQuiz.noteMinimale || 50}% —{' '}
-                {score / totalPoints >= (previewQuiz.noteMinimale || 50) / 100 ? '✅ Réussi !' : '❌ Non réussi'}
+                {score / totalPoints >= (previewQuiz.noteMinimale || 50) / 100 ? 'Réussi !' : 'Non réussi'}
               </p>
             </div>
           </div>

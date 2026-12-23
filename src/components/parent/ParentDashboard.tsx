@@ -22,21 +22,20 @@ import {
   revoquerLien,
   getDashboardParent,
   getMessageParent,
-  getEmojiEvolution,
-  getCouleurAlerteParent,
   getLabelAlerteParent,
   formaterDateRelative
 } from '../../services/parentService';
 import {
-  getCouleurUrgence,
-  getLabelUrgence,
-  getEmojiFendance
+  getLabelUrgence
 } from '../../services/suiviService';
 import FeuillesNotesView from '../shared/FeuillesNotesView';
 import { getGroupesEleve } from '../../services/profGroupeService';
 import { getTravauxForParent } from '../../services/travauxAFaireService';
 import '../../styles/parent.css';
 import '../../styles/feuillesNotes.css';
+import '../../styles/ParentDesign.css'; // charte « Tissage et Cahier » : toujours en dernier
+import { Check, X } from 'lucide-react';
+import { sansIcone } from '../../utils/sansIcone';
 
 // ==================== IMPORTS TYPES ====================
 
@@ -47,6 +46,9 @@ import type {
 } from '../../types/parent';
 // ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
 import { htmlRiche } from '../../utils/htmlSur';
+
+/** Évolution d'un score ou d'une moyenne, en toutes lettres */
+const LIBELLE_EVOLUTION: Record<string, string> = { hausse: 'en hausse', baisse: 'en baisse', stable: 'stable' };
 
 // ==================== COMPOSANT PRINCIPAL ====================
 
@@ -236,9 +238,9 @@ const ParentDashboard: React.FC = () => {
       <header className="parent-header">
         {/* Titre et bienvenue */}
         <div className="parent-header-info">
-          <h1 className="parent-titre">👨‍👩‍👧‍👦 Espace Parent</h1>
+          <h1 className="parent-titre">Bonjour {parentNom}</h1>
           <p className="parent-bienvenue">
-            Bienvenue, <strong>{parentNom}</strong> — Suivez la progression de vos enfants
+            Suivez ici le travail et les progrès de vos enfants.
           </p>
         </div>
         {/* Bouton ajouter un enfant */}
@@ -250,33 +252,33 @@ const ParentDashboard: React.FC = () => {
             setSuccessLiaison(null);
           }}
         >
-          ➕ Ajouter un enfant
+          Ajouter un enfant
         </button>
       </header>
 
       {/* ==================== ERREUR GLOBALE ==================== */}
       {error && (
         <div className="parent-alerte parent-alerte-erreur">
-          <span>❌ {error}</span>
-          <button onClick={() => setError(null)}>✕</button>
+          <span>{error}</span>
+          <button onClick={() => setError(null)} aria-label="Fermer"><X size={18} aria-hidden="true" /></button>
         </div>
       )}
 
       {/* ==================== SUCCÈS LIAISON ==================== */}
       {successLiaison && (
         <div className="parent-alerte parent-alerte-succes">
-          <span>✅ {successLiaison}</span>
-          <button onClick={() => setSuccessLiaison(null)}>✕</button>
+          <span>{successLiaison}</span>
+          <button onClick={() => setSuccessLiaison(null)} aria-label="Fermer"><X size={18} aria-hidden="true" /></button>
         </div>
       )}
 
       {/* ==================== FORMULAIRE LIAISON ==================== */}
       {showFormLiaison && (
         <div className="parent-form-liaison">
-          <h3>🔗 Lier un enfant à votre compte</h3>
+          <h2>Lier un enfant à votre compte</h2>
           <p className="parent-form-aide">
-            Demandez le code d'invitation à votre enfant. 
-            Il peut le trouver dans son profil sur PedaClic (format: PEDA-XXXX-XXXX).
+            Demandez son code à votre enfant : il le trouve sur son tableau de bord,
+            dans la rubrique « Code parent » (format : PEDA-XXXX-XXXX).
           </p>
           <form onSubmit={handleLierEnfant} className="parent-form">
             {/* Champ code d'invitation */}
@@ -295,7 +297,7 @@ const ParentDashboard: React.FC = () => {
             </div>
             {/* Erreur de liaison */}
             {errorLiaison && (
-              <p className="parent-form-erreur">❌ {errorLiaison}</p>
+              <p className="parent-form-erreur">{errorLiaison}</p>
             )}
             {/* Boutons */}
             <div className="parent-form-actions">
@@ -304,7 +306,7 @@ const ParentDashboard: React.FC = () => {
                 className="parent-btn parent-btn-primary"
                 disabled={loadingLiaison}
               >
-                {loadingLiaison ? 'Vérification...' : '✅ Valider'}
+                {loadingLiaison ? 'Vérification...' : 'Valider'}
               </button>
               <button
                 type="button"
@@ -322,7 +324,6 @@ const ParentDashboard: React.FC = () => {
       {enfants.length === 0 ? (
         /* Aucun enfant lié */
         <div className="parent-empty-state">
-          <div className="parent-empty-icon">👶</div>
           <h2>Aucun enfant lié</h2>
           <p>
             Cliquez sur « Ajouter un enfant » et saisissez le code d'invitation 
@@ -332,14 +333,14 @@ const ParentDashboard: React.FC = () => {
             className="parent-btn parent-btn-primary"
             onClick={() => setShowFormLiaison(true)}
           >
-            ➕ Ajouter mon premier enfant
+            Ajouter mon premier enfant
           </button>
         </div>
       ) : (
         <div className="parent-content">
           {/* ===== SIDEBAR : LISTE DES ENFANTS ===== */}
           <aside className="parent-sidebar">
-            <h3 className="parent-sidebar-titre">Mes enfants</h3>
+            <h2 className="parent-sidebar-titre">Mes enfants</h2>
             <ul className="parent-enfants-liste">
               {enfants.map((lien) => (
                 <li
@@ -349,17 +350,14 @@ const ParentDashboard: React.FC = () => {
                   }`}
                   onClick={() => setEnfantSelectionne(lien.enfantId)}
                 >
-                  {/* Avatar avec initiale */}
-                  <div className="parent-enfant-avatar">
-                    {lien.enfantNom.charAt(0).toUpperCase()}
-                  </div>
-                  {/* Infos de l'enfant */}
-                  <div className="parent-enfant-info">
+                  {/* Nom et classe. Vrai bouton : utilisable au clavier
+                      (le clic remonte à la carte, qui sélectionne l'enfant) */}
+                  <button type="button" className="parent-enfant-info" aria-pressed={enfantSelectionne === lien.enfantId}>
                     <span className="parent-enfant-nom">{lien.enfantNom}</span>
                     {lien.enfantClasse && (
                       <span className="parent-enfant-classe">{lien.enfantClasse}</span>
                     )}
-                  </div>
+                  </button>
                   {/* Bouton suppression */}
                   <button
                     className="parent-enfant-supprimer"
@@ -368,8 +366,9 @@ const ParentDashboard: React.FC = () => {
                       handleRevoquerLien(lien);
                     }}
                     title="Retirer cet enfant"
+                    aria-label={`Retirer ${lien.enfantNom} de mon suivi`}
                   >
-                    ✕
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -381,7 +380,7 @@ const ParentDashboard: React.FC = () => {
             {!enfantSelectionne ? (
               /* Aucun enfant sélectionné */
               <div className="parent-select-enfant">
-                <p>👈 Sélectionnez un enfant dans la liste pour voir son suivi.</p>
+                <p>Sélectionnez un enfant dans la liste pour voir son suivi.</p>
               </div>
             ) : loadingDashboard ? (
               /* Chargement du dashboard */
@@ -408,17 +407,32 @@ const ParentDashboard: React.FC = () => {
                   </div>
                   {/* Message parent */}
                   <p className="parent-message-motivation">
-                    {getMessageParent(dashboardData.scoreGlobal)}
+                    {sansIcone(getMessageParent(dashboardData.scoreGlobal))}
                   </p>
                 </div>
+
+                {/* ===== PROCHAIN TRAVAIL À RENDRE (déjà chargé pour l'onglet Travaux) ===== */}
+                {travauxEnfant.length > 0 && (() => {
+                  const prochain = [...travauxEnfant].sort((a, b) => a.dateEcheance.getTime() - b.dateEcheance.getTime())[0];
+                  return (
+                    <button type="button" className="parent-prochain" onClick={() => setOngletActif('travaux')}>
+                      <span>
+                        <strong>{sansIcone(prochain.titre)}</strong>
+                        À rendre {prochain.dateEcheance.toDateString() === new Date().toDateString()
+                          ? "aujourd'hui"
+                          : prochain.dateEcheance.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                      </span>
+                      <span className="parent-prochain__lien">Voir les travaux</span>
+                    </button>
+                  );
+                })()}
 
                 {/* ===== CARTES INDICATEURS PRINCIPAUX ===== */}
                 <div className="parent-indicateurs">
                   {/* Score global */}
                   <div className="parent-card parent-card-score">
-                    <div className="parent-card-icon">🎯</div>
                     <div className="parent-card-content">
-                      <span className="parent-card-label">Score Global</span>
+                      <span className="parent-card-label">Score global</span>
                       <span className={`parent-card-value parent-score-${
                         dashboardData.scoreGlobal >= 60 ? 'bon' :
                         dashboardData.scoreGlobal >= 40 ? 'moyen' : 'bas'
@@ -430,9 +444,8 @@ const ParentDashboard: React.FC = () => {
 
                   {/* Streak */}
                   <div className="parent-card parent-card-streak">
-                    <div className="parent-card-icon">🔥</div>
                     <div className="parent-card-content">
-                      <span className="parent-card-label">Streak</span>
+                      <span className="parent-card-label">Jours de suite</span>
                       <span className="parent-card-value">
                         {dashboardData.streak.actuel} jour{dashboardData.streak.actuel > 1 ? 's' : ''}
                       </span>
@@ -441,7 +454,6 @@ const ParentDashboard: React.FC = () => {
 
                   {/* Lacunes */}
                   <div className="parent-card parent-card-lacunes">
-                    <div className="parent-card-icon">⚠️</div>
                     <div className="parent-card-content">
                       <span className="parent-card-label">Lacunes</span>
                       <span className="parent-card-value">
@@ -452,7 +464,6 @@ const ParentDashboard: React.FC = () => {
 
                   {/* Objectifs */}
                   <div className="parent-card parent-card-objectifs">
-                    <div className="parent-card-icon">✅</div>
                     <div className="parent-card-content">
                       <span className="parent-card-label">Objectifs</span>
                       <span className="parent-card-value">
@@ -465,7 +476,7 @@ const ParentDashboard: React.FC = () => {
 
                 {/* ===== SEMAINE EN COURS (Streak visuel) ===== */}
                 <div className="parent-section parent-section-semaine">
-                  <h3>📅 Activité de la semaine</h3>
+                  <h3>Activité de la semaine</h3>
                   <div className="parent-semaine-jours">
                     {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((jour, i) => (
                       <div
@@ -478,7 +489,9 @@ const ParentDashboard: React.FC = () => {
                       >
                         <span className="parent-jour-label">{jour}</span>
                         <span className="parent-jour-icon">
-                          {dashboardData.streak.semaineCourante[i] ? '🟢' : '⚪'}
+                          {dashboardData.streak.semaineCourante[i]
+                            ? <Check size={18} role="img" aria-label="actif" />
+                            : <span role="img" aria-label="pas d'activité">·</span>}
                         </span>
                       </div>
                     ))}
@@ -491,37 +504,37 @@ const ParentDashboard: React.FC = () => {
                     className={`parent-onglet ${ongletActif === 'apercu' ? 'parent-onglet-actif' : ''}`}
                     onClick={() => setOngletActif('apercu')}
                   >
-                    📊 Aperçu
+                    Aperçu
                   </button>
                   <button
                     className={`parent-onglet ${ongletActif === 'lacunes' ? 'parent-onglet-actif' : ''}`}
                     onClick={() => setOngletActif('lacunes')}
                   >
-                    ⚠️ Lacunes ({dashboardData.lacunes.length})
+                    Lacunes ({dashboardData.lacunes.length})
                   </button>
                   <button
                     className={`parent-onglet ${ongletActif === 'alertes' ? 'parent-onglet-actif' : ''}`}
                     onClick={() => setOngletActif('alertes')}
                   >
-                    🔔 Alertes ({dashboardData.alertes.length})
+                    Alertes ({dashboardData.alertes.length})
                   </button>
                   <button
                     className={`parent-onglet ${ongletActif === 'travaux' ? 'parent-onglet-actif' : ''}`}
                     onClick={() => setOngletActif('travaux')}
                   >
-                    📋 Travaux ({travauxEnfant.length})
+                    Travaux ({travauxEnfant.length})
                   </button>
                   <button
                     className={`parent-onglet ${ongletActif === 'notes' ? 'parent-onglet-actif' : ''}`}
                     onClick={() => setOngletActif('notes')}
                   >
-                    📝 Notes
+                    Notes
                   </button>
                   <button
                     className={`parent-onglet ${ongletActif === 'resume' ? 'parent-onglet-actif' : ''}`}
                     onClick={() => setOngletActif('resume')}
                   >
-                    📄 Résumé
+                    Résumé
                   </button>
                 </div>
 
@@ -533,7 +546,7 @@ const ParentDashboard: React.FC = () => {
                     <div className="parent-tab-apercu">
                       {/* Derniers quiz */}
                       <div className="parent-section">
-                        <h3>📝 Derniers quiz passés</h3>
+                        <h3>Derniers quiz passés</h3>
                         {dashboardData.derniersQuiz.length === 0 ? (
                           <p className="parent-vide">Aucun quiz passé récemment.</p>
                         ) : (
@@ -554,7 +567,7 @@ const ParentDashboard: React.FC = () => {
                                     {quiz.noteSur20}/20
                                   </span>
                                   <span className="parent-quiz-statut">
-                                    {quiz.reussi ? '✅ Réussi' : '❌ Échoué'}
+                                    {quiz.reussi ? 'Réussi' : 'Échoué'}
                                   </span>
                                 </div>
                                 {/* Date */}
@@ -569,7 +582,7 @@ const ParentDashboard: React.FC = () => {
 
                       {/* Objectifs hebdomadaires */}
                       <div className="parent-section">
-                        <h3>🎯 Objectifs de la semaine</h3>
+                        <h3>Objectifs de la semaine</h3>
                         {dashboardData.objectifs.length === 0 ? (
                           <p className="parent-vide">Aucun objectif cette semaine.</p>
                         ) : (
@@ -580,9 +593,9 @@ const ParentDashboard: React.FC = () => {
                                 <div className="parent-objectif-header">
                                   <span className="parent-objectif-titre">{obj.titre}</span>
                                   <span className={`parent-objectif-statut parent-statut-${obj.statut}`}>
-                                    {obj.statut === 'atteint' ? '✅ Atteint' :
-                                     obj.statut === 'en_cours' ? '🔄 En cours' :
-                                     obj.statut === 'echoue' ? '❌ Échoué' : '⏳ Non commencé'}
+                                    {obj.statut === 'atteint' ? 'Atteint' :
+                                     obj.statut === 'en_cours' ? 'En cours' :
+                                     obj.statut === 'echoue' ? 'Échoué' : 'Non commencé'}
                                   </span>
                                 </div>
                                 {/* Barre de progression */}
@@ -610,7 +623,6 @@ const ParentDashboard: React.FC = () => {
                     <div className="parent-tab-lacunes">
                       {dashboardData.lacunes.length === 0 ? (
                         <div className="parent-vide-section">
-                          <span className="parent-vide-icon">🎉</span>
                           <p>Aucune lacune détectée ! Votre enfant est sur la bonne voie.</p>
                         </div>
                       ) : (
@@ -618,18 +630,13 @@ const ParentDashboard: React.FC = () => {
                           {dashboardData.lacunes.map((lacune, index) => (
                             <div
                               key={index}
-                              className="parent-lacune-item"
-                              style={{ borderLeftColor: getCouleurUrgence(lacune.niveauUrgence) }}
+                              className={`parent-lacune-item parent-lacune-item--${lacune.niveauUrgence}`}
                             >
                               {/* En-tête lacune */}
                               <div className="parent-lacune-header">
                                 <span className="parent-lacune-discipline">{lacune.disciplineNom}</span>
                                 <span
                                   className="parent-lacune-badge"
-                                  style={{
-                                    backgroundColor: getCouleurUrgence(lacune.niveauUrgence),
-                                    color: '#fff'
-                                  }}
                                 >
                                   {getLabelUrgence(lacune.niveauUrgence)}
                                 </span>
@@ -640,18 +647,17 @@ const ParentDashboard: React.FC = () => {
                                   Moyenne : <strong>{lacune.moyenne}/20</strong>
                                 </span>
                                 <span className="parent-lacune-tendance">
-                                  Tendance : {getEmojiFendance(lacune.tendance)}{' '}
-                                  {lacune.tendance === 'hausse' ? 'En hausse' :
-                                   lacune.tendance === 'baisse' ? 'En baisse' : 'Stable'}
+                                  Tendance : {lacune.tendance === 'hausse' ? 'en hausse' :
+                                   lacune.tendance === 'baisse' ? 'en baisse' : 'stable'}
                                 </span>
                               </div>
                               {/* Conseil parent */}
                               <p className="parent-lacune-conseil">
                                 {lacune.niveauUrgence === 'critique'
-                                  ? '🚨 Intervention recommandée : discutez avec votre enfant et envisagez un soutien scolaire.'
+                                  ? 'Intervention recommandée : discutez avec votre enfant et envisagez un soutien scolaire.'
                                   : lacune.niveauUrgence === 'important'
-                                  ? '⚡ Encouragez votre enfant à réviser cette matière régulièrement.'
-                                  : '📖 Quelques révisions suffiront pour consolider les acquis.'}
+                                  ? 'Encouragez votre enfant à réviser cette matière régulièrement.'
+                                  : 'Quelques révisions suffiront pour consolider les acquis.'}
                               </p>
                             </div>
                           ))}
@@ -665,7 +671,6 @@ const ParentDashboard: React.FC = () => {
                     <div className="parent-tab-alertes">
                       {dashboardData.alertes.length === 0 ? (
                         <div className="parent-vide-section">
-                          <span className="parent-vide-icon">🔔</span>
                           <p>Aucune alerte pour le moment. Tout va bien !</p>
                         </div>
                       ) : (
@@ -677,13 +682,9 @@ const ParentDashboard: React.FC = () => {
                             >
                               {/* Titre de l'alerte */}
                               <div className="parent-alerte-header">
-                                <span className="parent-alerte-titre">{alerte.titre}</span>
+                                <span className="parent-alerte-titre">{sansIcone(alerte.titre)}</span>
                                 <span
                                   className="parent-alerte-badge"
-                                  style={{
-                                    backgroundColor: getCouleurAlerteParent(alerte.niveau),
-                                    color: '#fff'
-                                  }}
                                 >
                                   {getLabelAlerteParent(alerte.type)}
                                 </span>
@@ -706,14 +707,13 @@ const ParentDashboard: React.FC = () => {
                     <div className="parent-tab-travaux">
                       {travauxEnfant.length === 0 ? (
                         <div className="parent-vide-section">
-                          <span className="parent-vide-icon">📋</span>
                           <p>Aucun travail à faire pour le moment.</p>
                         </div>
                       ) : (
                         <div className="parent-travaux-liste">
                           {travauxEnfant.map((t) => (
                             <div key={t.id} className="parent-travaux-item">
-                              <strong>{t.titre}</strong>
+                              <strong>{sansIcone(t.titre)}</strong>
                               {t.description && (
                                 <div
                                   className="parent-travaux-desc parent-travaux-desc--html"
@@ -721,7 +721,7 @@ const ParentDashboard: React.FC = () => {
                                 />
                               )}
                               <span className="parent-travaux-echeance">
-                                📅 Échéance : {t.dateEcheance.toLocaleDateString('fr-FR')} • {t.groupeNom}
+                                <strong>Pour le {t.dateEcheance.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</strong>{t.groupeNom ? `, ${t.groupeNom}` : ''}
                               </span>
                             </div>
                           ))}
@@ -750,10 +750,10 @@ const ParentDashboard: React.FC = () => {
                     <div className="parent-tab-resume">
                       {/* Titre du résumé */}
                       <div className="parent-resume-header">
-                        <h3>📋 Résumé : {dashboardData.resume.semaine}</h3>
+                        <h3>Résumé : {dashboardData.resume.semaine}</h3>
                         <span className="parent-resume-evolution">
                           Score : {dashboardData.resume.scoreGlobal}/100{' '}
-                          {getEmojiEvolution(dashboardData.resume.evolutionScore)}
+                          ({LIBELLE_EVOLUTION[dashboardData.resume.evolutionScore] ?? 'stable'})
                         </span>
                       </div>
 
@@ -792,7 +792,7 @@ const ParentDashboard: React.FC = () => {
                       {/* Évolution par discipline */}
                       {dashboardData.resume.evolutionDisciplines.length > 0 && (
                         <div className="parent-section">
-                          <h4>📊 Évolution par matière</h4>
+                          <h4>Évolution par matière</h4>
                           <div className="parent-evolution-liste">
                             {dashboardData.resume.evolutionDisciplines.map((evo, index) => (
                               <div key={index} className="parent-evolution-item">
@@ -802,7 +802,7 @@ const ParentDashboard: React.FC = () => {
                                     {evo.moyenneSemainePrecedente}/20
                                   </span>
                                   <span className="parent-evolution-fleche">
-                                    {getEmojiEvolution(evo.evolution)}
+                                    {LIBELLE_EVOLUTION[evo.evolution] ?? 'stable'}
                                   </span>
                                   <span className="parent-evolution-courante">
                                     {evo.moyenneSemaineCourante}/20
@@ -823,7 +823,7 @@ const ParentDashboard: React.FC = () => {
                       {/* Disciplines en difficulté */}
                       {dashboardData.resume.disciplinesEnDifficulte.length > 0 && (
                         <div className="parent-section parent-section-warning">
-                          <h4>🚨 Matières nécessitant une attention</h4>
+                          <h4>Matières nécessitant une attention</h4>
                           <ul className="parent-disciplines-difficulte">
                             {dashboardData.resume.disciplinesEnDifficulte.map((disc, index) => (
                               <li key={index}>{disc}</li>
@@ -837,7 +837,6 @@ const ParentDashboard: React.FC = () => {
                   {/* Cas où il n'y a pas de résumé */}
                   {ongletActif === 'resume' && !dashboardData.resume && (
                     <div className="parent-vide-section">
-                      <span className="parent-vide-icon">📋</span>
                       <p>Le résumé sera disponible une fois que votre enfant aura passé des quiz.</p>
                     </div>
                   )}
@@ -846,12 +845,12 @@ const ParentDashboard: React.FC = () => {
             ) : (
               /* Erreur de chargement du dashboard */
               <div className="parent-erreur-dashboard">
-                <p>⚠️ Impossible de charger le suivi. Veuillez réessayer.</p>
+                <p>Impossible de charger le suivi. Veuillez réessayer.</p>
                 <button
                   className="parent-btn parent-btn-primary"
                   onClick={() => enfantSelectionne && chargerDashboard(enfantSelectionne)}
                 >
-                  🔄 Réessayer
+                  Réessayer
                 </button>
               </div>
             )}

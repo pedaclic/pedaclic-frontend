@@ -57,7 +57,7 @@ const MigrationPhase61Card: React.FC = () => {
     <section className="content-card mig61-carte" style={{ marginTop: 'var(--spacing-xl)' }}>
       {/* En-tête */}
       <div className="content-card__header">
-        <h2>🛠️ Maintenance — Accès aux quiz par classe (Phase 61)</h2>
+        <h2>Maintenance — Accès aux quiz par classe (Phase 61)</h2>
       </div>
 
       <div className="content-card__body">
@@ -75,17 +75,17 @@ const MigrationPhase61Card: React.FC = () => {
           disabled={enCours}
           aria-busy={enCours}
         >
-          {enCours ? '⏳ Migration en cours…' : '▶ Lancer la migration'}
+          {enCours ? 'Migration en cours…' : 'Lancer la migration'}
         </button>
 
         {/* Erreur bloquante */}
-        {erreur && <p className="mig61-erreur" role="alert">❌ {erreur}</p>}
+        {erreur && <p className="mig61-erreur" role="alert">{erreur}</p>}
 
         {/* Compte rendu */}
         {rapport && (
           <div className="mig61-rapport" role="status">
             <h3>
-              {rapport.erreurs.length === 0 ? '✅ Migration terminée' : '⚠️ Migration terminée avec erreurs'}
+              {rapport.erreurs.length === 0 ? 'Migration terminée' : 'Migration terminée avec erreurs'}
               <span className="mig61-duree"> ({(rapport.dureeMs / 1000).toFixed(1)} s)</span>
             </h3>
 

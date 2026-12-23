@@ -98,7 +98,7 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
         profValideLe: serverTimestamp(),
         profValidePar: currentUser?.uid ?? null,
       });
-      setMessage(`✅ Compte de ${d.displayName} validé.`);
+      setMessage(`Compte de ${d.displayName} validé.`);
       setDemandes((liste) => liste.filter((x) => x.uid !== d.uid));
       onChange?.();
     } catch (e) {
@@ -119,7 +119,7 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
     setErreur(null);
     try {
       await updateDoc(doc(db, 'users', d.uid), { isActive: false });
-      setMessage(`🚫 Demande de ${d.displayName} refusée (compte désactivé).`);
+      setMessage(`Demande de ${d.displayName} refusée (compte désactivé).`);
       setDemandes((liste) => liste.filter((x) => x.uid !== d.uid));
       onChange?.();
     } catch (e) {
@@ -139,7 +139,7 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
     /* <!-- Encadré mis en évidence en haut de la gestion des utilisateurs --> */
     <section className="validation-profs" aria-labelledby="validation-profs-titre">
       <h2 id="validation-profs-titre" className="validation-profs__titre">
-        👩‍🏫 Comptes professeurs à valider
+        Comptes professeurs à valider
         {demandes.length > 0 && <span className="validation-profs__nombre">{demandes.length}</span>}
       </h2>
       <p className="validation-profs__aide">
@@ -149,7 +149,7 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
       </p>
 
       {message && <div className="validation-profs__message" role="status">{message}</div>}
-      {erreur && <div className="validation-profs__erreur" role="alert">⚠️ {erreur}</div>}
+      {erreur && <div className="validation-profs__erreur" role="alert">{erreur}</div>}
 
       {/* <!-- Liste des demandes --> */}
       {demandes.length > 0 && (
@@ -170,7 +170,7 @@ const ValidationProfs: React.FC<ValidationProfsProps> = ({ onChange }) => {
                   disabled={enCours === d.uid}
                   onClick={() => valider(d)}
                 >
-                  {enCours === d.uid ? '…' : '✓ Valider'}
+                  {enCours === d.uid ? '…' : 'Valider'}
                 </button>
                 <button
                   type="button"

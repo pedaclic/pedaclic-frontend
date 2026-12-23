@@ -5,6 +5,7 @@
 // ==============================================================
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import {
   Ebook,
   EbookFormData,
@@ -177,9 +178,9 @@ export const AdminEbooks: React.FC = () => {
       );
       setEbooks(await getAllEbooksAdmin(true));
       if (bilan.traites === 0) {
-        setSuccessMessage('✅ Tous les ebooks PDF ont déjà un aperçu.');
+        setSuccessMessage('Tous les ebooks PDF ont déjà un aperçu.');
       } else {
-        setSuccessMessage(`✅ Aperçus générés : ${bilan.generes}/${bilan.traites}.`);
+        setSuccessMessage(`Aperçus générés : ${bilan.generes}/${bilan.traites}.`);
       }
       if (bilan.echecs.length > 0) {
         setError(`Aperçu impossible pour : ${bilan.echecs.map(e => e.titre).join(', ')} (détails en console).`);
@@ -214,7 +215,7 @@ export const AdminEbooks: React.FC = () => {
         await new Promise(r => setTimeout(r, MIN_VISIBLE_MS - elapsed));
       }
 
-      setSuccessMessage(`🔄 Liste actualisée — ${data.length} ebook${data.length > 1 ? 's' : ''} chargé${data.length > 1 ? 's' : ''}`);
+      setSuccessMessage(`Liste actualisée — ${data.length} ebook${data.length > 1 ? 's' : ''} chargé${data.length > 1 ? 's' : ''}`);
       // Auto-masquage du message après 3 secondes
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
@@ -337,7 +338,7 @@ export const AdminEbooks: React.FC = () => {
         await withTimeout(
           updateEbook(editingEbook.id, formData, pdfFile, coverFile, previewFile, htmlFile, htmlCode)
         );
-        setSuccessMessage(`✅ Ebook "${formData.titre}" modifié avec succès`);
+        setSuccessMessage(`Ebook "${formData.titre}" modifié avec succès`);
       } else {
         // --- Mode ajout ---
         // pdfFile peut être null si le format est 'html' : la validation plus
@@ -345,7 +346,7 @@ export const AdminEbooks: React.FC = () => {
         await withTimeout(
           addEbook(formData, pdfFile, coverFile, previewFile, undefined, htmlFile, htmlCode)
         );
-        setSuccessMessage(`✅ Ebook "${formData.titre}" ajouté avec succès`);
+        setSuccessMessage(`Ebook "${formData.titre}" ajouté avec succès`);
       }
 
       // --- Réinitialisation (la liste se met à jour automatiquement via onSnapshot) ---
@@ -417,7 +418,7 @@ export const AdminEbooks: React.FC = () => {
     try {
       await deleteEbook(id);
       setDeleteConfirm(null);
-      setSuccessMessage('✅ Ebook supprimé avec succès');
+      setSuccessMessage('Ebook supprimé avec succès');
       // La liste est rafraîchie automatiquement par onSnapshot.
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
@@ -492,7 +493,7 @@ export const AdminEbooks: React.FC = () => {
 
       {/* <!-- En-tête Admin --> */}
       <div className="admin-ebooks-header">
-        <h1>📚 Gestion de la Bibliothèque</h1>
+        <h1>Gestion de la Bibliothèque</h1>
         <div className="admin-ebooks-header-actions">
           <button
             className="btn-refresh-ebooks"
@@ -500,7 +501,7 @@ export const AdminEbooks: React.FC = () => {
             disabled={refreshing}
             title="Forcer la récupération des dernières statistiques depuis le serveur"
           >
-            {refreshing ? '⏳ Actualisation…' : '🔄 Actualiser'}
+            {refreshing ? 'Actualisation…' : 'Actualiser'}
           </button>
           {/* <!-- Rattrapage des aperçus gratuits (ebooks PDF sans aperçu) --> */}
           <button
@@ -509,7 +510,7 @@ export const AdminEbooks: React.FC = () => {
             disabled={!!apercusEnCours}
             title="Créer l'aperçu gratuit (premières pages) des ebooks PDF qui n'en ont pas"
           >
-            {apercusEnCours ? `⏳ Aperçus ${apercusEnCours}` : '🖼️ Générer les aperçus manquants'}
+            {apercusEnCours ? `Aperçus ${apercusEnCours}` : 'Générer les aperçus manquants'}
           </button>
           <button
             className="btn-add-ebook"
@@ -518,13 +519,13 @@ export const AdminEbooks: React.FC = () => {
               setShowForm(!showForm);
             }}
           >
-            {showForm ? '✕ Fermer' : '+ Ajouter un ebook'}
+            {showForm ? 'Fermer' : '+ Ajouter un ebook'}
           </button>
         </div>
       </div>
 
       {/* <!-- Messages --> */}
-      {error && <div className="admin-alert error">❌ {error}</div>}
+      {error && <div className="admin-alert error">{error}</div>}
       {successMessage && <div className="admin-alert success">{successMessage}</div>}
 
       {/* <!-- Statistiques rapides -->
@@ -554,7 +555,7 @@ export const AdminEbooks: React.FC = () => {
               className="stat-card stat-card--moderation"
               title="Ebooks compilés par les profs Premium en attente d'activation"
             >
-              <span className="stat-number">🧠 {compiledPendingCount}</span>
+              <span className="stat-number">{compiledPendingCount}</span>
               <span className="stat-label">À modérer</span>
             </div>
           )}
@@ -564,7 +565,7 @@ export const AdminEbooks: React.FC = () => {
       {/* ==================== FORMULAIRE AJOUT/MODIFICATION ==================== */}
       {showForm && (
         <div className="admin-ebook-form-container">
-          <h2>{editingEbook ? '✏️ Modifier l\'ebook' : '📥 Ajouter un ebook'}</h2>
+          <h2>{editingEbook ? 'Modifier l\'ebook' : 'Ajouter un ebook'}</h2>
 
           <form onSubmit={handleSubmit} className="admin-ebook-form">
 
@@ -791,7 +792,7 @@ export const AdminEbooks: React.FC = () => {
             {formData.format === 'compiled' ? (
               <div className="form-group">
                 <div className="admin-alert info">
-                  🧠 <strong>Ebook compilé par un Prof Premium</strong> via le générateur IA.
+                  <strong>Ebook compilé par un Prof Premium</strong> via le générateur IA.
                   Le format et le contenu (sections Markdown) ne sont pas modifiables
                   depuis ce panneau. Vous pouvez modifier les métadonnées (titre, classe,
                   matière, etc.), l'<strong>activer</strong> pour le rendre public, ou le
@@ -810,7 +811,6 @@ export const AdminEbooks: React.FC = () => {
                       checked={(formData.format || 'pdf') === 'pdf'}
                       onChange={() => setFormData(prev => ({ ...prev, format: 'pdf' }))}
                     />
-                    <span className="format-radio__icon">📄</span>
                     <span className="format-radio__title">PDF</span>
                     <span className="format-radio__desc">Manuel, annale ou document scanné</span>
                   </label>
@@ -822,7 +822,6 @@ export const AdminEbooks: React.FC = () => {
                       checked={formData.format === 'html'}
                       onChange={() => setFormData(prev => ({ ...prev, format: 'html' }))}
                     />
-                    <span className="format-radio__icon">🌐</span>
                     <span className="format-radio__title">HTML</span>
                     <span className="format-radio__desc">Page web interactive (fiche, infographie)</span>
                   </label>
@@ -837,7 +836,7 @@ export const AdminEbooks: React.FC = () => {
                  --> */}
             {formData.format !== 'compiled' && (
             <div className="form-files-section">
-              <h3>📁 Fichiers</h3>
+              <h3>Fichiers</h3>
 
               {/* ============================================================
                   Branche FORMAT === 'pdf' : champs historiques inchangés.
@@ -859,7 +858,7 @@ export const AdminEbooks: React.FC = () => {
                     />
                     {pdfFile && (
                       <span className="file-info">
-                        📄 {pdfFile.name} ({formatFileSize(pdfFile.size)})
+                        {pdfFile.name} ({formatFileSize(pdfFile.size)})
                       </span>
                     )}
                   </div>
@@ -879,7 +878,7 @@ export const AdminEbooks: React.FC = () => {
                     />
                     {previewFile && (
                       <span className="file-info">
-                        📄 {previewFile.name} ({formatFileSize(previewFile.size)})
+                        {previewFile.name} ({formatFileSize(previewFile.size)})
                       </span>
                     )}
                   </div>
@@ -912,7 +911,7 @@ export const AdminEbooks: React.FC = () => {
                     />
                     {htmlFile && (
                       <span className="file-info">
-                        🌐 {htmlFile.name} ({formatFileSize(htmlFile.size)})
+                        {htmlFile.name} ({formatFileSize(htmlFile.size)})
                       </span>
                     )}
                   </div>
@@ -935,13 +934,13 @@ export const AdminEbooks: React.FC = () => {
                     />
                     {htmlCode.trim() && (
                       <small className="file-info">
-                        ✅ {(new Blob([htmlCode]).size / 1024).toFixed(1)} Ko de code prêts à être uploadés
+                        {(new Blob([htmlCode]).size / 1024).toFixed(1)} Ko de code prêts à être uploadés
                       </small>
                     )}
                   </div>
 
                   <div className="admin-alert info">
-                    💡 Le contenu HTML sera affiché aux élèves dans une fenêtre
+                    Le contenu HTML sera affiché aux élèves dans une fenêtre
                     isolée (iframe sandbox) — assurez-vous qu'il est autonome
                     (CSS et scripts inline, ressources via CDN).
                   </div>
@@ -963,7 +962,7 @@ export const AdminEbooks: React.FC = () => {
                 />
                 {coverFile && (
                   <span className="file-info">
-                    🖼️ {coverFile.name} ({formatFileSize(coverFile.size)})
+                    {coverFile.name} ({formatFileSize(coverFile.size)})
                   </span>
                 )}
               </div>
@@ -974,7 +973,7 @@ export const AdminEbooks: React.FC = () => {
                 dans la bibliothèque. Section dédiée minimale. */}
             {formData.format === 'compiled' && (
               <div className="form-files-section">
-                <h3>🖼️ Couverture (optionnelle)</h3>
+                <h3>Couverture (optionnelle)</h3>
                 <div className="form-group file-group">
                   <label>
                     Image de couverture
@@ -989,7 +988,7 @@ export const AdminEbooks: React.FC = () => {
                   />
                   {coverFile && (
                     <span className="file-info">
-                      🖼️ {coverFile.name} ({formatFileSize(coverFile.size)})
+                      {coverFile.name} ({formatFileSize(coverFile.size)})
                     </span>
                   )}
                 </div>
@@ -1039,10 +1038,10 @@ export const AdminEbooks: React.FC = () => {
             <div className="form-actions">
               <button type="submit" className="btn-save" disabled={saving}>
                 {saving
-                  ? '⏳ Enregistrement...'
+                  ? 'Enregistrement...'
                   : editingEbook
-                    ? '💾 Modifier l\'ebook'
-                    : '📥 Ajouter l\'ebook'
+                    ? 'Modifier l\'ebook'
+                    : 'Ajouter l\'ebook'
                 }
               </button>
               <button type="button" className="btn-cancel" onClick={resetForm}>
@@ -1055,7 +1054,7 @@ export const AdminEbooks: React.FC = () => {
 
       {/* ==================== LISTE DES EBOOKS ==================== */}
       <div className="admin-ebooks-list">
-        <h2>📋 Liste des ebooks ({ebooks.length})</h2>
+        <h2>Liste des ebooks ({ebooks.length})</h2>
 
         {ebooks.length === 0 ? (
           <div className="admin-empty">
@@ -1106,14 +1105,14 @@ export const AdminEbooks: React.FC = () => {
                           Pour les ebooks compilés par les profs Premium, on ajoute
                           aussi un badge "À modérer" tant qu'ils ne sont pas activés. */}
                       {ebook.format === 'html' && (
-                        <span className="td-format-badge" title="Ebook HTML interactif">🌐 HTML</span>
+                        <span className="td-format-badge" title="Ebook HTML interactif">HTML</span>
                       )}
                       {ebook.format === 'compiled' && (
                         <span
                           className="td-format-badge td-format-badge--compiled"
                           title={`Ebook compilé via l'IA${ebook.source === 'compiled_prof' ? ' par un prof Premium' : ''}`}
                         >
-                          🧠 Compilé
+                          Compilé
                         </span>
                       )}
                       {ebook.format === 'compiled' && !ebook.isActive && (
@@ -1121,7 +1120,7 @@ export const AdminEbooks: React.FC = () => {
                           className="td-format-badge td-format-badge--moderation"
                           title="En attente d'activation par l'administrateur"
                         >
-                          ⏳ À modérer
+                          À modérer
                         </span>
                       )}
                     </td>
@@ -1142,8 +1141,8 @@ export const AdminEbooks: React.FC = () => {
                     {/* Vues / Téléchargements */}
                     <td>
                       <span className="td-stats">
-                        👁️ {ebook.nombreVues}<br />
-                        ⬇️ {ebook.nombreTelechargements}
+                        {ebook.nombreVues} vue{ebook.nombreVues > 1 ? 's' : ''}<br />
+                        {ebook.nombreTelechargements} téléch.
                       </span>
                     </td>
 
@@ -1154,7 +1153,7 @@ export const AdminEbooks: React.FC = () => {
                         onClick={() => handleToggleActive(ebook.id, ebook.isActive)}
                         title={ebook.isActive ? 'Désactiver' : 'Activer'}
                       >
-                        {ebook.isActive ? '✅ Actif' : '⏸️ Inactif'}
+                        {ebook.isActive ? 'Actif' : 'Inactif'}
                       </button>
                     </td>
 
@@ -1174,7 +1173,7 @@ export const AdminEbooks: React.FC = () => {
                             : 'Cliquer pour autoriser le téléchargement'
                         }
                       >
-                        {(ebook.telechargementActif ?? true) ? '⬇️ Autorisé' : '🚫 Bloqué'}
+                        {(ebook.telechargementActif ?? true) ? 'Autorisé' : 'Bloqué'}
                       </button>
                     </td>
 
@@ -1185,7 +1184,7 @@ export const AdminEbooks: React.FC = () => {
                         onClick={() => handleEdit(ebook)}
                         title="Modifier"
                       >
-                        ✏️
+                        <Pencil size={18} aria-hidden="true" />
                       </button>
 
                       {deleteConfirm === ebook.id ? (
@@ -1210,7 +1209,7 @@ export const AdminEbooks: React.FC = () => {
                           onClick={() => setDeleteConfirm(ebook.id)}
                           title="Supprimer"
                         >
-                          🗑️
+                          <Trash2 size={18} aria-hidden="true" />
                         </button>
                       )}
                     </td>

@@ -13,6 +13,7 @@
 // ============================================================
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Trash2, Archive, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -125,7 +126,7 @@ const NotifItem: React.FC<NotifItemProps> = ({
             title="Marquer comme lu"
             aria-label="Marquer comme lu"
           >
-            ✓
+            <Check size={18} aria-hidden="true" />
           </button>
         )}
         {/* Archiver */}
@@ -136,7 +137,7 @@ const NotifItem: React.FC<NotifItemProps> = ({
             title="Archiver"
             aria-label="Archiver la notification"
           >
-            📁
+            <Archive size={18} aria-hidden="true" />
           </button>
         )}
         {/* Supprimer */}
@@ -146,7 +147,7 @@ const NotifItem: React.FC<NotifItemProps> = ({
           title="Supprimer"
           aria-label="Supprimer la notification"
         >
-          🗑️
+          <Trash2 size={18} aria-hidden="true" />
         </button>
       </div>
     </article>
@@ -249,7 +250,7 @@ const NotificationsPage: React.FC = () => {
       <div className="notif-page__header">
         <div className="notif-page__header-left">
           <h1 className="notif-page__title">
-            🔔 Notifications
+            Notifications
           </h1>
           {nonLuesCount > 0 && (
             <span className="notif-page__unread-count">
@@ -265,7 +266,7 @@ const NotificationsPage: React.FC = () => {
             onClick={handleMarquerTout}
             disabled={actionEnCours}
           >
-            {actionEnCours ? 'En cours…' : '✓ Tout marquer comme lu'}
+            {actionEnCours ? 'En cours…' : 'Tout marquer comme lu'}
           </button>
         )}
       </div>
@@ -286,9 +287,9 @@ const NotificationsPage: React.FC = () => {
                 onClick={() => setFiltreStatut(s)}
               >
                 {s === 'toutes'    ? 'Toutes'
-                : s === 'non_lue'  ? '🔵 Non lues'
-                : s === 'lue'      ? '✓ Lues'
-                :                    '📁 Archivées'}
+                : s === 'non_lue'  ? 'Non lues'
+                : s === 'lue'      ? 'Lues'
+                :                    'Archivées'}
               </button>
             ))}
           </div>
@@ -323,7 +324,7 @@ const NotificationsPage: React.FC = () => {
       ) : error ? (
         /* Message d'erreur */
         <div className="notif-page__error">
-          <p>⚠️ {error}</p>
+          <p>{error}</p>
           <button onClick={chargerNotifications} className="notif-page__retry-btn">
             Réessayer
           </button>
@@ -331,7 +332,6 @@ const NotificationsPage: React.FC = () => {
       ) : notifsFiltrees.length === 0 ? (
         /* État vide */
         <div className="notif-page__empty">
-          <span className="notif-page__empty-icon">🎉</span>
           <p className="notif-page__empty-title">Aucune notification</p>
           <p className="notif-page__empty-sub">
             {filtreStatut === 'non_lue'

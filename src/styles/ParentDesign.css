@@ -1,0 +1,220 @@
+/* ============================================================
+   PEDACLIC — ESPACE PARENT
+   Charte « Tissage et Cahier » (étape 5, décembre 2026)
+   ------------------------------------------------------------
+   Page : ParentDashboard (.parent-dashboard)
+   Téléphone d'abord, élargi en section D.
+   Les couleurs --parent-* de parent.css sont redirigées vers
+   celles du site : le mode sombre suit donc tout seul.
+   Sommaire : A. Commun   B. Enfants et résumé   C. Onglets
+              D. Tablette et ordinateur
+   ============================================================ */
+
+@media screen {
+
+/* ════════ A. COMMUN ════════ */
+
+.parent-dashboard.parent-dashboard {          /* classe doublée : l'emporte quel que soit l'ordre de chargement */
+  --parent-primary: var(--color-primary);
+  --parent-primary-light: var(--color-bg-secondary);
+  --parent-card-bg: var(--color-bg);
+  --parent-bg: var(--color-bg);
+  --parent-text: var(--color-text);
+  --parent-text-light: var(--color-text-light);
+  --parent-border: var(--color-border);
+  --parent-border-light: var(--color-bg-secondary);
+  --tissage-clair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath fill='%23fff' fill-opacity='.32' fill-rule='evenodd' d='M10 1l9 9-9 9-9-9zM10 5.500l4.500 4.500-4.500 4.500-4.500-4.500z'/%3E%3C/svg%3E");
+  --fond-alerte: #fdf3de;
+  --encre-alerte: #7a4f00;
+  --fond-ok: #e6f2ee;
+  --encre-ok: #0b5747;
+  --fond-retard: #fbeaed;
+  --encre-retard: #9c3848;
+  max-width: 1200px;
+  padding: 1.25rem 1rem 3rem;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+[data-theme="dark"] .parent-dashboard.parent-dashboard {
+  --fond-alerte: #3a2a0a; --encre-alerte: #fbd58a; --fond-ok: #0d3529; --encre-ok: #7fe0c0; --fond-retard: #3d1620; --encre-retard: #f3a3b0;
+}
+.parent-dashboard :is(.parent-card, .parent-quiz-item, .parent-lacune-item, .parent-alerte-item, .parent-objectif-item) { animation: none; }
+
+/* En-tête */
+.parent-dashboard .parent-header { align-items: flex-start; margin-bottom: 1.25rem; padding: 0; border: 0; }
+.parent-dashboard .parent-titre { margin: 0; font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; }
+.parent-dashboard .parent-bienvenue { margin-top: 0.35rem; font-size: 1rem; }
+
+/* Boutons */
+.parent-dashboard .parent-btn { justify-content: center; min-height: 44px; padding: 0.55rem 1.1rem; border: 1px solid transparent; border-radius: 6px; font-size: 0.9375rem; }
+.parent-dashboard .parent-btn:hover { box-shadow: none; transform: none; }
+.parent-dashboard .parent-btn-primary { background: var(--pc-600); }
+.parent-dashboard .parent-btn-primary:hover { background: var(--pc-800); }
+.parent-dashboard .parent-btn-secondary { border-color: var(--color-border); background: var(--color-bg); }
+.parent-dashboard .parent-btn-secondary:hover { border-color: var(--color-primary); background: var(--color-bg); color: var(--color-primary); }
+
+/* Messages */
+.parent-dashboard .parent-alerte { padding: 0.5rem 0.5rem 0.5rem 1rem; border: 0; font-size: 1rem; }
+.parent-dashboard .parent-alerte-erreur { background: var(--fond-retard); color: var(--encre-retard); }
+.parent-dashboard .parent-alerte-succes { background: var(--fond-ok); color: var(--encre-ok); }
+.parent-dashboard .parent-alerte button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; opacity: 1; }
+
+/* Formulaire de liaison */
+.parent-dashboard .parent-form-liaison { padding: 1.15rem; border: 0; border-radius: 10px; background: var(--color-bg-secondary); }
+.parent-dashboard .parent-form-liaison h2 { margin: 0 0 0.4rem; color: var(--color-text); font-size: 1.35rem; }
+.parent-dashboard .parent-form-aide,
+.parent-dashboard .parent-form-group label { font-size: 1rem; }
+.parent-dashboard .parent-input { max-width: 320px; min-height: 48px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg); color: var(--color-text); text-align: left; }
+.parent-dashboard .parent-form-erreur { color: var(--encre-retard); font-size: 1rem; }
+
+/* Rien à afficher */
+.parent-dashboard :is(.parent-empty-state, .parent-vide-section, .parent-select-enfant, .parent-erreur-dashboard) { min-height: 0; padding: 2rem 1.15rem; border: 1px dashed var(--color-border); border-radius: 10px; background: none; }
+.parent-dashboard .parent-empty-state h2 { font-size: 1.35rem; }
+.parent-dashboard .parent-empty-state p { max-width: 34rem; font-size: 1rem; }
+.parent-dashboard .parent-vide-section p { max-width: 34rem; margin: 0; font-size: 1rem; }
+.parent-dashboard .parent-vide { padding: 0; font-size: 1rem; text-align: left; }
+
+/* ════════ B. ENFANTS ET RÉSUMÉ ════════ */
+
+/* Choix de l'enfant */
+.parent-dashboard .parent-sidebar { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.parent-dashboard .parent-sidebar-titre { margin: 0 0 0.6rem; padding: 0; border: 0; font-size: 1.1rem; }
+.parent-dashboard .parent-enfants-liste { flex-wrap: wrap; gap: 0.6rem; overflow: visible; }
+.parent-dashboard .parent-enfant-card { flex: 1 1 200px; gap: 0; min-width: 0; padding: 0; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); }
+.parent-dashboard .parent-enfant-card:hover { border-color: var(--color-primary); background: var(--color-bg); }
+.parent-dashboard .parent-enfant-actif { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.parent-dashboard .parent-enfant-info { min-height: 58px; justify-content: center; align-items: flex-start; padding: 0.5rem 0 0.5rem 1rem; border: 0; background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.parent-dashboard .parent-enfant-nom { max-width: 100%; font-size: 1rem; }
+.parent-dashboard .parent-enfant-classe { font-size: 0.9375rem; }
+/* Toujours visible : au doigt, il n'y a pas de survol */
+.parent-dashboard .parent-enfant-supprimer { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: 0.35rem; padding: 0; border-radius: 6px; opacity: 1; }
+.parent-dashboard .parent-enfant-card:hover .parent-enfant-supprimer { opacity: 1; }
+.parent-dashboard .parent-enfant-supprimer:hover { background: var(--fond-retard); color: var(--encre-retard); }
+
+/* Fiche de l'enfant : une couverture avec sa tranche tissée */
+.parent-dashboard .parent-enfant-header { position: relative; padding: 1.1rem 1.15rem 1.1rem calc(24px + 1.15rem); overflow: hidden; border: 1px solid var(--color-border); border-radius: 6px 12px 12px 6px; box-shadow: none; }
+.parent-dashboard .parent-enfant-header::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 24px; background-image: var(--motif-tisse); background-size: 24px 24px; }
+.parent-dashboard .parent-enfant-header-info { align-items: baseline; gap: 0 0.85rem; margin-bottom: 0.35rem; }
+.parent-dashboard .parent-enfant-header-info h2 { font-size: 1.6rem; line-height: 1.2; }
+.parent-dashboard .parent-badge { padding: 0; background: none; color: var(--color-text); font-size: 1rem; }
+.parent-dashboard .parent-derniere-connexion { flex: 1 1 100%; font-size: 0.9375rem; }
+.parent-dashboard .parent-message-motivation { padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-text); font-size: 1rem; }
+
+/* Prochain travail à rendre */
+.parent-dashboard .parent-prochain { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 1rem 1.15rem; border: 0; border-radius: 10px; background: var(--fond-alerte); color: var(--encre-alerte); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; }
+.parent-dashboard .parent-prochain strong { display: block; color: var(--color-text); font-size: 1.0625rem; overflow-wrap: anywhere; }
+.parent-dashboard .parent-prochain__lien { flex: none; font-weight: 600; text-decoration: underline; }
+
+/* Quatre chiffres sur une bande */
+.parent-dashboard .parent-indicateurs { gap: 1rem; padding: 1.15rem; border-radius: 10px; background: var(--color-bg-secondary); }
+.parent-dashboard .parent-card { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.parent-dashboard .parent-card:hover { box-shadow: none; transform: none; }
+.parent-dashboard .parent-card-content { flex-direction: column-reverse; }
+.parent-dashboard .parent-card-label { font-size: 0.9375rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.parent-dashboard .parent-card-value { font-family: var(--font-titre); font-size: 1.5rem; line-height: 1.25; }
+.parent-dashboard .parent-score-bon { color: var(--encre-ok); }
+.parent-dashboard .parent-score-moyen { color: var(--encre-alerte); }
+.parent-dashboard .parent-score-bas { color: var(--encre-retard); }
+
+/* Sections */
+.parent-dashboard :is(.parent-section, .parent-section-semaine) { margin: 0; padding: 1.15rem; border: 1px solid var(--color-border); border-radius: 10px; box-shadow: none; }
+.parent-dashboard .parent-section + .parent-section { margin-top: 1.25rem; }
+.parent-dashboard :is(.parent-section, .parent-section-semaine, .parent-resume-header) :is(h3, h4) { margin: 0 0 0.75rem; font-family: var(--font-titre); font-size: 1.25rem; line-height: 1.25; }
+.parent-dashboard .parent-jour { gap: 0.35rem; padding: 0; background: none; }
+.parent-dashboard .parent-jour-label { font-size: 0.875rem; font-weight: 400; text-transform: none; }
+.parent-dashboard .parent-jour-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; background: var(--color-bg-secondary); color: var(--color-text-light); }
+.parent-dashboard .parent-jour-actif .parent-jour-icon { background: var(--pc-600); color: #ffffff; }
+
+/* ════════ C. ONGLETS ════════ */
+
+.parent-dashboard .parent-onglets { flex-wrap: wrap; gap: 0 1.35rem; padding: 0; overflow: visible; border-bottom: 1px solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
+.parent-dashboard .parent-onglet { flex: none; min-height: 46px; margin-bottom: -1px; padding: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 1rem; }
+.parent-dashboard .parent-onglet:hover { background: none; color: var(--color-primary); }
+.parent-dashboard .parent-onglet-actif { border-bottom-color: var(--color-primary); background: none; color: var(--color-primary); }
+
+/* Listes : une ligne par élément, séparées d'un filet */
+.parent-dashboard :is(.parent-quiz-liste, .parent-objectifs-liste, .parent-lacunes-liste, .parent-alertes-liste, .parent-travaux-liste, .parent-evolution-liste) { gap: 0; }
+.parent-dashboard :is(.parent-quiz-item, .parent-objectif-item, .parent-lacune-item, .parent-travaux-item, .parent-evolution-item) { padding: 0.9rem 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: none; }
+.parent-dashboard .parent-section :is(.parent-quiz-item, .parent-objectif-item, .parent-evolution-item):last-child { padding-bottom: 0; border-bottom: 0; }
+
+/* Quiz : titre et date à gauche, note à droite */
+.parent-dashboard .parent-quiz-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: start; }
+.parent-dashboard .parent-quiz-info { flex-direction: column-reverse; }
+.parent-dashboard .parent-quiz-titre { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.parent-dashboard .parent-quiz-discipline { font-size: 0.9375rem; font-weight: 400; text-transform: none; }
+.parent-dashboard .parent-quiz-score { grid-row: span 2; }
+.parent-dashboard .parent-quiz-note { font-family: var(--font-titre); font-size: 1.25rem; line-height: 1.3; }
+.parent-dashboard :is(.note-ok, .ecart-positif) { color: var(--encre-ok); }
+.parent-dashboard :is(.note-ko, .ecart-negatif) { color: var(--encre-retard); }
+.parent-dashboard :is(.parent-quiz-statut, .parent-quiz-date) { color: var(--color-text-light); font-size: 0.9375rem; text-align: left; }
+
+/* Objectifs : liseré tissé */
+.parent-dashboard .parent-objectif-titre { font-size: 1rem; }
+.parent-dashboard .parent-objectif-statut { padding: 0; background: none; color: var(--color-text-light); font-size: 0.9375rem; }
+.parent-dashboard .parent-statut-atteint { color: var(--encre-ok); }
+.parent-dashboard .parent-statut-echoue { color: var(--encre-retard); }
+.parent-dashboard .parent-progress-bar { height: 12px; border-radius: 2px; background: var(--color-bg-tertiary); }
+.parent-dashboard .parent-progress-fill { border-radius: 2px; background: var(--tissage-clair) 0 0 / 12px 12px var(--pc-500); }
+.parent-dashboard .parent-progress-atteint { background-color: #0b6b57; }
+.parent-dashboard .parent-progress-echoue { background-color: #9c3848; }
+.parent-dashboard .parent-objectif-detail { font-size: 0.9375rem; }
+
+/* Points faibles */
+.parent-dashboard .parent-lacune-discipline { font-size: 1.125rem; }
+.parent-dashboard .parent-lacune-badge { padding: 0; font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--encre-alerte); }
+.parent-dashboard .parent-lacune-item--critique .parent-lacune-badge { color: var(--encre-retard); }
+.parent-dashboard .parent-lacune-details { gap: 0 1.25rem; }
+.parent-dashboard :is(.parent-lacune-moyenne, .parent-lacune-tendance) { font-size: 1rem; }
+.parent-dashboard .parent-lacune-conseil { padding: 0; background: none; color: var(--color-text); font-size: 1rem; font-style: normal; }
+
+/* Alertes : le fond dit l'importance */
+.parent-dashboard .parent-alertes-liste { gap: 0.75rem; }
+.parent-dashboard .parent-alerte-item { padding: 0.95rem 1.15rem; border: 0; border-radius: 8px; background: var(--color-bg-secondary); }
+.parent-dashboard .parent-alerte-critique { background: var(--fond-retard); }
+.parent-dashboard :is(.parent-alerte-important, .parent-alerte-modere) { background: var(--fond-alerte); }
+.parent-dashboard .parent-alerte-info { background: var(--fond-ok); }
+.parent-dashboard .parent-alerte-titre { font-size: 1.0625rem; }
+.parent-dashboard .parent-alerte-badge { padding: 0; color: var(--color-text-light); font-size: 0.9375rem; font-weight: 400; text-transform: none; }
+.parent-dashboard .parent-alerte-message { color: var(--color-text); font-size: 1rem; }
+.parent-dashboard .parent-alerte-date { font-size: 0.9375rem; opacity: 1; }
+
+/* Travaux */
+.parent-dashboard .parent-travaux-item strong { overflow-wrap: anywhere; }
+.parent-dashboard .parent-travaux-desc { max-width: 100%; overflow-x: auto; color: var(--color-text); font-size: 1rem; }
+.parent-dashboard .parent-travaux-desc :is(p, ul, ol) { margin: 0.25rem 0; }
+.parent-dashboard .parent-travaux-echeance { color: var(--color-text-light); font-size: 0.9375rem; }
+.parent-dashboard .parent-travaux-echeance strong { color: var(--color-text); }
+
+/* Résumé de la semaine */
+.parent-dashboard .parent-resume-header { align-items: baseline; margin: 0 0 1rem; padding: 0; border: 0; }
+.parent-dashboard .parent-resume-header h3 { margin: 0; }
+.parent-dashboard .parent-resume-stats { gap: 1rem; padding: 1.15rem; border-radius: 10px; background: var(--color-bg-secondary); }
+.parent-dashboard .parent-resume-stat { padding: 0; border-radius: 0; background: none; text-align: left; }
+.parent-dashboard .parent-resume-stat-value { color: var(--color-text); font-family: var(--font-titre); line-height: 1.25; }
+.parent-dashboard .parent-resume-stat-label { font-size: 0.9375rem; font-weight: 400; text-transform: none; }
+.parent-dashboard .parent-evolution-item { align-items: baseline; }
+.parent-dashboard .parent-evolution-discipline { font-size: 1rem; }
+.parent-dashboard .parent-evolution-scores { font-size: 1rem; }
+.parent-dashboard :is(.parent-evolution-fleche, .parent-evolution-ecart) { color: var(--color-text-light); font-size: 0.9375rem; }
+.parent-dashboard .parent-section-warning { border: 0; background: var(--fond-alerte); }
+.parent-dashboard .parent-disciplines-difficulte li { padding: 0; background: none; color: var(--color-text); font-size: 1rem; }
+.parent-dashboard .parent-disciplines-difficulte { gap: 0.25rem 1.25rem; }
+
+/* ════════ D. TABLETTE ET ORDINATEUR ════════ */
+
+@media (min-width: 768px) {
+  .parent-dashboard.parent-dashboard { padding: 2rem 1.5rem 3rem; }
+  .parent-dashboard .parent-content { gap: 2rem; }
+  .parent-dashboard .parent-sidebar { width: 230px; top: 84px; }
+  .parent-dashboard .parent-enfant-card { flex: none; }
+  .parent-dashboard :is(.parent-section, .parent-section-semaine) { padding: 1.5rem; }
+  .parent-dashboard .parent-semaine-jours { justify-content: flex-start; gap: 0.5rem; }
+  .parent-dashboard .parent-jour { flex: 0 0 58px; }
+}
+@media (min-width: 1100px) {
+  /* Aperçu : quiz et objectifs côte à côte */
+  .parent-dashboard .parent-tab-apercu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+  .parent-dashboard .parent-tab-apercu .parent-section + .parent-section { margin-top: 0; }
+}
+
+} /* fin @media screen */

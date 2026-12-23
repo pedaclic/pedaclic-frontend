@@ -42,7 +42,7 @@ const MigrationSeancesPhase47: React.FC = () => {
   return (
     <div className="settings-section">
       <div className="settings-section__header">
-        <h2 className="settings-section__title">🔐 Sécurité des séances (Phase 47)</h2>
+        <h2 className="settings-section__title">Sécurité des séances (Phase 47)</h2>
         <p className="settings-section__description">
           Met en conformité les séances créées avant la Phase 47 : visibilité élèves
           et notes privées. À lancer après chaque déploiement de cette phase.
@@ -51,7 +51,7 @@ const MigrationSeancesPhase47: React.FC = () => {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'flex-start' }}>
         <button type="button" className="admin-btn admin-btn-primary" onClick={lancer} disabled={enCours}>
-          {enCours ? '⏳ Migration en cours…' : '🔐 Sécuriser les séances existantes'}
+          {enCours ? 'Migration en cours…' : 'Sécuriser les séances existantes'}
         </button>
 
         {/* Rapport (mis à jour à chaque lot de 200 séances) */}
@@ -61,7 +61,7 @@ const MigrationSeancesPhase47: React.FC = () => {
             <li><strong>{rapport.visibiliteCorrigee}</strong> visibilité(s) élèves corrigée(s)</li>
             <li><strong>{rapport.notesDeplacees}</strong> note(s) privée(s) mise(s) à l'abri</li>
             <li><strong>{rapport.champsVidesRetires}</strong> champ(s) vide(s) nettoyé(s)</li>
-            {rapport.terminee && <li style={{ color: '#059669', fontWeight: 600 }}>✅ Migration terminée</li>}
+            {rapport.terminee && <li style={{ color: '#059669', fontWeight: 600 }}>Migration terminée</li>}
           </ul>
         )}
 

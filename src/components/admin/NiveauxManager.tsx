@@ -16,6 +16,7 @@
 // ============================================================
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -140,7 +141,7 @@ const NiveauxManager: React.FC = () => {
       {/* ===== EN-TÊTE ===== */}
       <div className="admin-page-header">
         <div className="admin-page-header__info">
-          <h1 className="admin-page-header__title">🏫 Niveaux (page d'accueil)</h1>
+          <h1 className="admin-page-header__title">Niveaux (page d'accueil)</h1>
           <p className="admin-page-header__subtitle">
             Cartes « Tous les niveaux, toutes les matières » et en-têtes des pages de niveau
           </p>
@@ -155,15 +156,15 @@ const NiveauxManager: React.FC = () => {
             </button>
           )}
           <button className="admin-btn admin-btn-primary" onClick={enregistrer} disabled={!modifie || saving}>
-            {saving ? '⏳ Sauvegarde...' : '💾 Sauvegarder'}
+            {saving ? 'Sauvegarde...' : 'Sauvegarder'}
           </button>
         </div>
       </div>
 
-      {modifie && <div className="settings-unsaved-banner">⚠️ Vous avez des modifications non sauvegardées.</div>}
+      {modifie && <div className="settings-unsaved-banner">Vous avez des modifications non sauvegardées.</div>}
       {message && (
         <div className={`admin-alert admin-alert--${message.type}`}>
-          {message.type === 'success' ? '✅' : '❌'} {message.texte}
+          {message.texte}
         </div>
       )}
 
@@ -296,7 +297,7 @@ const NiveauxManager: React.FC = () => {
                           aria-label={`Supprimer le point fort ${i + 1}`}
                           onClick={() => maj(niveau, 'pointsForts', c.pointsForts.filter((_, j) => j !== i))}
                         >
-                          ✕
+                          <X size={18} aria-hidden="true" />
                         </button>
                       )}
                     </div>

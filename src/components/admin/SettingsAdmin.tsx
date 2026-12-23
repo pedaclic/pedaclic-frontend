@@ -17,6 +17,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { X } from 'lucide-react';
 import {
   doc,
   getDoc,
@@ -217,7 +218,7 @@ const SettingsAdmin: React.FC = () => {
       {/* ==================== EN-TÊTE ==================== */}
       <div className="admin-page-header">
         <div className="admin-page-header__info">
-          <h1 className="admin-page-header__title">⚙️ Configuration</h1>
+          <h1 className="admin-page-header__title">Configuration</h1>
           <p className="admin-page-header__subtitle">
             Paramètres généraux de la plateforme PedaClic
           </p>
@@ -233,7 +234,7 @@ const SettingsAdmin: React.FC = () => {
             onClick={handleSave}
             disabled={!hasChanges || saving}
           >
-            {saving ? '⏳ Sauvegarde...' : '💾 Sauvegarder'}
+            {saving ? 'Sauvegarde...' : 'Sauvegarder'}
           </button>
         </div>
       </div>
@@ -241,18 +242,18 @@ const SettingsAdmin: React.FC = () => {
       {/* Bannière changements non sauvegardés */}
       {hasChanges && (
         <div className="settings-unsaved-banner">
-          ⚠️ Vous avez des modifications non sauvegardées.
+          Vous avez des modifications non sauvegardées.
         </div>
       )}
 
       {/* Messages d'erreur / succès */}
-      {error && <div className="admin-alert admin-alert--error">❌ {error}</div>}
-      {successMessage && <div className="admin-alert admin-alert--success">✅ {successMessage}</div>}
+      {error && <div className="admin-alert admin-alert--error">{error}</div>}
+      {successMessage && <div className="admin-alert admin-alert--success">{successMessage}</div>}
 
       {/* ==================== SECTION : INFORMATIONS GÉNÉRALES ==================== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">🏫 Informations générales</h2>
+          <h2 className="settings-section__title">Informations générales</h2>
           <p className="settings-section__description">
             Informations de base de la plateforme.{' '}
             <strong>Pour information : ces valeurs sont enregistrées, mais le site ne les utilise pas encore.</strong>
@@ -309,7 +310,7 @@ const SettingsAdmin: React.FC = () => {
       {/* ==================== SECTION : TARIFS PREMIUM ==================== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">💰 Tarifs Premium</h2>
+          <h2 className="settings-section__title">Tarifs Premium</h2>
           <p className="settings-section__description">
             Montants des abonnements en FCFA.{' '}
             <strong>Pour information : modifier ces montants ne change pas les prix affichés ni payés (fixés dans le code du site et du serveur).</strong>
@@ -358,7 +359,7 @@ const SettingsAdmin: React.FC = () => {
       {/* ==================== SECTION : PARAMÈTRES DES QUIZ ==================== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">🧩 Paramètres des Quiz</h2>
+          <h2 className="settings-section__title">Paramètres des Quiz</h2>
           <p className="settings-section__description">
             Valeurs par défaut pour la création de quiz.{' '}
             <strong>Pour information : ces valeurs sont enregistrées, mais le site ne les utilise pas encore.</strong>
@@ -411,7 +412,7 @@ const SettingsAdmin: React.FC = () => {
       {/* ==================== SECTION : CAHIER DE TEXTES ==================== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">📓 Cahier de Textes</h2>
+          <h2 className="settings-section__title">Cahier de Textes</h2>
           <p className="settings-section__description">
             Configuration et gestion du cahier de textes pour les professeurs
           </p>
@@ -428,11 +429,11 @@ const SettingsAdmin: React.FC = () => {
                 <span className="settings-toggle__knob" />
               </button>
               <span className={`settings-toggle-label ${settings.cahierPdfExport ? 'settings-toggle-label--active' : ''}`}>
-                {settings.cahierPdfExport ? '🟢 Export PDF activé' : '🔴 Export PDF désactivé'}
+                {settings.cahierPdfExport ? 'Export PDF activé' : 'Export PDF désactivé'}
               </span>
             </div>
             <span className="settings-hint">
-              Affiche le bouton "📄 PDF" avec choix de période (mois, trimestre, semestre, tout)
+              Affiche le bouton « Télécharger en PDF » avec choix de période (mois, trimestre, semestre, tout)
             </span>
           </div>
 
@@ -465,7 +466,7 @@ const SettingsAdmin: React.FC = () => {
                     }}
                     title="Supprimer"
                   >
-                    ✕
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -487,7 +488,7 @@ const SettingsAdmin: React.FC = () => {
       {/* ==================== SECTION : MODE MAINTENANCE ==================== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">🔧 Mode Maintenance</h2>
+          <h2 className="settings-section__title">Mode Maintenance</h2>
           <p className="settings-section__description">
             Activer pour bloquer l'accès au site pendant les mises à jour
           </p>
@@ -505,7 +506,7 @@ const SettingsAdmin: React.FC = () => {
                 <span className="settings-toggle__knob" />
               </button>
               <span className={`settings-toggle-label ${settings.maintenanceMode ? 'settings-toggle-label--active' : ''}`}>
-                {settings.maintenanceMode ? '🔴 Maintenance activée' : '🟢 Site en ligne'}
+                {settings.maintenanceMode ? 'Maintenance activée' : 'Site en ligne'}
               </span>
             </div>
           </div>
@@ -527,14 +528,14 @@ const SettingsAdmin: React.FC = () => {
       {/* ==================== ACTIONS ==================== */}
       <div className="settings-actions">
         <button className="admin-btn admin-btn-ghost" onClick={handleReset}>
-          🔄 Réinitialiser aux valeurs par défaut
+          Réinitialiser aux valeurs par défaut
         </button>
         <button
           className="admin-btn admin-btn-primary"
           onClick={handleSave}
           disabled={!hasChanges || saving}
         >
-          {saving ? '⏳ Sauvegarde...' : '💾 Sauvegarder les modifications'}
+          {saving ? 'Sauvegarde...' : 'Sauvegarder les modifications'}
         </button>
       </div>
     </div>

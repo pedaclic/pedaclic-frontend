@@ -158,7 +158,7 @@ const AnneesScolairesManager: React.FC = () => {
       {/* ===== EN-TÊTE ===== */}
       <div className="admin-page-header">
         <div className="admin-page-header__info">
-          <h1 className="admin-page-header__title">📅 Années scolaires</h1>
+          <h1 className="admin-page-header__title">Années scolaires</h1>
           <p className="admin-page-header__subtitle">
             Année en cours par défaut et années proposées aux enseignants (Cahier de textes, Emploi du temps)
           </p>
@@ -170,22 +170,22 @@ const AnneesScolairesManager: React.FC = () => {
             </button>
           )}
           <button className="admin-btn admin-btn-primary" onClick={enregistrer} disabled={!modifie || saving}>
-            {saving ? '⏳ Sauvegarde...' : '💾 Sauvegarder'}
+            {saving ? 'Sauvegarde...' : 'Sauvegarder'}
           </button>
         </div>
       </div>
 
-      {modifie && <div className="settings-unsaved-banner">⚠️ Vous avez des modifications non sauvegardées.</div>}
+      {modifie && <div className="settings-unsaved-banner">Vous avez des modifications non sauvegardées.</div>}
       {message && (
         <div className={`admin-alert admin-alert--${message.type}`} role="status">
-          {message.type === 'success' ? '✅' : '❌'} {message.texte}
+          {message.texte}
         </div>
       )}
 
       {/* ===== SECTION 1 : ANNÉE EN COURS ===== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">🎯 Année en cours</h2>
+          <h2 className="settings-section__title">Année en cours</h2>
           <p className="settings-section__description">
             Année sélectionnée par défaut à l'ouverture du Cahier de textes et proposée à la création d'un cahier.
           </p>
@@ -271,7 +271,7 @@ const AnneesScolairesManager: React.FC = () => {
       {/* ===== SECTION 2 : ANNÉES PROPOSÉES ===== */}
       <div className="settings-section">
         <div className="settings-section__header">
-          <h2 className="settings-section__title">🗂️ Années proposées</h2>
+          <h2 className="settings-section__title">Années proposées</h2>
           <p className="settings-section__description">
             Années affichées dans les listes déroulantes. Désactiver ou retirer une année ne modifie aucune donnée existante.
           </p>
@@ -321,7 +321,7 @@ const AnneesScolairesManager: React.FC = () => {
                         title={config.annees.length <= 1 ? 'Au moins une année est requise' : 'Retirer de la liste'}
                         aria-label={`Retirer l'année ${a.libelle}`}
                       >
-                        🗑️ Retirer
+                        Retirer
                       </button>
                     </td>
                   </tr>

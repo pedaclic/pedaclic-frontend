@@ -17,6 +17,7 @@
 // ============================================================
 
 import React, { useState, useEffect } from 'react';
+import { sansIcone } from '../utils/sansIcone';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -198,14 +199,13 @@ const NotificationComposer: React.FC = () => {
     return (
       <div className="notif-composer notif-composer--success">
         <div className="notif-composer__success-card">
-          <span className="notif-composer__success-icon">🎉</span>
           <h2>Notification envoyée !</h2>
           <p>
             <strong>{nbEnvoyes}</strong> destinataire{nbEnvoyes > 1 ? 's' : ''} notifié{nbEnvoyes > 1 ? 's' : ''}.
           </p>
           <div className="notif-composer__success-actions">
             <button className="notif-composer__btn notif-composer__btn--primary" onClick={handleReset}>
-              ✉️ Nouvelle notification
+              Nouvelle notification
             </button>
             <button className="notif-composer__btn notif-composer__btn--secondary" onClick={() => navigate(-1)}>
               ← Retour
@@ -227,7 +227,7 @@ const NotificationComposer: React.FC = () => {
         <button className="notif-composer__back-btn" onClick={() => navigate(-1)}>
           ← Retour
         </button>
-        <h1 className="notif-composer__title">📢 Envoyer une notification</h1>
+        <h1 className="notif-composer__title">Envoyer une notification</h1>
       </div>
 
       <div className="notif-composer__form">
@@ -249,7 +249,7 @@ const NotificationComposer: React.FC = () => {
                     style={form.type === type ? { borderColor: t.couleur, background: t.couleur + '12' } : {}}
                   >
                     <span className="notif-composer__type-icon">{t.icone}</span>
-                    <span className="notif-composer__type-label">{label}</span>
+                    <span className="notif-composer__type-label">{sansIcone(label)}</span>
                   </button>
                 );
               })}
@@ -263,9 +263,9 @@ const NotificationComposer: React.FC = () => {
           {/* Sélecteur de mode */}
           <div className="notif-composer__mode-tabs">
             {([
-              { value: 'role',        label: '🌍 Par rôle' },
-              { value: 'groupe',      label: '👥 Groupe-classe' },
-              { value: 'individuel',  label: '👤 Individuel' },
+              { value: 'role',        label: 'Par rôle' },
+              { value: 'groupe',      label: 'Groupe-classe' },
+              { value: 'individuel',  label: 'Individuel' },
             ] as const).map(({ value, label }) => (
               <button
                 key={value}
@@ -288,7 +288,7 @@ const NotificationComposer: React.FC = () => {
                     className={`notif-composer__role-card ${form.roleDestinataire === role ? 'notif-composer__role-card--active' : ''}`}
                     onClick={() => setField('roleDestinataire', role)}
                   >
-                    {label}
+                    {sansIcone(label)}
                   </button>
                 ))}
               </div>
@@ -411,9 +411,9 @@ const NotificationComposer: React.FC = () => {
 
           <div className="notif-composer__canal-grid">
             {([
-              { value: 'in_app',   label: '🔔 In-app seulement',    desc: 'Cloche dans l\'interface' },
-              { value: 'email',    label: '📧 Email seulement',      desc: 'Via Resend' },
-              { value: 'les_deux', label: '🔔📧 In-app + Email',     desc: 'Les deux canaux' },
+              { value: 'in_app',   label: 'In-app seulement',    desc: 'Cloche dans l\'interface' },
+              { value: 'email',    label: 'Email seulement',      desc: 'Via Resend' },
+              { value: 'les_deux', label: 'In-app + Email',     desc: 'Les deux canaux' },
             ] as const).map(({ value, label, desc }) => (
               <button
                 key={value}
@@ -428,7 +428,7 @@ const NotificationComposer: React.FC = () => {
 
           {(form.canal === 'email' || form.canal === 'les_deux') && form.modeDestinataire !== 'individuel' && (
             <p className="notif-composer__canal-warning">
-              ⚠️ Pour l'envoi par email en mode groupe/rôle, assurez-vous que Railway est bien déployé et que la clé API Resend est configurée.
+              Pour l'envoi par email en mode groupe/rôle, assurez-vous que Railway est bien déployé et que la clé API Resend est configurée.
             </p>
           )}
         </section>
@@ -436,7 +436,7 @@ const NotificationComposer: React.FC = () => {
         {/* ── Erreur d'envoi ── */}
         {envoi === 'error' && erreurEnvoi && (
           <div className="notif-composer__error">
-            ⚠️ {erreurEnvoi}
+            {erreurEnvoi}
           </div>
         )}
 
@@ -454,7 +454,7 @@ const NotificationComposer: React.FC = () => {
             onClick={handleEnvoyer}
             disabled={!isFormValide() || envoi === 'sending'}
           >
-            {envoi === 'sending' ? '⏳ Envoi en cours…' : '📢 Envoyer la notification'}
+            {envoi === 'sending' ? 'Envoi en cours…' : 'Envoyer la notification'}
           </button>
         </div>
 

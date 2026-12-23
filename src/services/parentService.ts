@@ -852,9 +852,11 @@ function construireResumeHebdomadaire(
     joursActifsSet.add(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`);
   });
 
-  // ===== Temps estimé (approximatif : 5 min par quiz) =====
+  // ===== Temps d'étude, en minutes =====
+  // ★ 23/12/2026 — `tempsEcoule` est enregistré en SECONDES : on convertit
+  // (auparavant 4 minutes s'affichaient « 240 min »). 5 min par défaut si absent.
   const tempsEstime = resultatsSemaine.reduce(
-    (acc: number, r: any) => acc + (r.tempsEcoule || 5),
+    (acc: number, r: any) => acc + (r.tempsEcoule ? r.tempsEcoule / 60 : 5),
     0
   );
 

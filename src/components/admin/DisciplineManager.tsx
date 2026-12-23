@@ -38,42 +38,40 @@ const styles = {
   /* Conteneur principal du gestionnaire */
   container: {
     maxWidth: '900px',
-    margin: '0 auto',
-    padding: '24px',
   } as React.CSSProperties,
 
   /* Titre de la section */
   title: {
     fontSize: '1.5rem',
     fontWeight: 700,
-    color: '#1a365d',
+    color: 'var(--color-text)',
     marginBottom: '24px',
   } as React.CSSProperties,
 
   /* Formulaire d'ajout/édition */
   form: {
-    background: '#ffffff',
+    background: 'var(--color-bg)',
     borderRadius: '12px',
     padding: '24px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+    boxShadow: 'none',
     marginBottom: '32px',
-    border: '1px solid #e2e8f0',
+    border: '1px solid var(--color-border)',
   } as React.CSSProperties,
 
   /* Titre du formulaire */
   formTitle: {
     fontSize: '1.1rem',
     fontWeight: 600,
-    color: '#2d3748',
+    color: 'var(--color-text)',
     marginBottom: '20px',
     paddingBottom: '12px',
-    borderBottom: '2px solid #3182ce',
+    borderBottom: '1px solid var(--color-border)',
   } as React.CSSProperties,
 
   /* Grille du formulaire : 2 colonnes sur desktop */
   formGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
     gap: '16px',
     marginBottom: '20px',
   } as React.CSSProperties,
@@ -89,14 +87,14 @@ const styles = {
   label: {
     fontSize: '0.875rem',
     fontWeight: 600,
-    color: '#4a5568',
+    color: 'var(--color-text)',
   } as React.CSSProperties,
 
   /* Label optionnel (grisé) */
   labelOptional: {
     fontSize: '0.75rem',
     fontWeight: 400,
-    color: '#a0aec0',
+    color: 'var(--color-text-light)',
     marginLeft: '4px',
   } as React.CSSProperties,
 
@@ -104,7 +102,7 @@ const styles = {
   input: {
     padding: '10px 14px',
     borderRadius: '8px',
-    border: '1px solid #e2e8f0',
+    border: '1px solid var(--color-border)',
     fontSize: '0.95rem',
     outline: 'none',
     transition: 'border-color 0.2s',
@@ -114,9 +112,9 @@ const styles = {
   select: {
     padding: '10px 14px',
     borderRadius: '8px',
-    border: '1px solid #e2e8f0',
+    border: '1px solid var(--color-border)',
     fontSize: '0.95rem',
-    background: '#fff',
+    background: 'var(--color-bg)',
     cursor: 'pointer',
   } as React.CSSProperties,
 
@@ -124,7 +122,7 @@ const styles = {
   textarea: {
     padding: '10px 14px',
     borderRadius: '8px',
-    border: '1px solid #e2e8f0',
+    border: '1px solid var(--color-border)',
     fontSize: '0.95rem',
     minHeight: '80px',
     resize: 'vertical' as const,
@@ -134,7 +132,7 @@ const styles = {
   /* Bouton principal (ajouter / mettre à jour) */
   btnPrimary: {
     padding: '12px 28px',
-    background: '#3182ce',
+    background: 'var(--pc-600)',
     color: '#fff',
     border: 'none',
     borderRadius: '8px',
@@ -147,8 +145,8 @@ const styles = {
   /* Bouton secondaire (annuler) */
   btnSecondary: {
     padding: '12px 28px',
-    background: '#e2e8f0',
-    color: '#4a5568',
+    background: 'var(--color-bg-secondary)',
+    color: 'var(--color-text)',
     border: 'none',
     borderRadius: '8px',
     fontSize: '0.95rem',
@@ -160,34 +158,38 @@ const styles = {
   /* Bouton supprimer */
   btnDanger: {
     padding: '6px 14px',
-    background: '#fed7d7',
-    color: '#c53030',
-    border: '1px solid #fc8181',
+    background: 'var(--color-bg)',
+    color: 'var(--encre-retard)',
+    minHeight: '40px',
+    border: '1px solid currentColor',
     borderRadius: '6px',
-    fontSize: '0.8rem',
+    fontSize: '0.9375rem',
     cursor: 'pointer',
   } as React.CSSProperties,
 
   /* Bouton éditer */
   btnEdit: {
     padding: '6px 14px',
-    background: '#ebf8ff',
-    color: '#2b6cb0',
-    border: '1px solid #90cdf4',
+    background: 'var(--color-bg)',
+    color: 'var(--color-text)',
+    minHeight: '40px',
+    border: '1px solid var(--color-border)',
     borderRadius: '6px',
-    fontSize: '0.8rem',
+    fontSize: '0.9375rem',
     cursor: 'pointer',
     marginRight: '8px',
   } as React.CSSProperties,
 
   /* Card de discipline dans la liste */
   card: {
-    background: '#fff',
+    background: 'var(--color-bg)',
     borderRadius: '10px',
     padding: '16px 20px',
-    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-    border: '1px solid #e2e8f0',
+    boxShadow: 'none',
+    border: '1px solid var(--color-border)',
     display: 'flex',
+    flexWrap: 'wrap' as const,
+    gap: '0.5rem 1rem',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: '12px',
@@ -196,18 +198,16 @@ const styles = {
   /* Badge de niveau */
   badge: {
     display: 'inline-block',
-    padding: '3px 10px',
-    borderRadius: '12px',
-    fontSize: '0.75rem',
+    fontSize: '0.9rem',
     fontWeight: 600,
   } as React.CSSProperties,
 
   /* Couleurs des badges par niveau */
-  badgeMaternelle: { background: '#fce7f3', color: '#9d174d' } as React.CSSProperties,
-  badgeElementaire: { background: '#ede9fe', color: '#5b21b6' } as React.CSSProperties,
-  badgeCollege: { background: '#ebf8ff', color: '#2b6cb0' } as React.CSSProperties,
-  badgeLycee: { background: '#fefcbf', color: '#975a16' } as React.CSSProperties,
-  badgeFormationLibre: { background: '#f0fff4', color: '#276749' } as React.CSSProperties,
+  badgeMaternelle: { color: 'var(--color-text-light)' } as React.CSSProperties,
+  badgeElementaire: { color: 'var(--color-text-light)' } as React.CSSProperties,
+  badgeCollege: { color: 'var(--color-text-light)' } as React.CSSProperties,
+  badgeLycee: { color: 'var(--color-text-light)' } as React.CSSProperties,
+  badgeFormationLibre: { color: 'var(--color-text-light)' } as React.CSSProperties,
 
   /* Onglets de filtrage */
   tabs: {
@@ -218,10 +218,12 @@ const styles = {
   } as React.CSSProperties,
 
   tab: {
-    padding: '8px 20px',
+    minHeight: '44px',
+    color: 'var(--color-text)',
+    padding: '8px 16px',
     borderRadius: '8px',
-    border: '1px solid #e2e8f0',
-    background: '#fff',
+    border: '1px solid var(--color-border)',
+    background: 'var(--color-bg)',
     cursor: 'pointer',
     fontSize: '0.9rem',
     fontWeight: 500,
@@ -229,9 +231,9 @@ const styles = {
   } as React.CSSProperties,
 
   tabActive: {
-    background: '#3182ce',
+    background: 'var(--pc-600)',
     color: '#fff',
-    borderColor: '#3182ce',
+    borderColor: 'var(--pc-600)',
   } as React.CSSProperties,
 };
 
@@ -388,12 +390,12 @@ const DisciplineManager: React.FC = () => {
   return (
     <div style={styles.container}>
       {/* ====== Titre de la page ====== */}
-      <h2 style={styles.title}>📚 Gestion des Disciplines</h2>
+      <h1 className="admin-page-header__title">Disciplines</h1>
 
       {/* ====== Formulaire d'ajout / édition ====== */}
       <form style={styles.form} onSubmit={handleSubmit}>
         <h3 style={styles.formTitle}>
-          {editingId ? '✏️ Modifier la discipline' : '➕ Ajouter une discipline'}
+          {editingId ? 'Modifier la discipline' : 'Ajouter une discipline'}
         </h3>
 
         {/* Grille des champs */}
@@ -420,11 +422,11 @@ const DisciplineManager: React.FC = () => {
               value={formData.niveau}
               onChange={(e) => handleNiveauChange(e.target.value as Niveau)}
             >
-              <option value="maternelle">🧒 Maternelle</option>
-              <option value="elementaire">📖 Élémentaire</option>
-              <option value="college">🏫 Collège</option>
-              <option value="lycee">🎓 Lycée</option>
-              <option value="formation_libre">🌍 Formation libre</option>
+              <option value="maternelle">Maternelle</option>
+              <option value="elementaire">Élémentaire</option>
+              <option value="college">Collège</option>
+              <option value="lycee">Lycée</option>
+              <option value="formation_libre">Formation libre</option>
             </select>
           </div>
 
@@ -581,7 +583,7 @@ const DisciplineManager: React.FC = () => {
       {/* ====== Liste des disciplines ====== */}
       <div>
         <h3 style={styles.formTitle}>
-          📋 Disciplines existantes ({disciplinesFiltrees.length})
+          Disciplines existantes ({disciplinesFiltrees.length})
         </h3>
 
         {/* --- Onglets de filtrage par niveau --- */}
@@ -596,37 +598,37 @@ const DisciplineManager: React.FC = () => {
             style={{ ...styles.tab, ...(filterNiveau === 'maternelle' ? styles.tabActive : {}) }}
             onClick={() => setFilterNiveau('maternelle')}
           >
-            🧒 Maternelle
+            Maternelle
           </button>
           <button
             style={{ ...styles.tab, ...(filterNiveau === 'elementaire' ? styles.tabActive : {}) }}
             onClick={() => setFilterNiveau('elementaire')}
           >
-            📖 Élémentaire
+            Élémentaire
           </button>
           <button
             style={{ ...styles.tab, ...(filterNiveau === 'college' ? styles.tabActive : {}) }}
             onClick={() => setFilterNiveau('college')}
           >
-            🏫 Collège
+            Collège
           </button>
           <button
             style={{ ...styles.tab, ...(filterNiveau === 'lycee' ? styles.tabActive : {}) }}
             onClick={() => setFilterNiveau('lycee')}
           >
-            🎓 Lycée
+            Lycée
           </button>
           <button
             style={{ ...styles.tab, ...(filterNiveau === 'formation_libre' ? styles.tabActive : {}) }}
             onClick={() => setFilterNiveau('formation_libre')}
           >
-            🌍 Formation libre
+            Formation libre
           </button>
         </div>
 
         {/* --- Cards des disciplines --- */}
         {disciplinesFiltrees.length === 0 ? (
-          <p style={{ color: '#a0aec0', fontStyle: 'italic', textAlign: 'center', padding: '32px' }}>
+          <p style={{ color: 'var(--color-text-light)', fontStyle: 'italic', textAlign: 'center', padding: '32px' }}>
             Aucune discipline trouvée pour ce filtre.
           </p>
         ) : (
@@ -636,14 +638,14 @@ const DisciplineManager: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                   {discipline.icone && <span style={{ fontSize: '1.2rem' }}>{discipline.icone}</span>}
-                  <strong style={{ fontSize: '1rem', color: '#2d3748' }}>{discipline.nom}</strong>
+                  <strong style={{ fontSize: '1rem', color: 'var(--color-text)' }}>{discipline.nom}</strong>
                   {/* Badge niveau */}
                   <span style={getBadgeStyle(discipline.niveau)}>
                     {NIVEAUX_LABELS[discipline.niveau]}
                   </span>
                 </div>
                 {/* Détails : classe, coefficient */}
-                <div style={{ fontSize: '0.85rem', color: '#718096' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--color-text-light)' }}>
                   {discipline.niveau === 'formation_libre' ? 'Niveau' : 'Classe'} :{' '}
                   {getClasseLabel(discipline.classe)}
                   {discipline.coefficient !== undefined && (

@@ -16,7 +16,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -148,7 +148,6 @@ const AdminDashboard: React.FC = () => {
       {/* Message d'erreur */}
       {error && (
         <div className="alert alert--error">
-          <span className="alert__icon">⚠️</span>
           <div className="alert__content">
             <p className="alert__message">{error}</p>
           </div>
@@ -175,9 +174,6 @@ const AdminDashboard: React.FC = () => {
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/utilisateurs')}
               title="Élèves distincts inscrits en classe (comptes + élèves offline sans compte)"
             >
-              <div className="stat-card__icon stat-card__icon--primary">
-                👥
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.elevesEnClasse}</div>
                 <div className="stat-card__label">Élèves en classe</div>
@@ -193,9 +189,6 @@ const AdminDashboard: React.FC = () => {
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/utilisateurs')}
               title="Somme des effectifs de toutes les classes (un élève dans 2 classes compte 2 fois)"
             >
-              <div className="stat-card__icon stat-card__icon--success">
-                📋
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.inscriptionsActives}</div>
                 <div className="stat-card__label">Inscriptions classe</div>
@@ -210,9 +203,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/disciplines')}
             >
-              <div className="stat-card__icon stat-card__icon--primary">
-                📚
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalDisciplines}</div>
                 <div className="stat-card__label">Disciplines</div>
@@ -227,9 +217,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/chapitres')}
             >
-              <div className="stat-card__icon stat-card__icon--secondary">
-                📖
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalChapitres}</div>
                 <div className="stat-card__label">Chapitres</div>
@@ -244,9 +231,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/ressources')}
             >
-              <div className="stat-card__icon stat-card__icon--info">
-                📝
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalRessources}</div>
                 <div className="stat-card__label">Ressources</div>
@@ -261,9 +245,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/ressources')}
             >
-              <div className="stat-card__icon stat-card__icon--warning">
-                ⭐
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.ressourcesPremium}</div>
                 <div className="stat-card__label">Ressources Premium</div>
@@ -278,9 +259,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/prof/cours')}
             >
-              <div className="stat-card__icon stat-card__icon--primary">
-                📘
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalCours}</div>
                 <div className="stat-card__label">Cours en ligne</div>
@@ -295,9 +273,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/quiz')}
             >
-              <div className="stat-card__icon stat-card__icon--quiz">
-                🧩
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalQuiz}</div>
                 <div className="stat-card__label">Quiz</div>
@@ -312,9 +287,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/quiz-avance')}
             >
-              <div className="stat-card__icon stat-card__icon--advanced">
-                🧠
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalQuizAvances}</div>
                 <div className="stat-card__label">Quiz Avancés</div>
@@ -329,9 +301,6 @@ const AdminDashboard: React.FC = () => {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/prof/live')}
             >
-              <div className="stat-card__icon stat-card__icon--live">
-                📺
-              </div>
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.totalLiveSessions}</div>
                 <div className="stat-card__label">Sessions Live</div>
@@ -354,9 +323,6 @@ const AdminDashboard: React.FC = () => {
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="resource-item__icon resource-item__icon--cours">
-                    📘
-                  </div>
                   <div className="resource-type-info">
                     <span className="resource-type-value">
                       {stats.ressourcesParType.cours}
@@ -372,9 +338,6 @@ const AdminDashboard: React.FC = () => {
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="resource-item__icon resource-item__icon--exercice">
-                    ✏️
-                  </div>
                   <div className="resource-type-info">
                     <span className="resource-type-value">
                       {stats.ressourcesParType.exercice}
@@ -390,9 +353,6 @@ const AdminDashboard: React.FC = () => {
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="resource-item__icon resource-item__icon--video">
-                    🎬
-                  </div>
                   <div className="resource-type-info">
                     <span className="resource-type-value">
                       {stats.ressourcesParType.video}
@@ -408,9 +368,6 @@ const AdminDashboard: React.FC = () => {
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="resource-item__icon resource-item__icon--document">
-                    📄
-                  </div>
                   <div className="resource-type-info">
                     <span className="resource-type-value">
                       {stats.ressourcesParType.document}
@@ -426,9 +383,6 @@ const AdminDashboard: React.FC = () => {
                   role="button"
                   tabIndex={0}
                 >
-                  <div className="resource-item__icon resource-item__icon--quiz">
-                    🧩
-                  </div>
                   <div className="resource-type-info">
                     <span className="resource-type-value">
                       {stats.totalQuiz + stats.totalQuizAvances}
@@ -441,110 +395,107 @@ const AdminDashboard: React.FC = () => {
           </section>
 
           {/* ====== Section: Actions rapides ====== */}
-          <section className="content-card" style={{ marginTop: 'var(--spacing-xl)' }}>
+          <section className="content-card" >
             <div className="content-card__header">
               <h2>Actions rapides</h2>
             </div>
             <div className="content-card__body">
               <div className="quick-actions-grid">
                 {/* Gérer les disciplines */}
-                <a href="/admin/disciplines" className="quick-action-card">
-                  <div className="quick-action-icon">📚</div>
+                <Link to="/admin/disciplines" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Gérer les disciplines</h3>
                     <p>Ajouter, modifier ou supprimer des matières</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Gérer les chapitres */}
-                <a href="/admin/chapitres" className="quick-action-card">
-                  <div className="quick-action-icon">📖</div>
+                <Link to="/admin/chapitres" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Gérer les chapitres</h3>
                     <p>Organiser le contenu par chapitres</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Gérer les ressources */}
-                <a href="/admin/ressources" className="quick-action-card">
-                  <div className="quick-action-icon">📝</div>
+                <Link to="/admin/ressources" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Gérer les ressources</h3>
                     <p>Cours, exercices, vidéos et documents</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Gérer les quiz */}
-                <a href="/admin/quiz" className="quick-action-card">
-                  <div className="quick-action-icon">🧩</div>
+                <Link to="/admin/quiz" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Gérer les quiz</h3>
                     <p>Créer et modifier des quiz pour les élèves</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Gérer les quiz avancés */}
-                <a href="/admin/quiz-avance" className="quick-action-card">
-                  <div className="quick-action-icon">🧠</div>
+                <Link to="/admin/quiz-avance" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Quiz avancés</h3>
                     <p>Quiz interactifs avec niveaux de difficulté</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Gérer les utilisateurs */}
-                <a href="/admin/utilisateurs" className="quick-action-card">
-                  <div className="quick-action-icon">👥</div>
+                <Link to="/admin/utilisateurs" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Gérer les utilisateurs</h3>
                     <p>Élèves, professeurs et administrateurs</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Cahier de Textes */}
-                <a href="/prof/cahiers" className="quick-action-card">
-                  <div className="quick-action-icon">📒</div>
+                <Link to="/prof/cahiers" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Cahier de Textes</h3>
                     <p>Planifier et suivre l'enseignement</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Séquences Pédagogiques */}
-                <a href="/prof/sequences" className="quick-action-card">
-                  <div className="quick-action-icon">📋</div>
+                <Link to="/prof/sequences" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Séquences Pédagogiques</h3>
                     <p>Créer et organiser des séquences de cours</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Cours en ligne */}
-                <a href="/prof/cours" className="quick-action-card">
-                  <div className="quick-action-icon">📘</div>
+                <Link to="/prof/cours" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Cours en ligne</h3>
                     <p>Créer et gérer les cours en ligne</p>
                   </div>
-                </a>
+                </Link>
 
                 {/* Médiathèque */}
-                <a href="/mediatheque" className="quick-action-card">
-                  <div className="quick-action-icon">🎬</div>
+                <Link to="/mediatheque" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Médiathèque</h3>
                     <p>Vidéos, podcasts et webinaires pédagogiques</p>
                   </div>
-                </a>
+                </Link>
+
+                {/* Notification à un rôle, une classe ou une personne */}
+                <Link to="/admin/notifications/nouvelle" className="quick-action-card">
+                  <div className="quick-action-content">
+                    <h3>Envoyer une notification</h3>
+                    <p>À un rôle, à une classe ou à une personne</p>
+                  </div>
+                </Link>
 
                 {/* Sessions Live */}
-                <a href="/prof/live" className="quick-action-card">
-                  <div className="quick-action-icon">📺</div>
+                <Link to="/prof/live" className="quick-action-card">
                   <div className="quick-action-content">
                     <h3>Sessions Live</h3>
                     <p>Créer et gérer les sessions YouTube Live. Catalogue public et replays.</p>
                   </div>
-                </a>
+                </Link>
               </div>
             </div>
           </section>
