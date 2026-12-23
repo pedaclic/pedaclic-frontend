@@ -3,32 +3,52 @@
  * PAGE HOME - Accueil PedaClic
  * ============================================
  * 
- * Page d'accueil avec :
- * - Hero section avec CTA
- * - Section fonctionnalités
- * - Section CTA Premium
- * 
+ * Design « Tissage et Cahier » (décembre 2026).
+ * Sections, dans l'ordre :
+ *   1. Présentation + page de cahier (exemple)
+ *   2. Bandeau « en cours de développement »
+ *   3. Niveaux, en couvertures de cahiers (contenu : /admin/niveaux)
+ *   4. Ce que PedaClic apporte aux élèves
+ *   5. Ce que PedaClic apporte aux professeurs
+ *   6. Tarifs, lus dans types/premiumPlans.ts
+ *   7. Inscription (visiteurs seulement)
+ *
  * @author PedaClic Team
- * @version 2.0.0
+ * @version 3.0.0
  */
 
 import { Link } from 'react-router-dom';
-import {
-  GraduationCap,
-  BookOpen,
-  Trophy,
-  CheckCircle,
-  ArrowRight,
-  Play,
-  Zap,
-  Shield,
-  Clock
-} from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useNiveauxContenu } from '../hooks/useNiveauxContenu';
 import { niveauxActifsTries } from '../services/niveauxService';
 import { niveauVersSlug } from '../types/niveauxContenu.types';
+import { PLANS_A_LA_CARTE, PLANS_CLASSIQUES } from '../types/premiumPlans';
 import './Home.css';
+
+/* ==================== CONTENUS FIXES ==================== */
+
+/** Couleurs des couvertures, attribuées dans l'ordre d'affichage */
+const COULEURS_COUVERTURE = ['ciel', 'safran', 'vert', 'indigo', 'brique'];
+
+/** Apports pour les élèves */
+const POUR_LES_ELEVES = [
+  { titre: 'Cours complets', texte: 'Des cours structurés, organisés selon le programme sénégalais.' },
+  { titre: 'Quiz interactifs', texte: 'Des quiz adaptés à chaque niveau, avec un résultat immédiat.' },
+  { titre: 'Suivi de progression', texte: 'Vos progrès et vos points faibles, pour savoir quoi réviser.' },
+  { titre: 'Accessible 24/7', texte: 'À votre rythme, sur ordinateur, tablette ou téléphone.' },
+];
+
+/** Apports pour les professeurs */
+const POUR_LES_PROFS = [
+  { titre: 'Cahier de textes', texte: 'Il suit votre emploi du temps et vous signale les séances à saisir.' },
+  { titre: 'Évaluations surveillées', texte: 'La classe suivie en direct, puis la relecture des réponses écrites avant les notes.' },
+  { titre: 'Notes et appel', texte: 'Groupe par groupe, avec le suivi de chaque élève.' },
+  { titre: 'Générateur IA', texte: 'Des quiz, des fiches et des sujets, à relire et à adapter.' },
+];
+
+/** « 10000 » → « 10 000 FCFA » */
+const prixFCFA = (prix: number): string => `${prix.toLocaleString('fr-FR')} FCFA`;
 
 /* ==================== COMPOSANT HOME ==================== */
 
@@ -37,96 +57,96 @@ const Home: React.FC = () => {
   // Phase 44 — contenu des cartes « niveaux » (administrable)
   const { contenu: niveauxContenu } = useNiveauxContenu();
 
-  return (
-    <div className="home-page">
-      {/* ===== HERO SECTION ===== */}
-      <section className="home-page__hero">
-        <div className="home-page__hero-content">
-          {/* Titre principal */}
-          <h1 className="home-page__hero-title">
-            Prépare tes examens avec
-            <span className="home-page__hero-highlight"> PedaClic</span>
-          </h1>
+  // Tarifs affichés : toujours ceux des formules réelles
+  const unCours = PLANS_A_LA_CARTE.find((p) => p.id === 'a_la_carte_1');
+  const unAn = PLANS_CLASSIQUES.find((p) => p.id === 'illimite_1an');
 
-          {/* Sous-titre */}
-          <p className="home-page__hero-subtitle">
-            La plateforme éducative qui accompagne les élèves sénégalais 
-            du collège au lycée avec des cours, exercices et quiz de qualité.
+  return (
+    <div className="accueil">
+      {/* ===== 1. PRÉSENTATION ===== */}
+      <section className="accueil__hero">
+        <div className="accueil__hero-texte">
+          <h1>Chaque leçon est un fil.</h1>
+          <p>
+            Cours, quiz, cahier de textes et évaluations, de la 6ème à la Terminale.
+            Le professeur écrit, la classe suit, l'année prend forme.
           </p>
 
-          {/* Boutons CTA */}
-          <div className="home-page__hero-cta">
+          {/* Boutons : selon que la personne est connectée ou non */}
+          <div className="accueil__actions">
             {currentUser ? (
-<Link to={currentUser.role === 'eleve' ? '/eleve/dashboard' : currentUser.role === 'prof' ? '/prof/dashboard' : currentUser.role === 'parent' ? '/parent/dashboard' : '/admin'} className="home-page__btn home-page__btn--primary">
+              <Link to={currentUser.role === 'eleve' ? '/eleve/dashboard' : currentUser.role === 'prof' ? '/prof/dashboard' : currentUser.role === 'parent' ? '/parent/dashboard' : '/admin'} className="accueil__btn accueil__btn--plein">
                 Accéder à mon espace
                 <ArrowRight size={20} />
               </Link>
             ) : (
               <>
-                <Link to="/inscription" className="home-page__btn home-page__btn--primary">
+                <Link to="/inscription" className="accueil__btn accueil__btn--plein">
                   Commencer gratuitement
                   <ArrowRight size={20} />
                 </Link>
-                <Link to="/disciplines" className="home-page__btn home-page__btn--outline">
-                  <Play size={18} />
+                <Link to="/disciplines" className="accueil__btn accueil__btn--contour">
                   Découvrir les cours
                 </Link>
               </>
             )}
           </div>
-
         </div>
 
-        {/* Image/Illustration */}
-        <div className="home-page__hero-image">
-          <div className="home-page__hero-illustration">
-            <GraduationCap size={120} />
-            <div className="home-page__hero-floating home-page__hero-floating--1">📚</div>
-            <div className="home-page__hero-floating home-page__hero-floating--2">✨</div>
-            <div className="home-page__hero-floating home-page__hero-floating--3">🎓</div>
+        {/* Page de cahier : simple illustration, sans donnée réelle */}
+        <figure className="accueil__cahier couverture">
+          <div className="accueil__lecon page-seyes">
+            <p className="accueil__lecon-entete">
+              <span>Mardi, 10:10</span>
+              <span>2nde, Français</span>
+            </p>
+            <p className="accueil__lecon-titre ecriture-cursive">Explication de texte</p>
+            <p>
+              Troisième partie et conclusion.
+              <br />
+              Figures de style : question rhétorique, chiasme, antithèse.
+            </p>
           </div>
-        </div>
+          <figcaption>Exemple de séance dans un cahier de textes</figcaption>
+        </figure>
       </section>
 
-      {/* ===== BANDEAU INFO DÉVELOPPEMENT ===== */}
-      <div className="home-page__dev-banner">
-        <div className="home-page__container">
-          <p>
-            Ce site est en cours de développement ; certains contenus affichés sont fournis
-            à titre purement indicatif et peuvent être modifiés lors de mises à jour ultérieures.
-          </p>
-        </div>
+      {/* ===== 2. BANDEAU INFO DÉVELOPPEMENT ===== */}
+      <div className="accueil__info">
+        <p>
+          Ce site est en cours de développement ; certains contenus affichés sont fournis
+          à titre purement indicatif et peuvent être modifiés lors de mises à jour ultérieures.
+        </p>
       </div>
 
-      {/* ===== SECTION NIVEAUX ===== */}
-      <section className="home-page__levels">
-        <div className="home-page__container">
-          <h2 className="home-page__section-title">
-            Tous les niveaux, toutes les matières
-          </h2>
-          <p className="home-page__section-subtitle">
-            De la maternelle au lycée, accompagnons chaque élève vers la réussite
-          </p>
+      {/* ===== 3. NIVEAUX ===== */}
+      <section className="accueil__section accueil__section--teinte">
+        <div className="accueil__conteneur">
+          <div className="accueil__entete">
+            <h2>Tous les niveaux, toutes les matières</h2>
+            <p>De la maternelle au lycée, accompagnons chaque élève vers la réussite</p>
+          </div>
 
-          {/* Phase 44 — Cartes générées depuis settings/niveaux (admin : /admin/niveaux).
-              Valeurs par défaut identiques à l'ancien contenu codé en dur. */}
-          <div className="home-page__levels-grid home-page__levels-grid--5">
-            {niveauxActifsTries(niveauxContenu).map((niveau) => {
+          {/* Phase 44 — Cartes générées depuis settings/niveaux (admin : /admin/niveaux) */}
+          <div className="accueil__niveaux">
+            {niveauxActifsTries(niveauxContenu).map((niveau, rang) => {
               const n = niveauxContenu[niveau];
+              const couleur = COULEURS_COUVERTURE[rang % COULEURS_COUVERTURE.length];
               return (
-                <Link key={niveau} to={`/niveaux/${niveauVersSlug(niveau)}`} className="home-page__level-card">
-                  {/* Icône — classe CSS d'origine conservée (maternelle, college…, formation) */}
-                  <div className={`home-page__level-icon home-page__level-icon--${niveau === 'formation_libre' ? 'formation' : niveau}`}>
-                    {n.icone}
-                  </div>
+                <Link
+                  key={niveau}
+                  to={`/niveaux/${niveauVersSlug(niveau)}`}
+                  className={`accueil__niveau couverture couverture--${couleur}`}
+                >
+                  <span className="accueil__niveau-icone" aria-hidden="true">{n.icone}</span>
                   <h3>{n.titre}</h3>
                   <p>{n.sousTitre}</p>
                   <ul>
                     {n.pointsForts.map((point, i) => (
-                      <li key={i}><CheckCircle size={16} /> {point}</li>
+                      <li key={i}><Check size={16} aria-hidden="true" /> {point}</li>
                     ))}
                   </ul>
-                  <span className="home-page__level-link">
+                  <span className="accueil__niveau-lien">
                     {n.ctaLabel} <ArrowRight size={16} />
                   </span>
                 </Link>
@@ -136,134 +156,96 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* ===== SECTION FONCTIONNALITÉS ===== */}
-      <section className="home-page__features">
-        <div className="home-page__container">
-          <h2 className="home-page__section-title">
-            Pourquoi choisir PedaClic ?
-          </h2>
-          <p className="home-page__section-subtitle">
-            Des outils modernes pour une éducation de qualité
-          </p>
-
-          <div className="home-page__features-grid">
-            {/* Feature 1 */}
-            <div className="home-page__feature-card">
-              <div className="home-page__feature-icon">
-                <BookOpen size={28} />
+      {/* ===== 4. ÉLÈVES ===== */}
+      <section className="accueil__section">
+        <div className="accueil__conteneur accueil__deux-colonnes">
+          <div>
+            <h2>Élèves, révisez sans vous disperser</h2>
+            <p>Une plateforme conçue par un professeur en exercice, à partir des besoins réels de la classe.</p>
+          </div>
+          <div className="accueil__apports">
+            {POUR_LES_ELEVES.map((a) => (
+              <div key={a.titre}>
+                <h3>{a.titre}</h3>
+                <p>{a.texte}</p>
               </div>
-              <h3>Cours complets</h3>
-              <p>
-                Des cours structurés, organisés selon le programme sénégalais.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="home-page__feature-card">
-              <div className="home-page__feature-icon home-page__feature-icon--secondary">
-                <Zap size={28} />
-              </div>
-              <h3>Quiz interactifs</h3>
-              <p>
-                Testez vos connaissances avec des quiz adaptés à chaque niveau 
-                et obtenez un feedback instantané.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="home-page__feature-card">
-              <div className="home-page__feature-icon home-page__feature-icon--warning">
-                <Trophy size={28} />
-              </div>
-              <h3>Suivi de progression</h3>
-              <p>
-                Visualisez vos progrès et identifiez vos points faibles 
-                pour cibler vos révisions.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="home-page__feature-card">
-              <div className="home-page__feature-icon home-page__feature-icon--success">
-                <Shield size={28} />
-              </div>
-              <h3>Pensé par un enseignant</h3>
-              <p>
-                Une plateforme conçue par un professeur en exercice, à partir 
-                des besoins réels de la classe.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="home-page__feature-card">
-              <div className="home-page__feature-icon home-page__feature-icon--info">
-                <Clock size={28} />
-              </div>
-              <h3>Accessible 24/7</h3>
-              <p>
-                Étudiez à votre rythme, où que vous soyez, 
-                sur ordinateur, tablette ou smartphone.
-              </p>
-            </div>
-
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ===== SECTION CTA PREMIUM ===== */}
-      <section className="home-page__premium">
-        <div className="home-page__container">
-          <div className="home-page__premium-content">
-            <div className="home-page__premium-text">
-              <span className="home-page__premium-badge">⭐ Premium</span>
-              <h2>Passez à la vitesse supérieure</h2>
-              <p>
-                Des formules à la carte ou un accès illimité à tous les cours,{' '}
-                <strong>dès 10 000 FCFA pour 3 mois</strong>.
-              </p>
-              <ul className="home-page__premium-features">
-                <li><CheckCircle size={18} /> Quiz réservés aux abonnés</li>
-                <li><CheckCircle size={18} /> Corrections détaillées des exercices</li>
-                <li><CheckCircle size={18} /> Sans renouvellement automatique</li>
-              </ul>
-              <Link to="/premium" className="home-page__btn home-page__btn--premium">
-                Découvrir Premium
-                <ArrowRight size={20} />
-              </Link>
-            </div>
-            <div className="home-page__premium-pricing">
-              <div className="home-page__pricing-card">
-                <h3>Accès illimité 1 an</h3>
-                <div className="home-page__pricing-price">
-                  <span className="home-page__pricing-amount">30 000</span>
-                  <span className="home-page__pricing-currency">FCFA</span>
-                  <span className="home-page__pricing-period">/an</span>
+      {/* ===== 5. PROFESSEURS ===== */}
+      <section className="accueil__section accueil__section--indigo">
+        <div className="accueil__conteneur accueil__deux-colonnes">
+          <div>
+            <h2>Professeurs, gardez votre temps pour la classe</h2>
+            <p>
+              Votre compte est ouvert après validation par l'équipe PedaClic.
+              La plupart de ces outils demandent un compte Premium.
+            </p>
+          </div>
+          <div className="accueil__apports">
+            {POUR_LES_PROFS.map((a) => (
+              <div key={a.titre}>
+                <h3>{a.titre}</h3>
+                <p>{a.texte}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== 6. TARIFS ===== */}
+      <section className="accueil__section">
+        <div className="accueil__conteneur accueil__deux-colonnes">
+          <div>
+            <h2>Des prix clairs, sans renouvellement automatique</h2>
+            <p>
+              Des formules à la carte ou un accès illimité à tous les cours, avec les quiz
+              réservés aux abonnés et la correction détaillée des exercices.
+            </p>
+            <Link to="/premium" className="accueil__btn accueil__btn--contour">
+              Découvrir Premium
+              <ArrowRight size={20} />
+            </Link>
+          </div>
+          <div className="accueil__tarifs">
+            <h3>Formules élèves</h3>
+            <dl>
+              {unCours && (
+                <div>
+                  <dt>1 cours au choix, {unCours.duree}</dt>
+                  <dd>{prixFCFA(unCours.prix)}</dd>
                 </div>
-                <p className="home-page__pricing-save">
-                  Économisez 10 000 FCFA par rapport à 4 × 3 mois
-                </p>
-                <Link to="/premium" className="home-page__btn home-page__btn--primary home-page__btn--block">
-                  Voir les formules
-                </Link>
-              </div>
-            </div>
+              )}
+              {PLANS_CLASSIQUES.map((p) => (
+                <div key={p.id}>
+                  <dt>Accès illimité, {p.nom}</dt>
+                  <dd>{prixFCFA(p.prix)}</dd>
+                </div>
+              ))}
+            </dl>
+            {unAn?.economie && (
+              <p>Avec la formule 1 an, économisez {unAn.economie}.</p>
+            )}
+            <Link to="/premium" className="accueil__btn accueil__btn--plein">
+              Voir les formules
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* ===== SECTION CTA FINAL ===== */}
-      <section className="home-page__final-cta">
-        <div className="home-page__container">
+      {/* ===== 7. INSCRIPTION (visiteurs seulement) ===== */}
+      {!currentUser && (
+        <section className="accueil__section accueil__section--teinte accueil__final">
           <h2>Prêt à commencer ?</h2>
           <p>L'inscription est gratuite. Choisissez votre classe et ouvrez votre premier cours.</p>
-          {!currentUser && (
-            <Link to="/inscription" className="home-page__btn home-page__btn--large">
-              Créer mon compte gratuit
-              <ArrowRight size={24} />
-            </Link>
-          )}
-        </div>
-      </section>
+          <Link to="/inscription" className="accueil__btn accueil__btn--plein">
+            Créer mon compte gratuit
+            <ArrowRight size={20} />
+          </Link>
+        </section>
+      )}
     </div>
   );
 };

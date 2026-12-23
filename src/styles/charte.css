@@ -59,3 +59,70 @@ h1, h2, h3 { font-family: var(--font-titre); }
   background-image: var(--motif-tisse);
   background-size: 12px 12px;
 }
+
+/* ============================================================
+   COUVERTURE DE CAHIER
+   Usage : <a class="couverture couverture--vert"> … </a>
+   La tranche tissée est dessinée par ::before.
+   Couleurs identiques en mode clair et en mode sombre.
+   ============================================================ */
+.couverture {
+  --c-fond: #1e2470;                    /* couleur de la couverture */
+  --c-encre: #ffffff;                   /* couleur du texte */
+  --c-motif: var(--motif-tisse);        /* motif de la tranche */
+  position: relative;
+  padding-left: 24px;                   /* place de la tranche */
+  overflow: hidden;
+  background: var(--c-fond);
+  color: var(--c-encre);
+  border-radius: 4px 10px 10px 4px;     /* dos droit, coins arrondis */
+}
+.couverture::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24px;
+  background-image: var(--c-motif);
+}
+.couverture--vert {
+  --c-fond: #0b6b57;
+  --c-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='%230b5747' d='M0 0h24v24H0z'/%3E%3Cpath fill='%233c8c78' d='M12 1l11 11-11 11L1 12z'/%3E%3Cpath fill='%230b5747' d='M12 6l6 6-6 6-6-6z'/%3E%3C/svg%3E");
+}
+.couverture--safran {
+  --c-fond: #f2b544;
+  --c-encre: #171a45;
+  --c-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='%23b97a10' d='M0 0h24v24H0z'/%3E%3Cpath fill='%23f6cf85' d='M12 1l11 11-11 11L1 12z'/%3E%3Cpath fill='%23b97a10' d='M12 6l6 6-6 6-6-6z'/%3E%3C/svg%3E");
+}
+.couverture--ciel {
+  --c-fond: #ccd5f5;
+  --c-encre: #171a45;
+  --c-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='%237c8bd0' d='M0 0h24v24H0z'/%3E%3Cpath fill='%23e9edfb' d='M12 1l11 11-11 11L1 12z'/%3E%3Cpath fill='%237c8bd0' d='M12 6l6 6-6 6-6-6z'/%3E%3C/svg%3E");
+}
+.couverture--brique {
+  --c-fond: #9c3848;
+  --c-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='%237d2837' d='M0 0h24v24H0z'/%3E%3Cpath fill='%23c9707e' d='M12 1l11 11-11 11L1 12z'/%3E%3Cpath fill='%237d2837' d='M12 6l6 6-6 6-6-6z'/%3E%3C/svg%3E");
+}
+
+/* Page de cahier à lignes Seyès : une ligne forte tous les 40 px.
+   Le texte posé dessus doit garder une hauteur de ligne de 40 px. */
+.page-seyes {
+  position: relative;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(#c3caee 1px, transparent 1px),
+    linear-gradient(#eceffb 1px, transparent 1px);
+  background-size: 100% 40px, 100% 10px;
+  color: #171a45;
+}
+/* Marge rouge ; --marge = distance au bord gauche */
+.page-seyes::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--marge, 52px);
+  width: 1px;
+  background: var(--pc-marge);
+}
+/* Écriture d'écolier, réservée au titre de la leçon */
+.ecriture-cursive { font-family: 'Playwrite FR Moderne', cursive; font-weight: 400; }

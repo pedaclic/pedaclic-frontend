@@ -10,6 +10,7 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BarChart3, BookOpen, CircleHelp, PencilLine, RefreshCw, Smartphone, Video } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { auth } from '../../firebase';
 import {
@@ -27,37 +28,37 @@ const TOUS_LES_PLANS = [...PLANS_A_LA_CARTE, ...PLANS_CLASSIQUES];
  */
 const AVANTAGES = [
   {
-    icone: '📚',
+    Icone: BookOpen,
     titre: 'Accès illimité',
     description: 'Tous les cours de la 6ème à la Terminale, avec les formules « Tous les contenus » et « Accès illimité ».',
   },
   {
-    icone: '🎬',
+    Icone: Video,
     titre: 'Vidéos explicatives',
     description: 'Des cours en vidéo pour revoir une notion à votre rythme.',
   },
   {
-    icone: '✏️',
+    Icone: PencilLine,
     titre: 'Exercices corrigés',
     description: 'Des exercices accompagnés de leur correction.',
   },
   {
-    icone: '📊',
+    Icone: BarChart3,
     titre: 'Suivi de progression',
     description: 'Tableau de bord personnel pour suivre vos résultats.',
   },
   {
-    icone: '❓',
+    Icone: CircleHelp,
     titre: 'Quiz interactifs',
     description: 'Testez vos connaissances avec des quiz par matière.',
   },
   {
-    icone: '📱',
+    Icone: Smartphone,
     titre: 'Accès mobile',
     description: 'Apprenez partout, sur téléphone ou tablette.',
   },
   {
-    icone: '🔄',
+    Icone: RefreshCw,
     titre: 'Mises à jour',
     description: 'Nouveaux contenus ajoutés régulièrement.',
   },
@@ -233,11 +234,18 @@ const PremiumPage: React.FC = () => {
       <div className="premium-page">
         <div className="container">
           <div className="premium-already">
-            <span className="premium-already__icon">⭐</span>
+            <span className="premium-already__icon lisere-tisse" aria-hidden="true"></span>
             <h1>Vous êtes déjà Premium !</h1>
             <p>
-              Votre abonnement est actif jusqu'au{' '}
-              <strong>{endDate.toLocaleDateString('fr-FR')}</strong>
+              {/* Sans date de fin enregistrée, on n'en affiche pas (avant : date du jour) */}
+              {currentUser?.subscriptionEnd ? (
+                <>
+                  Votre abonnement est actif jusqu'au{' '}
+                  <strong>{endDate.toLocaleDateString('fr-FR')}</strong>
+                </>
+              ) : (
+                'Votre abonnement est actif.'
+              )}
             </p>
             <div className="premium-already__actions">
               <Link to="/disciplines" className="btn btn--primary">
@@ -259,7 +267,7 @@ const PremiumPage: React.FC = () => {
       {/* ========== HERO SECTION ========== */}
       <section className="premium-hero">
         <div className="container">
-          <span className="premium-hero__badge">⭐ Premium</span>
+          <p className="premium-hero__badge">Premium</p>
           <h1 className="premium-hero__title">
             Débloquez tout le potentiel de <span>PedaClic</span>
           </h1>
@@ -285,7 +293,7 @@ const PremiumPage: React.FC = () => {
                 setSelectedPlan('a_la_carte_3');
               }}
             >
-              📚 Cours à la carte
+              Cours à la carte
             </button>
             <button
               type="button"
@@ -295,7 +303,7 @@ const PremiumPage: React.FC = () => {
                 setSelectedPlan('illimite_6m');
               }}
             >
-              ⭐ Accès illimité
+              Accès illimité
             </button>
           </div>
 
@@ -310,7 +318,6 @@ const PremiumPage: React.FC = () => {
                   {/* En-tête */}
                   <div className="pricing-card__header">
                     <h3 className="pricing-card__name">{plan.nom}</h3>
-                    <p className="pricing-card__duration">{plan.duree}</p>
                   </div>
 
                   {/* Prix */}
@@ -321,7 +328,7 @@ const PremiumPage: React.FC = () => {
                       </span>
                     )}
                     <span className="pricing-card__amount">{formatPrice(plan.prix)}</span>
-                    <span className="pricing-card__period">/{plan.duree}</span>
+                    <span className="pricing-card__period">pour {plan.duree}</span>
                   </div>
 
                   {/* Économie */}
@@ -389,10 +396,10 @@ const PremiumPage: React.FC = () => {
             <div className="payment-methods">
               <p>Paiement sécurisé par</p>
               <div className="payment-methods__logos">
-                <span className="payment-logo">🟠 Orange Money</span>
-                <span className="payment-logo">🔵 Wave</span>
-                <span className="payment-logo">🟢 Free Money</span>
-                <span className="payment-logo">💳 Carte bancaire</span>
+                <span className="payment-logo">Orange Money</span>
+                <span className="payment-logo">Wave</span>
+                <span className="payment-logo">Free Money</span>
+                <span className="payment-logo">Carte bancaire</span>
               </div>
             </div>
           </div>
@@ -410,9 +417,11 @@ const PremiumPage: React.FC = () => {
           <div className="features-grid">
             {AVANTAGES.map((avantage, index) => (
               <div key={index} className="feature-card">
-                <span className="feature-card__icon">{avantage.icone}</span>
-                <h3 className="feature-card__title">{avantage.titre}</h3>
-                <p className="feature-card__description">{avantage.description}</p>
+                <avantage.Icone className="feature-card__icon" size={24} aria-hidden="true" />
+                <div>
+                  <h3 className="feature-card__title">{avantage.titre}</h3>
+                  <p className="feature-card__description">{avantage.description}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -542,11 +551,17 @@ const PremiumPage: React.FC = () => {
             <div className="comparison-row comparison-row--prices">
               <div className="comparison-feature">Prix</div>
               <div className="comparison-free">—</div>
-              <div className="comparison-col">1 000 /mois</div>
-              <div className="comparison-col">2 000 /mois</div>
-              <div className="comparison-col">5 000 /mois</div>
-              <div className="comparison-col">25 000 /9 mois</div>
-              <div className="comparison-premium">Dès 10 000 /3 mois</div>
+              {/* Prix lus dans types/premiumPlans.ts : jamais recopiés ici */}
+              {PLANS_A_LA_CARTE.map((p) => (
+                <div key={p.id} className="comparison-col">
+                  {p.prix.toLocaleString('fr-FR')}
+                  <small>{p.duree}</small>
+                </div>
+              ))}
+              <div className="comparison-premium">
+                Dès {PLANS_CLASSIQUES[0].prix.toLocaleString('fr-FR')}
+                <small>{PLANS_CLASSIQUES[0].duree}</small>
+              </div>
             </div>
           </div>
         </div>
@@ -590,7 +605,7 @@ const PremiumPage: React.FC = () => {
             Choisissez la formule qui correspond à vos besoins.
           </p>
           <button
-            className="btn btn--white btn--lg"
+            className="btn btn--primary btn--lg"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
             Commencer maintenant
