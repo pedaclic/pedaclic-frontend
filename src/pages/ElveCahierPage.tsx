@@ -2,6 +2,8 @@
 // PedaClic — Phase 22 + Phase 30 : ElveCahierPage
 // Vue lecture seule pour les élèves des groupes liés.
 // Route : /eleve/cahiers/:cahierId
+// Aperçu professeur (« Voir comme un élève ») :
+//         /prof/cahiers/:cahierId/apercu-eleve (prop `apercu`)
 // Filtres période (semaine, mois, mois choisi) + rubrique (Phase 30).
 // Affiche uniquement les séances "réalisées", sans notes privées.
 // ============================================================
@@ -12,34 +14,31 @@ import type { CahierTextes, EntreeCahier, RubriqueCahier } from '../types/cahier
 import { TYPE_EVAL_LABELS } from '../types/cahierTextes.types';
 import {
   COULEURS_RUBRIQUES,
+  getCahierById,
   getCahierPartageById,
+  getEntreesByCahier,
   getEntreesRealisees,
   getEntreesEvaluationCahier,
 } from '../services/cahierTextesService';
-import LienExterneEditor from '../components/prof/LienExterneEditor';
-import EbookSelector from '../components/prof/EbookSelector';
-import MediaPlayer from '../components/prof/MediaPlayer';
 import ElveCahierFiltres, {
   FILTRES_DEFAUT,
   filtresActifs,
   type FiltresCahier,
 } from '../components/eleve/ElveCahierFiltres';
-// Phase 32 — Quiz rattachés à la séance (vue élève)
-import QuizsDeSeance from '../components/eleve/QuizsDeSeance';
+// Une séance en lecture (même affichage pour l'élève et pour l'aperçu du professeur)
+import SeanceEleve from '../components/eleve/SeanceEleve';
+import { useAuth } from '../contexts/AuthContext';
 
 import '../styles/CahierEnrichi.css';
 // Phase 58 — lien de séance (?seance=) + onglet Médias (lecture seule)
 import OngletMediasCahier from '../components/cahier/OngletMediasCahier';
 import { PARAM_SEANCE, defilerVersSeance } from '../utils/lienSeance';
-// ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
-import { htmlRiche } from '../utils/htmlSur';
 import { comparerSeancesAffichage } from '../utils/ordreSeances'; // ★ 13/12/2026
 import '../styles/Phase58.css';
 import '../styles/ElveCahierFiltres.css';
 import '../styles/Phase32.css';
 import '../styles/EleveDesign.css'; // charte « Tissage et Cahier » : toujours en dernier
 import { couleurCahier } from '../utils/couleurCahier';
-import { ChevronDown } from 'lucide-react';
 
 // ─────────────────────────────────────────────────────────────
 // UTILITAIRES DE DATE
@@ -47,16 +46,6 @@ import { ChevronDown } from 'lucide-react';
 
 function tsToDate(ts: { toDate: () => Date }): Date {
   return ts.toDate();
-}
-
-/** ex: "Lundi 12 janvier 2025" */
-function formatDateLongue(ts: { toDate: () => Date }): string {
-  return tsToDate(ts).toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
 }
 
 function lundiDeLaSemaine(d: Date): Date {
@@ -186,7 +175,13 @@ function grouperParMois(entrees: EntreeCahier[]): GroupeMois[] {
 // COMPOSANT
 // ─────────────────────────────────────────────────────────────
 
-const ElveCahierPage: React.FC = () => {
+interface ElveCahierPageProps {
+  /** Vue du professeur sur SON cahier : même page, plus un bandeau explicatif */
+  apercu?: boolean;
+}
+
+const ElveCahierPage: React.FC<ElveCahierPageProps> = ({ apercu = false }) => {
+  const { currentUser } = useAuth();
   const { cahierId } = useParams<{ cahierId: string }>();
   const navigate = useNavigate();
 
@@ -207,13 +202,24 @@ const ElveCahierPage: React.FC = () => {
       setChargement(true);
 
       try {
-        const c = await getCahierPartageById(cahierId);
-        if (!c) {
+        const c = apercu ? await getCahierById(cahierId) : await getCahierPartageById(cahierId);
+        // L'aperçu est réservé au propriétaire du cahier (et à l'admin)
+        const interdit = apercu && c && c.profId !== currentUser?.uid && currentUser?.role !== 'admin';
+        if (!c || interdit) {
           setErreur("Ce cahier n'est pas accessible ou n'existe pas.");
           return;
         }
         setCahier(c);
         setRubriques(c.rubriques ?? []);
+
+        // Cahier pas encore partagé : aucune séance n'est lisible par les élèves.
+        // L'aperçu montre alors ce qu'ils verront une fois le cahier partagé.
+        if (apercu && !c.isPartage) {
+          const toutes = await getEntreesByCahier(cahierId, c.profId);
+          setEntrees(toutes.filter((x) => x.statut === 'realise'));
+          setSignets(toutes.filter((x) => x.isMarqueEvaluation));
+          return;
+        }
 
         const e = await getEntreesRealisees(cahierId);
         setEntrees(e);
@@ -233,7 +239,7 @@ const ElveCahierPage: React.FC = () => {
       }
     }
     charger();
-  }, [cahierId]);
+  }, [cahierId, apercu, currentUser?.uid, currentUser?.role]);
 
   // Ensemble des titres "achevés" (normalisés) — recalculé à chaque
   // changement de rubriques pour prise en compte immédiate.
@@ -323,147 +329,17 @@ const ElveCahierPage: React.FC = () => {
   }
 
   function renderSeance(entree: EntreeCahier) {
-    const estOuverte = entreeOuverte === entree.id;
-    const aMedias = (entree.piecesJointes?.length ?? 0) > 0;
-    const aLiens = (entree.liens?.length ?? 0) > 0;
-    const aEbooks = (entree.ebooksLies?.length ?? 0) > 0;
-    const rubrique = entree.rubriqueId ? rubriquesMap.get(entree.rubriqueId) : undefined;
-
-    const ligneDate =
-      `${formatDateLongue(entree.date as { toDate: () => Date })}` +
-      (entree.heureDebut
-        ? `, ${entree.heureDebut}${entree.heureFin ? ` à ${entree.heureFin}` : ''}`
-        : '');
-
     return (
-      <article key={entree.id} className={`seance-card-eleve${estOuverte ? ' seance-card-eleve--ouverte' : ''}`} data-entree-id={entree.id /* Phase 58 : ancre du lien */}>
-        <button
-          type="button"
-          onClick={() => toggleEntree(entree.id)}
-          className="seance-card-eleve-entete"
-          aria-expanded={estOuverte}
-          aria-controls={`seance-corps-${entree.id}`}
-        >
-          <div className="seance-card-eleve-date">{ligneDate}</div>
-
-          <div className="seance-card-eleve-ligne">
-            <div>
-              {/* Leçon ouverte : son titre s'écrit à la plume, comme sur le cahier */}
-              <h3 className={estOuverte ? 'ecriture-cursive' : ''}>{entree.chapitre}</h3>
-              {/* ★ 13/12/2026 — activités complémentaires de la séance */}
-              {Array.isArray(entree.activitesSecondaires) && entree.activitesSecondaires.length > 0 && (
-                <ul className="seance-card-eleve-activites">
-                  {entree.activitesSecondaires.map((a, i) => <li key={i}>+ {a.titre}</li>)}
-                </ul>
-              )}
-
-              {rubrique && (
-                <span
-                  className="seance-card-eleve-rubrique"
-                  style={{ '--c-rubrique': couleurCahier(rubrique.couleur) } as React.CSSProperties}
-                >
-                  {rubrique.nom}
-                </span>
-              )}
-            </div>
-
-            <ChevronDown size={22} className={estOuverte ? 'est-ouvert' : ''} aria-hidden="true" />
-          </div>
-
-          {/* Ce que contient la séance, en toutes lettres */}
-          {(aLiens || aEbooks || aMedias) && (
-            <p className="seance-card-eleve-contient">
-              Avec {[aLiens && 'des ressources', aEbooks && 'des ebooks', aMedias && 'des médias'].filter(Boolean).join(', ')}
-            </p>
-          )}
-        </button>
-
-        {estOuverte && (
-          <div
-            id={`seance-corps-${entree.id}`}
-            className="seance-card-eleve-corps"
-          >
-            {entree.objectifs && (
-              <p className="seance-card-eleve-objectifs">
-                <strong>Objectif :</strong> {entree.objectifs}
-              </p>
-            )}
-
-            {entree.contenu && (
-              <div
-                className="seance-card-eleve-contenu rte-content rte-content--lecture"
-                dangerouslySetInnerHTML={{ __html: htmlRiche(entree.contenu) }}
-              />
-            )}
-
-            {/* Phase 34 — Exercices liés à la leçon (côté élève, lecture seule) */}
-            {entree.exerciceJour && (
-              <section
-                className="seance-card-eleve-exercice"
-                aria-label="Exercice du jour"
-              >
-                <h4>
-                  Exercice du jour
-                </h4>
-                <div
-                  className="rte-content rte-content--lecture"
-                  dangerouslySetInnerHTML={{ __html: htmlRiche(entree.exerciceJour) }}
-                />
-              </section>
-            )}
-
-            {entree.exerciceDomicile && (
-              <section
-                className="seance-card-eleve-exercice seance-card-eleve-exercice--domicile"
-                aria-label="Exercice à domicile"
-              >
-                <div className="seance-card-eleve-exercice__tete">
-                  <h4>
-                    Exercice à domicile
-                  </h4>
-                  {/* Phase 35 — pastille d'échéance si définie */}
-                  {entree.echeanceDomicile?.date && (
-                    <span
-                      title="Date et heure limite de remise"
-                    >
-                      À rendre le {(() => {
-                        const [y, m, d] = entree.echeanceDomicile.date.split('-');
-                        return `${d}/${m}/${y}`;
-                      })()}
-                      {entree.echeanceDomicile.heure ? ` à ${entree.echeanceDomicile.heure}` : ''}
-                    </span>
-                  )}
-                </div>
-                <div
-                  className="rte-content rte-content--lecture"
-                  dangerouslySetInnerHTML={{ __html: htmlRiche(entree.exerciceDomicile) }}
-                />
-              </section>
-            )}
-
-            {aLiens && (
-              <LienExterneEditor liens={entree.liens ?? []} onChange={() => {}} readonly />
-            )}
-            {aEbooks && (
-              <EbookSelector ebooksLies={entree.ebooksLies ?? []} onChange={() => {}} readonly />
-            )}
-            {aMedias && (
-              <MediaPlayer
-                piecesJointes={entree.piecesJointes ?? []}
-                entreeId={entree.id}
-                profId={cahier.profId}
-                onChange={() => {}}
-                readonly
-              />
-            )}
-
-            {/* Phase 32 — Quiz rattachés à cette séance.
-                Le composant gère son propre état (loading/vide) :
-                s'il n'y a aucun quiz, il ne rend rien. */}
-            <QuizsDeSeance seanceId={entree.id} cahierId={cahierId} compact />
-          </div>
-        )}
-      </article>
+      <SeanceEleve
+        key={entree.id}
+        entree={entree}
+        rubrique={entree.rubriqueId ? rubriquesMap.get(entree.rubriqueId) : undefined}
+        cahierId={cahierId}
+        profId={cahier?.profId ?? ''}
+        estOuverte={entreeOuverte === entree.id}
+        onBasculer={() => toggleEntree(entree.id)}
+        apercu={apercu}
+      />
     );
   }
 
@@ -495,14 +371,32 @@ const ElveCahierPage: React.FC = () => {
 
   return (
     <main className="eleve-cahier" style={{ '--c-tranche': couleurCahier(cahier.couleur) } as React.CSSProperties}>
+      {/* Bandeau du professeur : absent de la page de l'élève */}
+      {apercu && (
+        <div className="eleve-apercu-bandeau" role="note">
+          <p>
+            <strong>Aperçu : le cahier vu par vos élèves.</strong>{' '}
+            {!cahier.isPartage
+              ? "Ce cahier n'est pas partagé : ils ne le voient pas encore. Voici ce qu'ils verront après le partage."
+              : (cahier.groupeIds?.length ?? 0) === 0
+                ? "Aucune classe n'est liée à ce cahier : personne ne le voit pour l'instant."
+                : 'Seules les séances réalisées apparaissent, sans vos notes privées.'}
+          </p>
+          <button type="button" onClick={() => navigate(`/prof/cahiers/${cahier.id}`)}>
+            Quitter l'aperçu
+          </button>
+        </div>
+      )}
       <header className={`eleve-cahier-header${couleurCahier(cahier.couleur) === '#1e2470' ? ' eleve-cahier-header--indigo' : ''}`}>
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="eleve-cahier-retour"
-        >
-          ← Retour
-        </button>
+        {!apercu && (
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="eleve-cahier-retour"
+          >
+            ← Retour
+          </button>
+        )}
         <h1>{cahier.titre}</h1>
         <p>
           {cahier.matiere}, {cahier.classe}, {cahier.anneeScolaire}

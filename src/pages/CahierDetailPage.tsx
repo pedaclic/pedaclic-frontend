@@ -1000,6 +1000,13 @@ const CahierDetailPage: React.FC = () => {
         <div className="cahier-detail-actions no-print">
           <button
             className="btn-secondary"
+            onClick={() => navigate(`/prof/cahiers/${cahier.id}/apercu-eleve`)}
+            title="Afficher ce cahier tel que vos élèves le voient"
+          >
+            Voir comme un élève
+          </button>
+          <button
+            className="btn-secondary"
             onClick={async () => {
               const nouvelEtat = !(cahier.isArchived ?? false);
               try {

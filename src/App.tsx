@@ -314,6 +314,10 @@ const App: React.FC = () => {
         <Route path="/prof/communication" element={
           <ProfRoute><Layout><ProfCommunicationPage /></Layout></ProfRoute>
         } />
+        {/* « Voir comme un élève » : la page de l'élève, ouverte par le professeur */}
+        <Route path="/prof/cahiers/:cahierId/apercu-eleve" element={
+          <ProfRoute><Layout><ElveCahierPage apercu /></Layout></ProfRoute>
+        } />
         <Route path="/prof/cahiers/:cahierId/nouvelle" element={
           <ProfRoute><Layout><EntreeEditorPage /></Layout></ProfRoute>
         } />

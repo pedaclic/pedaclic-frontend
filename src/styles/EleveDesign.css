@@ -410,6 +410,22 @@
 .eleve-cahier :is(.medias-types, .medias-type) { border-color: var(--color-border); background: var(--color-bg); color: var(--color-text); }
 .eleve-cahier .medias-type.is-actif { background: var(--color-bg-secondary); color: var(--color-primary); }
 
+/* --- Vue du professeur : bandeau « Voir comme un élève » --- */
+.eleve-apercu-bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.25rem; margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: 8px; background: var(--fond-ok); color: var(--encre-ok); font-size: 0.9375rem; }
+.eleve-apercu-bandeau p { flex: 1 1 260px; margin: 0; }
+.eleve-apercu-bandeau button { min-height: 44px; padding: 0.5rem 1.1rem; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.eleve-cahier .quizs-de-seance__lien[aria-disabled="true"] { cursor: default; }
+
+/* --- Fenêtre « Aperçu pour les élèves » de l'éditeur : largeur d'un téléphone --- */
+.apercu-eleve { width: min(430px, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); color: var(--color-text); }
+.apercu-eleve::backdrop { background: rgba(10, 13, 45, 0.6); }
+.apercu-eleve__cadre { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem); }
+.apercu-eleve__tete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.6rem 0 1.15rem; }
+.apercu-eleve__tete h2 { margin: 0; color: var(--color-text); font-size: 1.25rem; }
+.apercu-eleve__tete button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-text); cursor: pointer; }
+.apercu-eleve__note { margin: 0; padding: 0 1.15rem 0.85rem; border-bottom: 1px solid var(--color-border); color: var(--color-text-light); font-size: 0.9375rem; }
+.apercu-eleve .apercu-eleve__ecran { width: 100%; margin: 0; padding: 0.25rem 1rem 1rem; overflow-y: auto; }
+
 /* ════════ E. SUIVI (« Mes points à améliorer ») ════════ */
 
 /* Classe racine doublée (ici et plus bas) : la règle l'emporte
@@ -499,6 +515,9 @@
   .suivi-page :is(.lacunes-grid, .objectifs-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .eleve-cahier .seance-card-eleve--ouverte { --marge: 44px; padding-right: 1.5rem; padding-left: calc(var(--marge) + 1.5rem); }
   .eleve-cahier .seance-card-eleve--ouverte h3.ecriture-cursive { font-size: 1.35rem; }
+  /* la fenêtre d'aperçu garde les mesures du téléphone */
+  .apercu-eleve .seance-card-eleve--ouverte { --marge: 18px; padding-right: 1rem; padding-left: calc(var(--marge) + 1rem); }
+  .apercu-eleve .seance-card-eleve--ouverte h3.ecriture-cursive { font-size: 1.15rem; }
 }
 @media (min-width: 1000px) {
   .student-dashboard,

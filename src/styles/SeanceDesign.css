@@ -236,6 +236,7 @@
 .entree-editor-page .sidebar-panel { flex: none; padding: 1.15rem; border: 0; border-radius: 10px; background: var(--color-bg-secondary); box-shadow: none; }
 .entree-editor-page .sidebar-panel .editor-section-title { margin: 0; color: var(--color-text); font-family: var(--font-titre); font-size: 1.1rem; }
 .entree-editor-page .sidebar-panel > p { margin: 0.4rem 0 0; color: var(--color-text-light); font-size: 0.9375rem; }
+.entree-editor-page .editor-apercu-eleve { width: 100%; margin-top: 0.75rem; }
 .entree-editor-page .editor-toggle-btn { flex-direction: column; align-items: flex-start; gap: 0.6rem; min-height: 44px; color: var(--color-text); }
 .entree-editor-page .editor-toggle-chevron { order: 2; color: var(--color-primary); font-size: 0.9375rem; font-weight: 600; text-decoration: underline; }
 

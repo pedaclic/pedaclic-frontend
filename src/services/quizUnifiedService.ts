@@ -293,7 +293,11 @@ export async function getQuizzesAccessiblesEleve(
  * Utilisé par le 3ᵉ onglet « Quiz » de la vue édition de séance,
  * et par la vue élève (séance consultée).
  */
-export async function getQuizzesBySeance(seanceId: string): Promise<QuizUnifie[]> {
+export async function getQuizzesBySeance(
+  seanceId: string,
+  /** Aperçu élève : écarte les brouillons du professeur, invisibles pour ses élèves */
+  options?: { publiesSeulement?: boolean }
+): Promise<QuizUnifie[]> {
   // ★ Phase 61 — étape 2 (vue PROF / ADMIN) : requête simple si autorisée,
   // sinon « publiés » + « les miens » (brouillons réservés à leur auteur).
   if (PHASE61_REQUETES_SCINDEES) {
@@ -302,9 +306,11 @@ export async function getQuizzesBySeance(seanceId: string): Promise<QuizUnifie[]
       lireQuizParChampProf('quizzes', 'seanceId', seanceId, uid).catch(() => []),
       lireQuizParChampProf('quizzes_v2', 'seanceId', seanceId, uid).catch(() => []),
     ]);
+    const garder = (q: unknown) =>
+      !options?.publiesSeulement || (q as { status?: string }).status === 'published';
     return [
-      ...(classiques as unknown as Quiz[]).map((q) => normaliserQuizClassic(q, 'seance')),
-      ...(avancesBruts as unknown as QuizAvance[]).map((q) => normaliserQuizAvance(q, 'seance')),
+      ...(classiques as unknown as Quiz[]).filter(garder).map((q) => normaliserQuizClassic(q, 'seance')),
+      ...(avancesBruts as unknown as QuizAvance[]).filter(garder).map((q) => normaliserQuizAvance(q, 'seance')),
     ];
   }
   const [snapC, snapA] = await Promise.all([

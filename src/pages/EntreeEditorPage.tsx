@@ -11,7 +11,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 // Pièces jointes : lecture authentifiée (déc. 2026)
 import { ouvrirFichierProtege } from '../utils/fichierProtege';
 import { LecteurMediaProtege } from '../components/MediaFichierProtege';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -59,6 +59,8 @@ import EcheanceDomicilePicker from '../components/prof/EcheanceDomicilePicker';
 import { upsertTravailDepuisExerciceDomicile } from '../services/travauxAFaireService';
 import { useToast } from '../contexts/ToastContext';
 import { notifierElevesSeance } from '../services/communicationService'; // Phase 54
+import ApercuSeanceEleve from '../components/prof/ApercuSeanceEleve';
+import { ID_NOUVELLE_SEANCE } from '../components/eleve/SeanceEleve';
 import '../styles/CahierTextes.css';
 import '../styles/CahierEnrichi.css';
 import '../styles/Phase32.css';
@@ -221,6 +223,8 @@ const EntreeEditorPage: React.FC = () => {
   const [titresAchevesSeuls, setTitresAchevesSeuls] = useState<boolean>(false);
   // Feature 1 — Aperçu live
   const [showPreview, setShowPreview] = useState(false);
+  // Aperçu pour les élèves : la leçon avec l'affichage exact de leur cahier
+  const [apercuEleve, setApercuEleve] = useState(false);
 
   // Phase 34 + Phase 32 — Onglets du bloc "Contenu / Exercices / Quiz"
   //   'contenu'   = contenu de la leçon (champ `contenu`)
@@ -1273,6 +1277,44 @@ const EntreeEditorPage: React.FC = () => {
           </div>
         )}
 
+        {/* Aperçu pour les élèves : leur affichage, sans notes privées ni statut */}
+        <div className="editor-card sidebar-panel">
+          <span className="editor-section-title">Aperçu pour les élèves</span>
+          <p>La leçon telle qu'elle apparaîtra dans leur cahier, sans rien enregistrer.</p>
+          <button type="button" className="btn-secondary editor-apercu-eleve" disabled={!cahier} onClick={() => setApercuEleve(true)}>
+            Afficher l'aperçu
+          </button>
+        </div>
+        {apercuEleve && cahier && (
+          <ApercuSeanceEleve
+            cahier={cahier}
+            onFermer={() => setApercuEleve(false)}
+            entree={{
+              id: entreeId ?? ID_NOUVELLE_SEANCE,
+              cahierId: cahier.id,
+              profId: cahier.profId,
+              date: Timestamp.fromDate(form.date ? new Date(`${form.date}T00:00:00`) : new Date()),
+              heureDebut: form.heureDebut,
+              heureFin: form.heureFin,
+              chapitre: form.chapitre || 'Titre de la séance',
+              typeContenu: form.typeContenu,
+              contenu: form.contenu,
+              objectifs: form.objectifs,
+              statut: form.statut,
+              isMarqueEvaluation: form.isMarqueEvaluation,
+              ordre: 0,
+              createdAt: Timestamp.now(),
+              updatedAt: Timestamp.now(),
+              exerciceJour: form.exerciceJour,
+              exerciceDomicile: form.exerciceDomicile,
+              echeanceDomicile: form.echeanceDomicile ?? null,
+              rubriqueId: rubriqueId || null,
+              activitesSecondaires: activitesSec.filter(a => a.titre?.trim()),
+              piecesJointes, liens, ebooksLies,
+            }}
+          />
+        )}
+
         {/* Feature 1 : Aperçu live de la séance */}
         <div className="editor-card sidebar-panel">
           <button
@@ -1285,7 +1327,7 @@ const EntreeEditorPage: React.FC = () => {
             </span>
             <span className="editor-toggle-chevron">{showPreview ? 'Masquer' : 'Afficher'}</span>
           </button>
-          {!showPreview && <p>La leçon telle que vous la rédigez.</p>}
+          {!showPreview && <p>Votre résumé de travail, avec le statut et vos notes privées.</p>}
 
           {showPreview && (
             <div className="seance-preview">

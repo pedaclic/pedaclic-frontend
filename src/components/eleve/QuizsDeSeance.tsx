@@ -19,7 +19,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { QuizUnifie } from '../../services/quizUnifiedService';
 // ★ Phase 61 — lecture « élève » (requête incluant cahierId, vérifiée par les règles)
-import { getQuizzesBySeancePourEleve } from '../../services/quizUnifiedService';
+import { getQuizzesBySeance, getQuizzesBySeancePourEleve } from '../../services/quizUnifiedService';
 import { useAuth } from '../../contexts/AuthContext';
 
 export interface QuizsDeSeanceProps {
@@ -29,6 +29,8 @@ export interface QuizsDeSeanceProps {
   cahierId?: string;
   /** Style compact (pour l'affichage dans une carte élève repliable). */
   compact?: boolean;
+  /** Aperçu du professeur : quiz publiés affichés, sans lancer d'épreuve. */
+  apercu?: boolean;
 }
 
 /** Construit la route player selon la nature du quiz. */
@@ -38,7 +40,7 @@ function routePourQuiz(q: QuizUnifie): string {
     : `/quiz-avance/${q.id}`;    // Player Avancé
 }
 
-const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compact = false }) => {
+const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compact = false, apercu = false }) => {
   const { currentUser } = useAuth();
   const estPremium = currentUser?.isPremium ?? false;
   const [quiz, setQuiz] = useState<QuizUnifie[]>([]);
@@ -47,7 +49,9 @@ const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compa
   useEffect(() => {
     let annule = false;
     setChargement(true);
-    getQuizzesBySeancePourEleve(seanceId, cahierId, estPremium)
+    (apercu
+      ? getQuizzesBySeance(seanceId, { publiesSeulement: true })
+      : getQuizzesBySeancePourEleve(seanceId, cahierId, estPremium))
       .then((liste) => {
         if (!annule) setQuiz(liste);
       })
@@ -60,7 +64,7 @@ const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compa
     return () => {
       annule = true;
     };
-  }, [seanceId, cahierId, estPremium]);
+  }, [seanceId, cahierId, estPremium, apercu]);
 
   if (chargement) {
     return (
@@ -88,7 +92,15 @@ const QuizsDeSeance: React.FC<QuizsDeSeanceProps> = ({ seanceId, cahierId, compa
       <ul className="quizs-de-seance__liste">
         {quiz.map((q) => (
           <li key={`${q.nature}:${q.id}`} className="quizs-de-seance__item">
-            <Link to={routePourQuiz(q)} className="quizs-de-seance__lien">
+            <Link
+              to={routePourQuiz(q)}
+              className="quizs-de-seance__lien"
+              {...(apercu ? {
+                'aria-disabled': true,
+                title: "Aperçu : le quiz ne se lance pas d'ici",
+                onClick: (e: React.MouseEvent) => e.preventDefault(),
+              } : {})}
+            >
               <span className="quizs-de-seance__item-info">
                 <span className="quizs-de-seance__item-titre">{q.titre}</span>
                 <span className="quizs-de-seance__item-meta">
