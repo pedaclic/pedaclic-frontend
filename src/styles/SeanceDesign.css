@@ -229,7 +229,11 @@
 
 /* --- Barre d'enregistrement --- */
 .entree-editor-page .editor-actions-bar { bottom: 0; flex-wrap: wrap; margin: 0; padding: 0.75rem 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: var(--color-bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.entree-editor-page .editor-actions-bar__info { margin-right: auto; color: var(--color-text-light); font-size: 0.875rem; }
+.entree-editor-page .editor-actions-bar__info { flex: 1 1 0; min-width: 7rem; margin-right: auto; color: var(--color-text-light); font-size: 0.875rem; }
+/* ★ 24/12/2026 — État : « Modifications non enregistrées », « Enregistré à 10:12 » */
+.entree-editor-page .editor-actions-bar__etat { color: var(--color-text-light); font-size: 0.875rem; }
+.entree-editor-page .editor-actions-bar__etat--ok { color: var(--encre-ok); font-weight: 600; }
+.entree-editor-page .editor-actions-bar__etat:empty { display: none; }
 
 /* --- Colonne de droite --- */
 .entree-editor-page .editor-layout__sidebar { width: 290px; top: 80px; max-height: calc(100vh - 96px); }
@@ -456,6 +460,9 @@
   .entree-editor-page .rte-toolbar { padding: 0.35rem 0.5rem; }
   .entree-editor-page .cahier-exercices-panel { padding: 1.1rem 0.9rem; }
   .entree-editor-page .editor-actions-bar__info { flex: 1 1 100%; font-size: 0.8125rem; }
+  .entree-editor-page .editor-actions-bar__etat { flex: 1 1 100%; font-size: 0.8125rem; }
+  .entree-editor-page .editor-actions-bar { gap: 0.5rem; }
+  .entree-editor-page .editor-actions-bar > button { padding-inline: 0.5rem; }
   .entree-editor-page .complement--ligne,
   .entree-editor-page .complements__ressources > section { grid-template-columns: minmax(0, 1fr); }
   .entree-editor-page .complement--ligne > .upload-zone,

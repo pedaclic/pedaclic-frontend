@@ -7,7 +7,7 @@
 // PedaClic — www.pedaclic.sn
 // ============================================================
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 // Pièces jointes : lecture authentifiée (déc. 2026)
 import { ouvrirFichierProtege } from '../utils/fichierProtege';
 import { LecteurMediaProtege } from '../components/MediaFichierProtege';
@@ -159,7 +159,12 @@ function getSemaineLabel(cle: string): string {
 
 // ─── Composant principal ─────────────────────────────────────
 const EntreeEditorPage: React.FC = () => {
-  const { cahierId, entreeId } = useParams<{ cahierId: string; entreeId?: string }>();
+  const { cahierId, entreeId: entreeIdUrl } = useParams<{ cahierId: string; entreeId?: string }>();
+  // ★ 24/12/2026 — Enregistrement sur place : une nouvelle séance, une fois créée,
+  // garde son identifiant ici. L'éditeur passe en mode « modification » sans être
+  // rechargé, et l'enregistrement suivant met à jour la MÊME séance.
+  const [idCree, setIdCree] = useState<string | null>(null);
+  const entreeId = entreeIdUrl ?? idCree ?? undefined;
   const { currentUser } = useAuth();
   // Phase 66 — types de séance : menu du professeur + fenêtre « Gérer mes types »
   const typesSeance = useTypesSeance();
@@ -266,14 +271,14 @@ const EntreeEditorPage: React.FC = () => {
             'pedaclic.cahier.lastActivity',
             JSON.stringify({
               cahierId,
-              entreeId: entreeId || undefined,
+              entreeId: entreeIdUrl || undefined,
               visitedAt: new Date().toISOString(),
             }),
           );
         } catch { /* localStorage indisponible : on ignore */ }
 
-        if (isEdit && entreeId) {
-          const entreeData = await getEntreeById(entreeId);
+        if (entreeIdUrl) {
+          const entreeData = await getEntreeById(entreeIdUrl);
           if (entreeData) {
             setEntreeOriginale(entreeData);
             setPiecesJointes(entreeData.piecesJointes || []);
@@ -357,7 +362,9 @@ const EntreeEditorPage: React.FC = () => {
       }
     };
     fetch();
-  }, [cahierId, entreeId]);
+    // entreeIdUrl et non entreeId : créer la séance ne doit PAS relancer ce
+    // chargement, qui remplacerait le texte en cours de saisie.
+  }, [cahierId, entreeIdUrl]);
 
   // ── Feature 3 : Charger les séances existantes du cahier ──
   // Phase 47 : attend le cahier (son profId filtre la requête des séances)
@@ -414,7 +421,7 @@ const EntreeEditorPage: React.FC = () => {
       const piece = await uploadPieceJointe(currentUser.uid, cahierId, file, setUploadProgress);
       const newPieces = [...piecesJointes, piece];
       setPiecesJointes(newPieces);
-      if (isEdit && entreeId && entreeOriginale) {
+      if (isEdit && entreeId && (entreeOriginale || idCree)) {
         await addPiecesJointes(entreeId, piecesJointes, [piece]);
       }
     } catch (err) {
@@ -432,6 +439,7 @@ const EntreeEditorPage: React.FC = () => {
 
   // ── Supprimer pièce jointe (Phase 21) ────────────────────
   const handleDeletePiece = async (url: string) => {
+    if (saving) return; // la liste des fichiers est en cours d'enregistrement
     if (!entreeId) {
       setPiecesJointes(prev => prev.filter(p => p.url !== url));
       return;
@@ -458,19 +466,47 @@ const EntreeEditorPage: React.FC = () => {
     return { conflits, rang: triee.findIndex((x) => x.id === ici.id) + 1, total: triee.length };
   }, [form.date, form.heureDebut, form.heureFin, autresEntrees, entreeId]);
 
-  // ── Soumettre ─────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.chapitre.trim()) { setError('Le chapitre est obligatoire.'); return; }
-    if (!form.date) { setError('La date est obligatoire.'); return; }
+  // ── État d'enregistrement (★ 24/12/2026) ──────────────────
+  //   Empreinte de ce qui est saisi, comparée à celle du dernier enregistrement :
+  //   sert uniquement à afficher « Modifications non enregistrées ».
+  //   (Les pièces jointes ont leur propre enregistrement.)
+  const empreinte = useMemo(
+    () => JSON.stringify([form, rubriqueId, titreId, activitesSec, liens, ebooksLies, contenuIA]),
+    [form, rubriqueId, titreId, activitesSec, liens, ebooksLies, contenuIA]
+  );
+  const [empreinteEnregistree, setEmpreinteEnregistree] = useState<string | null>(null);
+  const [heureEnregistrement, setHeureEnregistrement] = useState<string | null>(null);
+  useEffect(() => {
+    if (!loading) setEmpreinteEnregistree(prev => prev ?? empreinte); // référence : la séance telle que chargée
+  }, [loading, empreinte]);
+  const modifie = empreinteEnregistree !== null && empreinte !== empreinteEnregistree;
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const enregistrementEnCours = useRef(false);  // évite un double envoi (clic + raccourci)
+  const elevesPrevenus = useRef(false);         // au plus une notification par ouverture de l'éditeur
+  const piecesARattacher = useRef(false);       // fichiers ajoutés avant la création de la séance
+
+  /** Affiche l'erreur en bas du formulaire et en message flottant (visible partout dans la page) */
+  const signalerErreur = (message: string) => { setError(message); toast.error(message); };
+
+  // ── Enregistrer ───────────────────────────────────────────
+  //   fermer = false : on reste dans l'éditeur, rien n'est rechargé
+  //   fermer = true  : retour au cahier (comportement historique)
+  const enregistrer = async (fermer: boolean) => {
+    if (enregistrementEnCours.current) return;
+    if (uploadingFile) { toast.warning('Un fichier est en cours d\'envoi : patientez avant d\'enregistrer.'); return; }
+    if (!form.chapitre.trim()) { signalerErreur('Le titre de la leçon est obligatoire.'); return; }
+    if (!form.date) { signalerErreur('La date est obligatoire.'); return; }
     if (!currentUser?.uid || !cahierId || !cahier) return;
 
     // Vérifier que le prof est bien propriétaire du cahier (évite erreurs Firestore)
     if (cahier.profId !== currentUser.uid) {
-      setError('Vous n\'êtes pas le propriétaire de ce cahier. Enregistrement impossible.');
+      signalerErreur('Vous n\'êtes pas le propriétaire de ce cahier. Enregistrement impossible.');
       return;
     }
 
+    enregistrementEnCours.current = true;
+    const empreinteEnvoyee = empreinte; // ce qui est tapé pendant l'envoi restera « non enregistré »
     setSaving(true);
     setError('');
     try {
@@ -492,8 +528,8 @@ const EntreeEditorPage: React.FC = () => {
         activitesNettoyees.push({ rubriqueId: a.rubriqueId || null, titreId: a.titreId || null, titre });
       });
 
-      // Phase 54 — ID de la séance enregistrée (pour notifier les élèves)
-      let idSeanceNotif: string | null = isEdit && entreeId ? entreeId : null;
+      // ID de la séance enregistrée (notification des élèves, travaux à faire)
+      let idSeance: string;
 
       // Phase 66 — copie du libellé / icône / couleur du type dans la séance :
       // élèves, PDF et collègues l'affichent même pour un type personnel.
@@ -501,7 +537,13 @@ const EntreeEditorPage: React.FC = () => {
 
       if (isEdit && entreeId) {
         // Phase 21 — mise à jour base + Phase 22 — médias enrichis
+        idSeance = entreeId;
         await updateEntree(entreeId, cahierId, formAvecType);
+        // Reprise : la création avait réussi, mais pas le rattachement des fichiers
+        if (piecesARattacher.current) {
+          if (piecesJointes.length > 0) await addPiecesJointes(entreeId, [], piecesJointes);
+          piecesARattacher.current = false;
+        }
         // Phase 22 + Phase 29 : rubriqueId doit toujours être écrit en édition (sinon la progression reste « Sans rubrique »)
         await updateEntree(entreeId, {
           liens,
@@ -512,10 +554,22 @@ const EntreeEditorPage: React.FC = () => {
         });
       } else {
         const newId = await createEntree(cahierId, currentUser.uid, formAvecType);
-        idSeanceNotif = newId; // Phase 54 — séance à signaler aux élèves
+        idSeance = newId;
+        // ★ 24/12/2026 — La séance existe : tout enregistrement suivant (même après
+        // une erreur réseau plus bas) la met à jour au lieu d'en créer une autre.
+        setIdCree(newId);
+        piecesARattacher.current = piecesJointes.length > 0;
+        // Adresse de la séance dans la barre du navigateur, SANS passer par le
+        // routeur : navigate() rechargerait tout l'éditeur (Layout.tsx, key=pathname).
+        window.history.replaceState(window.history.state, '', `/prof/cahiers/${cahierId}/modifier/${newId}`);
+        try {
+          localStorage.setItem('pedaclic.cahier.lastActivity',
+            JSON.stringify({ cahierId, entreeId: newId, visitedAt: new Date().toISOString() }));
+        } catch { /* localStorage indisponible : on ignore */ }
         // Pièces jointes uploadées avant création (Phase 21)
         if (piecesJointes.length > 0) {
           await addPiecesJointes(newId, [], piecesJointes);
+          piecesARattacher.current = false;
         }
         const extras = {
           liens, ebooksLies, contenuIA, rubriqueId: rubriqueIdFirestore,
@@ -536,9 +590,12 @@ const EntreeEditorPage: React.FC = () => {
 
       // Phase 54 — Notification des élèves (cahier partagé uniquement).
       // Lancée sans « await » : elle ne retarde ni ne bloque jamais l'enregistrement.
-      if (idSeanceNotif) {
+      // ★ 24/12/2026 — Une seule fois par ouverture de l'éditeur : enregistrer
+      // souvent n'envoie pas plus de notifications qu'avant.
+      if (!elevesPrevenus.current) {
+        elevesPrevenus.current = true;
         void notifierElevesSeance({
-          entreeId: idSeanceNotif,
+          entreeId: idSeance,
           cahierId,
           chapitre: form.chapitre,
           statut:   form.statut,
@@ -551,16 +608,17 @@ const EntreeEditorPage: React.FC = () => {
       const toutesEntrees = await getEntreesByCahier(cahierId, cahier.profId); // Phase 47
       const nbRealise = toutesEntrees.filter(e => e.statut === 'realise').length;
       await updateCahier(cahierId, { nombreSeancesRealise: nbRealise });
+      // Colonne de droite et contrôle des chevauchements à jour sans recharger
+      setAutresEntrees([...toutesEntrees].sort((a, b) => comparerSeancesAffichage(a, b, 'desc')));
 
       // Phase 35 — Synchronisation auto des Travaux à faire depuis l'exercice à domicile.
       // Non bloquant : une erreur ici n'annule pas la sauvegarde de la séance.
-      const seanceIdPourSync = isEdit && entreeId
-        ? entreeId
-        : (toutesEntrees.find((e) => e.chapitre === form.chapitre && e.date?.toDate?.().toISOString().slice(0, 10) === form.date)?.id ?? null);
-      if (seanceIdPourSync && cahier) {
+      // ★ 24/12/2026 — identifiant exact (avant : recherche par titre et date, qui
+      // pouvait désigner une autre séance du même jour portant le même titre).
+      {
         const rubriqueObj = cahier.rubriques?.find((r) => r.id === rubriqueIdFirestore);
         await upsertTravailDepuisExerciceDomicile({
-          seanceId:          seanceIdPourSync,
+          seanceId:          idSeance,
           chapitre:          form.chapitre,
           exerciceDomicile:  form.exerciceDomicile,
           echeanceDomicile:  form.echeanceDomicile ?? null,
@@ -589,8 +647,13 @@ const EntreeEditorPage: React.FC = () => {
         activitesNettoyees.forEach((a) => {
           if (a.rubriqueId && a.titreId) cibles.push({ rubriqueId: a.rubriqueId, titreId: a.titreId });
         });
+        // Rubriques relues juste avant d'écrire : l'éditeur peut rester ouvert
+        // longtemps, une modification faite entre-temps ne doit pas être écrasée.
+        const rubriquesActuelles = cibles.length > 0
+          ? ((await getCahierById(cahierId))?.rubriques ?? cahier.rubriques)
+          : cahier.rubriques;
         let aChange = false;
-        const rubriquesMaj = cahier.rubriques.map((r) => {
+        const rubriquesMaj = rubriquesActuelles.map((r) => {
           const ids = cibles.filter((c) => c.rubriqueId === r.id).map((c) => c.titreId);
           if (ids.length === 0 || !r.titres) return r;
           const titresMaj = r.titres.map((t) => {
@@ -603,21 +666,49 @@ const EntreeEditorPage: React.FC = () => {
           if (cibles.length === 1) {
             // Cas historique (un seul titre) : même appel qu'avant
             const r = rubriquesMaj.find((x) => x.id === cibles[0].rubriqueId);
-            if (r?.titres) await modifierRubrique(cahierId, cahier.rubriques, r.id, { titres: r.titres });
+            if (r?.titres) await modifierRubrique(cahierId, rubriquesActuelles, r.id, { titres: r.titres });
           } else {
             await updateCahier(cahierId, { rubriques: rubriquesMaj });
           }
+          setCahier(c => (c ? { ...c, rubriques: rubriquesMaj } : c));
         }
       }
 
-      navigate(`/prof/cahiers/${cahierId}`);
+      setEmpreinteEnregistree(empreinteEnvoyee);
+      setHeureEnregistrement(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+      if (fermer) navigate(`/prof/cahiers/${cahierId}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setError('Erreur : ' + msg);
+      signalerErreur('Erreur : ' + msg);
     } finally {
+      enregistrementEnCours.current = false;
       setSaving(false);
     }
   };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void enregistrer(false);
+  };
+
+  /** Hors du bouton d'envoi : même contrôle des champs obligatoires que le navigateur */
+  const validerEtEnregistrer = (fermer: boolean) => {
+    if (formRef.current && !formRef.current.reportValidity()) return;
+    void enregistrer(fermer);
+  };
+
+  // Raccourci Ctrl+S (⌘+S sur Mac) : enregistre sur place
+  const raccourciRef = useRef(validerEtEnregistrer);
+  useEffect(() => { raccourciRef.current = validerEtEnregistrer; });
+  useEffect(() => {
+    const surTouche = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault(); // pas de fenêtre « Enregistrer la page » du navigateur
+      if (!e.repeat) raccourciRef.current(false);
+    };
+    window.addEventListener('keydown', surTouche);
+    return () => window.removeEventListener('keydown', surTouche);
+  }, []);
 
   // ─────────────────────────────────────────────────────────
   if (loading) return <SkeletonDashboard />;
@@ -660,7 +751,7 @@ const EntreeEditorPage: React.FC = () => {
       </div>
 
       <div className="editor-layout">
-      <form onSubmit={handleSubmit} className="editor-layout__form">
+      <form ref={formRef} onSubmit={handleSubmit} className="editor-layout__form">
         {/* ── Informations de base (Phase 21 — inchangé) ── */}
         <section className="seance-champs" aria-label="Informations de la séance">
           <div className="form-row">
@@ -1210,7 +1301,7 @@ const EntreeEditorPage: React.FC = () => {
               : 'Ajouter un fichier'}
             <input type="file" style={{ display: 'none' }}
               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.ppt,.pptx,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.mp4,.m4v,.webm,.mov,audio/*,video/*"
-              onChange={handleFileUpload} disabled={uploadingFile} />
+              onChange={handleFileUpload} disabled={uploadingFile || saving} />
           </label>
         </div>
 
@@ -1252,14 +1343,30 @@ const EntreeEditorPage: React.FC = () => {
         <div className="editor-actions-bar">
           {/* notifierElevesSeance : cahier partagé uniquement */}
           {cahier.isPartage && (
-            <span className="editor-actions-bar__info">Cahier partagé : les élèves sont prévenus à l'enregistrement.</span>
+            <span className="editor-actions-bar__info">Cahier partagé : les élèves sont prévenus une seule fois, au premier enregistrement.</span>
           )}
+          {/* ★ 24/12/2026 — État de l'enregistrement, annoncé aussi aux lecteurs d'écran */}
+          <span
+            role="status"
+            className={`editor-actions-bar__etat${!saving && !modifie && heureEnregistrement ? ' editor-actions-bar__etat--ok' : ''}`}
+          >
+            {saving ? 'Enregistrement…'
+              : modifie ? 'Modifications non enregistrées'
+              : heureEnregistrement ? `Enregistré à ${heureEnregistrement}` : ''}
+          </span>
           <button type="button" className="btn-secondary"
             onClick={() => navigate(`/prof/cahiers/${cahierId}`)}>
-            Annuler
+            {heureEnregistrement && !modifie ? 'Fermer' : 'Annuler'}
           </button>
-          <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Enregistrement...' : isEdit ? 'Mettre à jour la séance' : 'Enregistrer la séance'}
+          {/* Enregistre puis revient au cahier (comportement historique) */}
+          <button type="button" className="btn-secondary" disabled={saving || uploadingFile}
+            onClick={() => validerEtEnregistrer(true)}>
+            Enregistrer et fermer
+          </button>
+          {/* Enregistre et reste dans l'éditeur */}
+          <button type="submit" className="btn-primary" disabled={saving || uploadingFile}
+            title="Enregistrer sans quitter la page (Ctrl+S ou ⌘+S)">
+            Enregistrer
           </button>
         </div>
       </form>
