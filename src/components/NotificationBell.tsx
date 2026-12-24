@@ -19,7 +19,7 @@ import {
   marquerToutesCommeLues,
 } from '../services/notificationService';
 import type { Notification } from '../types/notification_types';
-import { TEMPLATES_NOTIFICATION } from '../types/notification_types';
+import { presentationNotification } from '../types/notification_types';
 // ★ 19/12/2026 — seuls les liens internes sont suivis (redirections ouvertes)
 import { estLienInterneSur } from '../utils/lienInterne';
 
@@ -169,7 +169,8 @@ const NotificationBell: React.FC = () => {
             ) : (
               /* Items de notifications */
               notifications.slice(0, 5).map((notif) => {
-                const template = TEMPLATES_NOTIFICATION[notif.type];
+                // ★ 24/12/2026 — jamais undefined, même pour un type inconnu du site
+                const template = presentationNotification(notif.type);
                 return (
                   <button
                     key={notif.id}

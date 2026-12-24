@@ -26,7 +26,7 @@ import {
   supprimerNotification,
 } from '../services/notificationService';
 import type { Notification, StatutNotification, TypeNotification } from '../types/notification_types';
-import { TEMPLATES_NOTIFICATION, LABELS_TYPE_NOTIFICATION } from '../types/notification_types';
+import { LABELS_TYPE_NOTIFICATION, presentationNotification } from '../types/notification_types';
 // ★ 19/12/2026 — seuls les liens internes sont suivis (redirections ouvertes)
 import { estLienInterneSur } from '../utils/lienInterne';
 
@@ -55,7 +55,8 @@ interface NotifItemProps {
 const NotifItem: React.FC<NotifItemProps> = ({
   notif, onLire, onArchiver, onSupprimer, onNavigate,
 }) => {
-  const template = TEMPLATES_NOTIFICATION[notif.type];
+  // ★ 24/12/2026 — jamais undefined, même pour un type inconnu du site
+  const template = presentationNotification(notif.type);
   const isNonLue = notif.statut === 'non_lue';
 
   return (
@@ -101,7 +102,7 @@ const NotifItem: React.FC<NotifItemProps> = ({
             className="notif-page__item-type"
             style={{ color: template.couleur }}
           >
-            {LABELS_TYPE_NOTIFICATION[notif.type]}
+            {template.label}
           </span>
         </div>
 

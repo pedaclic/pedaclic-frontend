@@ -238,7 +238,8 @@ const NotificationComposer: React.FC = () => {
 
           <div className="notif-composer__type-grid">
             {(Object.entries(LABELS_TYPE_NOTIFICATION) as [TypeNotification, string][])
-              .filter(([type]) => !['bienvenue', 'nouveau_abonnement', 'resultat_quiz'].includes(type))
+              // Types envoyés automatiquement : non proposés à la rédaction
+              .filter(([type]) => !['bienvenue', 'nouveau_abonnement', 'resultat_quiz', 'correction'].includes(type))
               .map(([type, label]) => {
                 const t = TEMPLATES_NOTIFICATION[type];
                 return (

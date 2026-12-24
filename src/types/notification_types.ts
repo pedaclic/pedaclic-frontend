@@ -20,7 +20,8 @@ export type TypeNotification =
   | 'nouveau_abonnement'  // Confirmation d'abonnement Premium
   | 'bienvenue'           // Message d'accueil à l'inscription
   | 'seance_cahier'       // Phase 54 — séance saisie / planifiée / mise à jour
-  | 'message_forum';      // Phase 54 — nouveau message dans le forum de classe
+  | 'message_forum'       // Phase 54 — nouveau message dans le forum de classe
+  | 'correction';         // Phase 67 — évaluation surveillée corrigée (créée par le serveur Railway)
 
 /**
  * Rôles destinataires possibles
@@ -215,6 +216,13 @@ export const TEMPLATES_NOTIFICATION: Record<TypeNotification, {
     icone: '💬',
     couleur: '#047857',
   },
+  // ── Phase 67 — Évaluations surveillées (envoi automatique du serveur) ──
+  correction: {
+    titreDefaut: 'Évaluation corrigée',
+    messageDefaut: 'Votre copie a été corrigée. Votre note est disponible.',
+    icone: '📝',
+    couleur: '#7c3aed',
+  },
 };
 
 // ─── Labels affichés dans l'interface ───────────────────────
@@ -229,7 +237,33 @@ export const LABELS_TYPE_NOTIFICATION: Record<TypeNotification, string> = {
   bienvenue:          '🎓 Bienvenue',
   seance_cahier:      '📒 Cahier de textes',   // Phase 54
   message_forum:      '💬 Forum de classe',    // Phase 54
+  correction:         '📝 Évaluation corrigée', // Phase 67
 };
+
+// ─── Affichage sûr d'une notification reçue ─────────────────
+
+/**
+ * ★ 24/12/2026 — Icône, couleur et libellé d'une notification lue dans Firestore.
+ * Le type vient de la base : il peut avoir été écrit par le serveur Railway ou
+ * par une version plus récente du site, et être inconnu ici. Dans ce cas on
+ * affiche une présentation neutre au lieu de faire planter toute la page.
+ * À utiliser pour tout AFFICHAGE (cloche, page Notifications), à la place
+ * d'un accès direct à TEMPLATES_NOTIFICATION[notif.type].
+ */
+export function presentationNotification(
+  type: string | null | undefined
+): { icone: string; couleur: string; label: string } {
+  const connu = typeof type === 'string'
+    && Object.prototype.hasOwnProperty.call(TEMPLATES_NOTIFICATION, type);
+  if (!connu) return { icone: '🔔', couleur: '#64748b', label: '🔔 Notification' };
+
+  const t = type as TypeNotification;
+  return {
+    icone:   TEMPLATES_NOTIFICATION[t].icone,
+    couleur: TEMPLATES_NOTIFICATION[t].couleur,
+    label:   LABELS_TYPE_NOTIFICATION[t],
+  };
+}
 
 export const LABELS_ROLE: Record<RoleDestinataire, string> = {
   eleve:  '👨‍🎓 Élèves',
