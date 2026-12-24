@@ -342,10 +342,14 @@
 .cahier-detail-page .view-tab.active { border-bottom-color: var(--color-primary); background: none; color: var(--color-primary); }
 
 /* --- Séances : liste à gauche ; périodes et rappels à droite --- */
-.cahier-detail-page .cahier-three-col-layout { grid-template-columns: minmax(0, 1fr) 270px; grid-template-areas: "seances periodes" "seances rappels"; grid-template-rows: auto 1fr; gap: 1.25rem 2rem; }
-.cahier-detail-page .cahier-content-col { grid-area: seances; }
-.cahier-detail-page .cahier-nav-sidebar { grid-area: periodes; display: block; position: static; border: 0; border-radius: 10px; background: var(--color-bg-secondary); box-shadow: none; }
-.cahier-detail-page .cahier-sidebar-right { grid-area: rappels; display: grid; gap: 1rem; }
+.cahier-detail-page .cahier-three-col-layout { grid-template-columns: minmax(0, 1fr) 270px; grid-template-areas: "seances laterale"; gap: 1.25rem 2rem; }
+.cahier-detail-page .cahier-content-col { grid-area: seances; scroll-margin-top: calc(64px + 1rem); }
+/* ★ 24/12/2026 — La colonne reste visible pendant le défilement des séances.
+   64px = hauteur de l'en-tête fixe (Layout.css). Si elle est plus haute que
+   l'écran (petit portable, semaines dépliées), elle défile à l'intérieur. */
+.cahier-detail-page .cahier-colonne-laterale { grid-area: laterale; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-self: start; align-content: start; position: sticky; top: calc(64px + 1rem); max-height: calc(100vh - 64px - 2rem); overflow-y: auto; scrollbar-width: thin; }
+.cahier-detail-page .cahier-nav-sidebar { display: block; position: static; border: 0; border-radius: 10px; background: var(--color-bg-secondary); box-shadow: none; }
+.cahier-detail-page .cahier-sidebar-right { display: grid; gap: 1rem; }
 .cahier-detail-page .nav-sidebar-header { padding: 1rem 1rem 0.5rem; background: none; color: var(--color-text); }
 .cahier-detail-page .nav-sidebar-title { font-family: var(--font-titre); font-size: 1.1rem; letter-spacing: 0; }
 .cahier-detail-page .nav-months-list,
@@ -420,7 +424,9 @@
 @media screen and (max-width: 1024px) {
   .entree-editor-page .editor-layout { align-items: stretch; }
   .entree-editor-page .editor-layout__sidebar { width: 100%; max-height: none; }
-  .cahier-detail-page .cahier-three-col-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "seances" "periodes" "rappels"; grid-template-rows: none; }
+  .cahier-detail-page .cahier-three-col-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "seances" "laterale"; }
+  /* Une seule colonne : les périodes et rappels suivent les séances, sans être fixés */
+  .cahier-detail-page .cahier-colonne-laterale { position: static; max-height: none; overflow: visible; }
 }
 
 @media screen and (max-width: 768px) {

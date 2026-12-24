@@ -208,6 +208,19 @@ const CahierDetailPage: React.FC = () => {
   // Phase 64 — filtre « À saisir » : état SÉPARÉ de filtreStatut pour ne pas
   // élargir StatutSeance (stats, export PDF et écrans élèves restent intacts)
   const [filtreASaisir, setFiltreASaisir] = useState(false);
+
+  // ★ 24/12/2026 — La colonne « Périodes » reste visible pendant le défilement :
+  // si l'on y choisit une période depuis le bas de la page, on revient au début
+  // de la liste filtrée. Sans effet sur téléphone et tablette, ni en haut de page.
+  const colonneSeancesRef = React.useRef<HTMLDivElement>(null);
+  const remonterAuDebutDesSeances = () => {
+    if (window.matchMedia('(max-width: 1024px)').matches) return;
+    requestAnimationFrame(() => {
+      const col = colonneSeancesRef.current;
+      // 64 px = hauteur de l'en-tête fixe
+      if (col && col.getBoundingClientRect().top < 64) col.scrollIntoView({ block: 'start' });
+    });
+  };
   /* PHASE 40 — Tri par défaut : descendant (plus récent en premier).
      Permet à l'enseignant de tomber directement sur la « dernière activité »
      du cahier à l'ouverture (séances enregistrées le plus récemment).
@@ -1821,8 +1834,11 @@ const CahierDetailPage: React.FC = () => {
       {vue === 'liste' && (
         <div className="cahier-three-col-layout">
 
-          {/* ─── Colonne gauche : navigation ─────────────── */}
-          <aside className="cahier-nav-sidebar no-print">
+          {/* ─── Colonne latérale : périodes, planification, rappels ───
+              ★ 24/12/2026 — un seul bloc, qui reste visible pendant le
+              défilement des séances sur ordinateur (SeanceDesign.css). */}
+          <div className="cahier-colonne-laterale no-print">
+          <aside className="cahier-nav-sidebar no-print" onClick={e => { if ((e.target as HTMLElement).closest('button')) remonterAuDebutDesSeances(); }}>
             <div className="nav-sidebar-header">
               <span className="nav-sidebar-title">Périodes</span>
             </div>
@@ -1897,8 +1913,15 @@ const CahierDetailPage: React.FC = () => {
             )}
           </aside>
 
+          {/* Planification + rappels */}
+          <div className="cahier-sidebar-right no-print">
+            <PlanificationWidget cahier={cahier} entrees={entrees} compact />
+            <RappelWidget profId={currentUser!.uid} cahierId={cahier.id} />
+          </div>
+          </div>
+
           {/* ─── Colonne centrale : liste des entrées ─────── */}
-          <div className="cahier-content-col">
+          <div className="cahier-content-col" ref={colonneSeancesRef}>
             {/* Barre filtres + tri */}
             <div className="entrees-controls no-print">
               {/* Filtres statut */}
@@ -2284,12 +2307,6 @@ const CahierDetailPage: React.FC = () => {
                 </div>
               );
             })()}
-          </div>
-
-          {/* ─── Colonne droite : planification + rappels ─── */}
-          <div className="cahier-sidebar-right no-print">
-            <PlanificationWidget cahier={cahier} entrees={entrees} compact />
-            <RappelWidget profId={currentUser!.uid} cahierId={cahier.id} />
           </div>
         </div>
       )}
