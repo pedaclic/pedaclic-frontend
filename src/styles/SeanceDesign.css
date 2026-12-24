@@ -419,6 +419,13 @@
 
 } /* fin @media screen */
 
+/* ★ 24/12/2026 — Onglets Calendrier, Signets et Statistiques : les rappels
+   restent visibles pendant le défilement, comme dans l'onglet Séances.
+   961px : en dessous, ces onglets passent sur une seule colonne (CahierTextes.css). */
+@media screen and (min-width: 961px) {
+  .cahier-detail-page .cahier-rappels-fixes { position: sticky; top: calc(64px + 1rem); max-height: calc(100vh - 64px - 2rem); overflow-y: auto; scrollbar-width: thin; }
+}
+
 /* ════════ D. TABLETTE ET TÉLÉPHONE ════════ */
 
 @media screen and (max-width: 1024px) {

@@ -1671,7 +1671,7 @@ const CahierDetailPage: React.FC = () => {
       {vue === 'calendrier' && (
         <div className="cahier-detail-layout">
           <div><CahierCalendar cahierId={cahier.id} profId={cahier.profId} /></div>
-          <div><RappelWidget profId={currentUser!.uid} cahierId={cahier.id} /></div>
+          <div className="cahier-rappels-fixes"><RappelWidget profId={currentUser!.uid} cahierId={cahier.id} /></div>
         </div>
       )}
 
@@ -1679,7 +1679,7 @@ const CahierDetailPage: React.FC = () => {
       {vue === 'signets' && (
         <div className="cahier-detail-layout">
           <SignetFilter profId={currentUser!.uid} cahierId={cahier.id} />
-          <RappelWidget profId={currentUser!.uid} cahierId={cahier.id} />
+          <div className="cahier-rappels-fixes"><RappelWidget profId={currentUser!.uid} cahierId={cahier.id} /></div>
         </div>
       )}
 
@@ -1826,7 +1826,7 @@ const CahierDetailPage: React.FC = () => {
               nombreSeancesRealise: entrees.filter(e => e.statut === 'realise').length,
             }}
           />
-          <RappelWidget profId={currentUser!.uid} cahierId={cahier.id} />
+          <div className="cahier-rappels-fixes"><RappelWidget profId={currentUser!.uid} cahierId={cahier.id} /></div>
         </div>
       )}
 
