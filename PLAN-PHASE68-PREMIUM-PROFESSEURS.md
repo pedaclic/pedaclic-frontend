@@ -66,7 +66,7 @@
 - `/api/generate` : **contrôle et décompte du quota AVANT l'appel à l'IA**, compteur dans `quotas_ia/{uid}` (écrit uniquement par le serveur) ; Basique → `quiz_auto` seul, 10 questions max ; réponse 429 « quota atteint ».
 - `GET /api/quota` → `{ usage, limite, typesAutorises, resetLe }`.
 
-### Étape 3 — Limites Basique / Mensuel : le serveur arbitre (décision du 20/12/2026) — ✅ EN LIGNE le 20/12/2026 (site + règles `8fad287`), recette en cours
+### Étape 3 — Limites Basique / Mensuel : le serveur arbitre (décision du 20/12/2026) — ✅ EN LIGNE le 20/12/2026 (site + règles `8fad287`) ; matières classe/cahier harmonisées (site `0050d7c`, serveur PR #9 `7724d08`) ; recette en cours
 Les règles Firestore ne savent pas compter. Principe retenu : **jeton de création à usage unique**.
 Un professeur qui dépasse déjà une limite garde tout ; seul l'ajout est bloqué.
 

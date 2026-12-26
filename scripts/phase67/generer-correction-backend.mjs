@@ -32,7 +32,7 @@ await build({
   banner: {
     js:
       '/* ⚠ FICHIER GÉNÉRÉ — NE PAS MODIFIER À LA MAIN.\n' +
-      ' * Source : dépôt pedaclic-frontend, src/utils/correctionQuizAvance.ts et sujetSansCorrige.ts\n' +
+      ' * Source : dépôt pedaclic-frontend, src/utils/correctionQuizAvance.ts et sujetSansCorrige.ts, justificationQcm.ts\n' +
       ' * Générateur : scripts/phase67/generer-correction-backend.mjs\n' +
       ` * Généré le ${new Date().toISOString()} */`,
   },
@@ -41,7 +41,7 @@ await build({
 // Vérification : le module se charge et expose les fonctions attendues
 const { createRequire } = await import('node:module');
 const m = createRequire(import.meta.url)(sortie);
-for (const nom of ['corrigerQuiz', 'traduireReponses', 'sansUndefined', 'VERSION_CORRECTION', 'TYPES_EXCLUS']) {
+for (const nom of ['corrigerQuiz', 'traduireReponses', 'sansUndefined', 'repartirPoints', 'nettoyerJustifications', 'VERSION_CORRECTION', 'TYPES_EXCLUS']) {
   if (m[nom] === undefined) throw new Error(`Export manquant : ${nom}`);
 }
 console.log(`✅ Module généré (${fs.statSync(sortie).size} octets), version de correction ${m.VERSION_CORRECTION} :\n   ${sortie}`);

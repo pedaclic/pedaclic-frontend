@@ -80,13 +80,11 @@ export const NIVEAUX_SCOLAIRES: Array<{ valeur: NiveauScolaire; label: string; e
 // ─────────────────────────────────────────────────────────────
 // MATIÈRES
 // ─────────────────────────────────────────────────────────────
-export const MATIERES = [
-  'Mathématiques', 'Français', 'Physique-Chimie', 'SVT',
-  'Histoire-Géographie', 'Anglais', 'Philosophie', 'Économie',
-  'Comptabilité', 'Arabe', 'Espagnol', 'Informatique',
-  'Éducation civique', 'Littérature', 'Arts plastiques', 'EPS',
-] as const;
-export type Matiere = typeof MATIERES[number];
+// ★ Phase 68 (20/12/2026) : l'ancienne liste figée MATIERES (16 matières, non
+//   conforme à la liste réelle : « Économie », « EPS », pas de « Latin »…) est
+//   supprimée. Les matières viennent de la collection Firestore « disciplines »
+//   (hook useDisciplinesOptions), gérée dans l'espace administrateur.
+export type Matiere = string;
 
 // ─────────────────────────────────────────────────────────────
 // ANNÉES SCOLAIRES

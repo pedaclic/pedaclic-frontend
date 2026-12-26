@@ -21,6 +21,9 @@ import type { ReponseEleve } from '../../../types/quiz-advanced';
 import type { ChoixSujet, QuestionSujet } from '../../../types/evaluationSurveillee.types';
 import { htmlSur } from '../../../utils/htmlSur';
 import { MediaSupportPlayer } from '../../quiz/MediaSupport';
+// ★ Phase 69 — QCM à réponse justifiée
+import { QCMJustifie } from '../../quiz/QCMJustifie';
+import { justificationActive } from '../../../utils/justificationQcm';
 
 export interface QuestionSurveilleeProps {
   question: QuestionSujet;
@@ -76,6 +79,7 @@ export const QuestionSurveillee: React.FC<QuestionSurveilleeProps> = ({
   onCollageBloque,
 }) => {
   const base = { questionId: q.id, type: q.type };
+  const justifiee = justificationActive(q); // ★ Phase 69 (null = affichage habituel)
 
   // Bloque copier / couper / clic droit sur le SUJET (pas dans les champs de réponse)
   const bloquer = (e: React.SyntheticEvent) => e.preventDefault();
@@ -100,7 +104,25 @@ export const QuestionSurveillee: React.FC<QuestionSurveilleeProps> = ({
       </div>
 
       {/* ── Zone de réponse selon le type ── */}
-      <CorpsQuestion q={q} ordre={ordre} reponse={reponse} base={base} onReponse={onReponse} surCollage={surCollage} bloquer={bloquer} />
+      {justifiee && (q.type === 'qcm_unique' || q.type === 'qcm_multiple') ? (
+        <QCMJustifie
+          questionId={q.id}
+          multiple={q.type === 'qcm_multiple'}
+          reglage={justifiee}
+          options={ordonner(q.choix, ordre).map((c) => ({ id: c.id, html: htmlSur(c.texte) }))}
+          reponse={reponse}
+          // La réponse entière est réécrite à chaque fois : choix ET explications conservés
+          onChange={(modif, saisie) => onReponse({ ...reponse, ...base, ...modif }, saisie)}
+          rappelBareme={justifiee.points > 0
+            ? `Justification notée sur ${String(justifiee.points).replace('.', ',')}.`
+            : undefined}
+          classeConsigne="evse-aide"
+          onCollage={surCollage}
+          surCopieSujet={bloquer}
+        />
+      ) : (
+        <CorpsQuestion q={q} ordre={ordre} reponse={reponse} base={base} onReponse={onReponse} surCollage={surCollage} bloquer={bloquer} />
+      )}
     </article>
   );
 };

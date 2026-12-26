@@ -11,6 +11,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RichTextEditor } from './RichTextEditor';
 import { MediaSupportEditor } from './MediaSupport';
+// ★ Phase 69 — réglage « Réponse justifiée » des QCM
+import { JustificationEditor } from './JustificationEditor';
+import { estQcm, justificationActive, pointsJustification } from '../../utils/justificationQcm';
 import {
   QuestionAvancee,
   QuizAvanceFormData,
@@ -28,6 +31,7 @@ import {
   EssaiData,
   EnregistrementVocalData,
   MediaSupport,
+  JustificationQCM,
   QCMOption,
   DragDropItem,
   RelationPair,
@@ -191,6 +195,17 @@ export const QuizEditor: React.FC<QuizEditorProps> = ({
           return reste as QuestionAvancee;
         }
         return { ...q, media };
+      })
+    );
+  }, []);
+
+  /** ★ Phase 69 — définir / retirer la justification (null = clé supprimée, comme `media`). */
+  const updateQuestionJustification = useCallback((index: number, justification: JustificationQCM | null) => {
+    setQuestions((prev) =>
+      prev.map((q, i) => {
+        if (i !== index) return q;
+        const { justification: _retire, ...reste } = q;
+        return justification ? { ...reste, justification } : reste;
       })
     );
   }, []);
@@ -521,6 +536,7 @@ export const QuizEditor: React.FC<QuizEditorProps> = ({
               }
               onUpdate={(updates) => updateQuestion(index, updates)}
               onSetMedia={(media) => updateQuestionMedia(index, media)}
+              onSetJustification={(j) => updateQuestionJustification(index, j)}
               auteurId={auteurId}
               onDelete={() => supprimerQuestion(index)}
               onDuplicate={() => dupliquerQuestion(index)}
@@ -608,6 +624,8 @@ interface QuestionEditorItemProps {
   onUpdate: (updates: Partial<QuestionAvancee>) => void;
   /** Définit/retire le support multimédia (null = retrait). */
   onSetMedia: (media: MediaSupport | null) => void;
+  /** ★ Phase 69 — définit/retire la justification d'un QCM (null = retrait). */
+  onSetJustification: (justification: JustificationQCM | null) => void;
   /** ID de l'auteur (pour l'upload des supports dans Storage). */
   auteurId: string;
   onDelete: () => void;
@@ -625,6 +643,7 @@ const QuestionEditorItem: React.FC<QuestionEditorItemProps> = ({
   onToggle,
   onUpdate,
   onSetMedia,
+  onSetJustification,
   auteurId,
   onDelete,
   onDuplicate,
@@ -658,6 +677,7 @@ const QuestionEditorItem: React.FC<QuestionEditorItemProps> = ({
           >
             {typeIcon} {typeLabel}
           </span>
+          {justificationActive(question) && <span className="qj-etiquette">Réponse justifiée</span>}
           {!isActive && (
             <span className="question-editor__preview">
               {getPreview(question.enonce)}
@@ -721,7 +741,16 @@ const QuestionEditorItem: React.FC<QuestionEditorItemProps> = ({
               <input
                 type="number"
                 value={question.points}
-                onChange={(e) => onUpdate({ points: Number(e.target.value) })}
+                onChange={(e) => {
+                  const points = Number(e.target.value);
+                  onUpdate({
+                    points,
+                    // ★ Phase 69 — la justification ne dépasse jamais les points de la question
+                    ...(question.justification
+                      ? { justification: { ...question.justification, points: pointsJustification(points, question.justification) } }
+                      : {}),
+                  });
+                }}
                 min={1}
                 max={20}
               />
@@ -798,6 +827,16 @@ const QuestionEditorItem: React.FC<QuestionEditorItemProps> = ({
             )}
           </div>
 
+          {/* ★ Phase 69 — QCM : demander une justification (facultatif) */}
+          {estQcm(question.type) && (
+            <JustificationEditor
+              questionId={question.id}
+              points={question.points}
+              value={question.justification}
+              onChange={onSetJustification}
+            />
+          )}
+
           {/* Explication (optionnel) */}
           <div className="question-editor__field">
             <label>Explication (affichée après correction, optionnel)</label>
@@ -808,6 +847,9 @@ const QuestionEditorItem: React.FC<QuestionEditorItemProps> = ({
               minHeight={60}
               toolbar={['bold', 'italic', 'color', 'link']}
             />
+            {justificationActive(question) && (
+              <span className="qj-aide">Ce texte vous servira aussi de repère pour corriger les justifications.</span>
+            )}
           </div>
         </div>
       )}

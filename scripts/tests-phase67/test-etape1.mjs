@@ -25,6 +25,7 @@ const fichiers = [
   'src/types/evaluationSurveillee.types.ts',
   'src/utils/melangeDeterministe.ts',
   'src/utils/correctionQuizAvance.ts',
+  'src/utils/justificationQcm.ts', // ★ Phase 69 (importé par sujetSansCorrige)
   'src/utils/sujetSansCorrige.ts',
 ];
 for (const f of fichiers) {

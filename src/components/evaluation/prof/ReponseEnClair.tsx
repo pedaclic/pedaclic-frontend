@@ -17,6 +17,9 @@
 
 import React from 'react';
 import { htmlRiche } from '../../../utils/htmlSur';
+// ★ Phase 69 — explications des QCM justifiés (texte simple)
+import { justificationActive, nettoyerJustifications } from '../../../utils/justificationQcm';
+import '../../../styles/qcm-justifie.css';
 import type {
   DragDropData,
   EssaiData,
@@ -44,6 +47,14 @@ const Marque: React.FC<{ juste: boolean }> = ({ juste }) => (
 
 const normaliser = (s: string) => (s || '').trim().toLowerCase();
 const MARQUEUR_TROU = /_{2,}/g;
+
+/** ★ Phase 69 — explication écrite par l'élève : TEXTE, jamais interprété comme du HTML. */
+const Explication: React.FC<{ texte: string }> = ({ texte }) => (
+  <div className="qj-copie">
+    <span className="qj-copie__titre">Explication de l'élève</span>
+    <p className="qj-copie__texte">{texte}</p>
+  </div>
+);
 
 interface Props {
   /** Question du quiz source (avec corrigé) ; null si introuvable. */
@@ -73,7 +84,11 @@ const ReponseEnClair: React.FC<Props> = ({ question, reponse }) => {
       const choisis = new Set(
         question.type === 'qcm_unique' ? [reponse.selectedOptionId] : reponse.selectedOptionIds || []
       );
+      // ★ Phase 69 — justification demandée, ou explications déjà présentes dans la copie
+      const propre = nettoyerJustifications(reponse);
+      const justifiee = Boolean(justificationActive(question) || propre.justification || propre.justifications);
       return (
+        <>
         <ul className="evs-copie-options">
           {(data.options || []).map((o) => {
             const coche = choisis.has(o.id);
@@ -86,10 +101,23 @@ const ReponseEnClair: React.FC<Props> = ({ question, reponse }) => {
                 <Html html={o.texte} />
                 {o.isCorrect && <span className="evs-copie-etiquette">bonne réponse</span>}
                 {coche && <Marque juste={o.isCorrect} />}
+                {justifiee && !coche && o.isCorrect && <span className="qj-copie__oubli">oubliée</span>}
+                {propre.justifications?.[o.id] && <Explication texte={propre.justifications[o.id]} />}
               </li>
             );
           })}
         </ul>
+        {propre.justification && <Explication texte={propre.justification} />}
+        {justifiee && !propre.justification && !propre.justifications && (
+          <p className="evs-copie-vide">Aucune explication écrite.</p>
+        )}
+        {justifiee && question.explication && (
+          <details className="evs-copie-modele">
+            <summary>Votre explication de référence</summary>
+            <Html as="div" html={question.explication} />
+          </details>
+        )}
+        </>
       );
     }
 

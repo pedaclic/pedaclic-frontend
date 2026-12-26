@@ -1,0 +1,284 @@
+/**
+ * ============================================================
+ * PedaClic — Phase 69 : QCM À RÉPONSE JUSTIFIÉE
+ * ============================================================
+ * Préfixe : .qj-  (vérifié : inutilisé ailleurs dans le projet).
+ * Aucune classe existante n'est redéfinie ici.
+ * Conçu d'abord pour le TÉLÉPHONE : la base affiche des cartes empilées ;
+ * le tableau à deux colonnes n'apparaît que si le BLOC (et non l'écran)
+ * offre au moins 560 px de large. Un navigateur ancien, qui ignore
+ * @container, garde les cartes : tout reste utilisable.
+ * Fichier : src/styles/qcm-justifie.css
+ * ============================================================
+ */
+
+/* Texte réservé aux lecteurs d'écran */
+.qj-masque {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==================== ÉLÈVE : BLOC GÉNÉRAL ==================== */
+
+.qj-bloc {
+  position: relative;                /* retient les textes .qj-masque */
+  container-type: inline-size;       /* mesure la largeur disponible */
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Sujet surveillé : réponses proposées non sélectionnables (comme .evse-choix) */
+.qj-bloc--sujet .qj-choix {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.qj-bloc--sujet > p { margin: 0 0 10px; }
+
+/* Une réponse à cocher : toute la surface est cliquable (≥ 48 px) */
+.qj-choix {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #1f2937;
+  cursor: pointer;
+}
+.qj-choix input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--pc-600);
+}
+.qj-choix__texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.qj-choix__texte p { margin: 0; }
+.qj-choix__texte img { max-width: 100%; height: auto; }
+
+/* ==================== PRÉSENTATION 1 : TABLEAU ==================== */
+
+/* Base (téléphone) : une carte par réponse, l'explication DESSOUS */
+.qj-tableau { display: flex; flex-direction: column; gap: 10px; }
+.qj-entete { display: none; }
+.qj-ligne {
+  background: #fff;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+}
+.qj-ligne--choisie { background: var(--pc-50); border-color: var(--pc-600); }
+.qj-explication { padding: 0 14px 12px; }
+.qj-explication--fermee { display: none; }
+
+/* À partir de 560 px : vrai tableau à deux colonnes */
+@container (min-width: 560px) {
+  .qj-tableau {
+    gap: 0;
+    border: 1px solid var(--pc-200);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .qj-entete,
+  .qj-ligne {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .qj-entete {
+    background: var(--pc-600);
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .qj-entete span { padding: 11px 16px; }
+  .qj-ligne { border: 0; border-radius: 0; }
+  .qj-ligne + .qj-ligne { border-top: 1px solid var(--pc-200); }
+  .qj-ligne .qj-choix { padding: 16px; }
+  .qj-explication {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12px 16px;
+    border-left: 1px solid var(--pc-200);
+  }
+  .qj-explication--fermee { font-size: 0.85rem; color: #5b6172; }
+  /* L'en-tête de colonne remplace le libellé, gardé pour les lecteurs d'écran */
+  .qj-tableau .qj-champ__libelle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ==================== PRÉSENTATION 2 : CHAMPS SUPERPOSÉS ==================== */
+
+.qj-superpose { display: flex; flex-direction: column; gap: 8px; }
+.qj-superpose__titre { font-size: 0.88rem; font-weight: 600; }
+.qj-option { background: #fff; border: 2px solid #e5e7eb; border-radius: 10px; }
+.qj-option:hover { border-color: var(--pc-300); }
+.qj-option--choisie,
+.qj-option--choisie:hover { background: var(--pc-50); border-color: var(--pc-600); }
+.qj-superpose__explication {
+  margin-top: 6px;
+  padding: 14px;
+  background: var(--pc-50);
+  border: 1px solid var(--pc-200);
+  border-radius: 12px;
+}
+
+/* ==================== CHAMP D'EXPLICATION ==================== */
+
+.qj-champ { display: flex; flex-direction: column; gap: 6px; }
+.qj-champ__libelle { font-size: 0.88rem; font-weight: 600; color: var(--pc-700); }
+.qj-champ__texte {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 92px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;                   /* 16 px : évite le zoom automatique sur iPhone */
+  line-height: 1.45;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid var(--pc-400);
+  border-radius: 8px;
+  resize: vertical;
+}
+.qj-champ__texte::placeholder { color: #6b7280; }
+.qj-champ__texte:focus-visible { outline: 3px solid var(--pc-300); outline-offset: 1px; }
+.qj-champ__texte:disabled { background: #f3f4f6; cursor: not-allowed; }
+.qj-champ__info { display: flex; justify-content: space-between; gap: 10px; font-size: 0.8rem; font-weight: 600; }
+.qj-champ__rappel { color: #8a5a00; }                       /* rappel, jamais bloquant */
+.qj-champ__compteur { color: #4b5563; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qj-champ__compteur--proche { color: #8a5a00; }             /* à partir de 450 */
+.qj-champ__compteur--plein { color: #b02a3d; }              /* 500 atteint */
+
+/* Thème sombre : une règle générale du site assombrit les champs. Les cartes du
+   quiz restent claires, le champ doit donc le rester aussi. */
+[data-theme="dark"] .qj-champ .qj-champ__texte,
+[data-theme="dark"] .qj-reglage .qj-reglage__bareme input {
+  background: #fff;
+  color: #1f2937;
+  border-color: var(--pc-400);
+}
+[data-theme="dark"] .qj-champ .qj-champ__texte::placeholder { color: #6b7280; }
+[data-theme="dark"] .qj-champ .qj-champ__texte:disabled { background: #f3f4f6; }
+
+/* Étiquette « Réponse justifiée » à côté du type de question */
+.qj-etiquette {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  background: var(--pc-100);
+  color: var(--pc-800);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.qj-etiquettes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* ==================== RÉSULTAT DE L'ÉLÈVE (LECTURE SEULE) ==================== */
+
+.qj-lecture {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0.6rem 0;
+  padding: 12px 14px;
+  background: var(--pc-50);
+  border-radius: 8px;
+  color: #1f2937;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.qj-lecture > strong { color: var(--pc-700); }
+.qj-lecture__choix { font-weight: 600; overflow-wrap: anywhere; }
+.qj-lecture__choix p { margin: 0; }
+.qj-lecture__texte { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #1f2937; }
+.qj-lecture__vide { margin: 2px 0 0; font-style: italic; color: #5b6172; }
+.qj-lecture small { color: #5b6172; }
+
+/* ==================== PROFESSEUR : RÉGLAGE DANS L'ÉDITEUR ==================== */
+
+.qj-reglage {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #1f2937;
+}
+.qj-reglage--actif { background: var(--pc-50); border-color: var(--pc-300); }
+.qj-reglage small { font-size: 0.82rem; line-height: 1.5; color: #4b5563; }
+.qj-reglage__activer { display: flex; align-items: flex-start; gap: 0.7rem; cursor: pointer; }
+.qj-reglage__activer input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--pc-600); }
+.qj-reglage__activer span { display: flex; flex-direction: column; gap: 0.15rem; }
+.qj-reglage__activer strong { color: var(--pc-700); }
+
+.qj-reglage__presentations { display: flex; flex-wrap: wrap; gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.qj-reglage__presentations legend,
+.qj-reglage__bareme > label { margin-bottom: 0.4rem; padding: 0; font-size: 0.85rem; font-weight: 600; color: #374151; }
+.qj-presentation {
+  flex: 1 1 220px;                   /* côte à côte, empilées sur téléphone */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  background: #fff;
+  border: 2px solid var(--pc-200);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.qj-presentation--choisie { border-color: var(--pc-600); }
+.qj-presentation__titre { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; font-weight: 600; }
+.qj-presentation__titre input { width: 18px; height: 18px; margin: 0; accent-color: var(--pc-600); }
+.qj-schema { display: block; width: 100%; max-width: 300px; height: auto; }
+
+.qj-reglage__bareme { display: flex; flex-direction: column; gap: 0.4rem; }
+.qj-reglage__bareme > label { margin: 0; }
+.qj-reglage__bareme > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; font-size: 0.92rem; }
+.qj-reglage__bareme input {
+  width: 84px;
+  box-sizing: border-box;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  font-size: 16px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid var(--pc-400);
+  border-radius: 6px;
+}
+.qj-aide { display: block; margin-top: 0.35rem; font-size: 0.82rem; color: #4b5563; }
+
+/* ==================== PROFESSEUR : CORRECTION D'UNE COPIE ==================== */
+
+/* Explication de l'élève, sous la réponse cochée ou sous la liste */
+.qj-copie {
+  flex-basis: 100%;                  /* passe à la ligne dans .evs-copie-option */
+  box-sizing: border-box;
+  margin: 0.3rem 0 0;
+  padding: 0.6rem 0.8rem;
+  background: var(--color-bg, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 6px;
+}
+.qj-copie__titre { display: block; font-size: 0.8rem; font-weight: 600; color: var(--color-text-light, #4b5563); }
+.qj-copie__texte { margin: 0.2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text, #1f2937); }
+.qj-copie__oubli { font-size: 0.8rem; font-weight: 600; color: #8a5a00; }
+/* Notes : choix, justification, total */
+.qj-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; }
+.qj-notes__total { font-weight: 700; font-variant-numeric: tabular-nums; }

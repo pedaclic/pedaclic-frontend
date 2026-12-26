@@ -42,6 +42,7 @@ import type {
 } from '../types/evaluationSurveillee.types';
 import { TYPES_EXCLUS } from '../types/evaluationSurveillee.types';
 import { melanger } from './melangeDeterministe';
+import { justificationActive, pointsJustification, texteJustification } from './justificationQcm';
 
 export interface ResultatSujet {
   questions: QuestionSujet[];
@@ -105,7 +106,19 @@ export function construireSujet(quiz: QuizAvance): ResultatSujet {
           'c'
         );
         cle[q.id] = table;
-        questions.push({ ...base, type: q.type, choix });
+        // ★ Phase 69 — réglage recopié champ par champ (jamais l'explication du professeur)
+        const j = justificationActive(q);
+        questions.push({
+          ...base,
+          type: q.type,
+          choix,
+          ...(j ? {
+            justification: {
+              disposition: j.disposition === 'superpose' ? 'superpose' as const : 'tableau' as const,
+              points: pointsJustification(q.points, j),
+            },
+          } : {}),
+        });
         break;
       }
       case 'vrai_faux': {
@@ -213,6 +226,14 @@ export function traduireReponses(
 
     if (rep.selectedOptionId !== undefined) copie.selectedOptionId = t(rep.selectedOptionId);
     if (rep.selectedOptionIds) copie.selectedOptionIds = rep.selectedOptionIds.map(t);
+    // ★ Phase 69 — explications : clés retraduites, textes bornés à 500 caractères
+    if (rep.justification !== undefined) copie.justification = texteJustification(rep.justification);
+    if (rep.justifications !== undefined) {
+      copie.justifications = {};
+      if (rep.justifications && typeof rep.justifications === 'object') {
+        for (const [id, texte] of Object.entries(rep.justifications)) copie.justifications[t(id)] = texteJustification(texte);
+      }
+    }
     if (rep.ordrePropose) copie.ordrePropose = rep.ordrePropose.map(t);
     if (rep.relationsProposees) {
       const rel: Record<string, string> = {};

@@ -356,20 +356,10 @@ export const NIVEAUX_SCOLAIRES: Array<{ valeur: NiveauScolaire; label: string }>
   { valeur: 'terminale', label: 'Terminale' },
 ];
 
+// ★ Phase 68 (20/12/2026) : liste figée MATIERES_SENEGAL supprimée (inutilisée).
+//   Source unique des matières : collection Firestore « disciplines »
+//   (hook useDisciplinesOptions), gérée dans l'espace administrateur.
+
 /** Durées standard des séances au Sénégal */
 export const DUREES_SEANCE = [30, 45, 55, 60, 90, 120] as const;
 
-/** Matières principales du programme sénégalais */
-export const MATIERES_SENEGAL = [
-  'Mathématiques',
-  'Français',
-  'Sciences de la Vie et de la Terre (SVT)',
-  'Histoire-Géographie',
-  'Physique-Chimie',
-  'Anglais',
-  'Philosophie',
-  'Sciences Économiques et Sociales',
-  'Éducation Civique',
-  'Arts Plastiques',
-  'Éducation Physique et Sportive',
-] as const;

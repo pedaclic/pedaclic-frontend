@@ -33,6 +33,10 @@ import {
 import { soumettreQuiz } from '../../services/quizAdvancedService';
 import { MediaSupportPlayer } from './MediaSupport';
 import { AudioRecorder } from './AudioRecorder';
+// ★ Phase 69 — QCM à réponse justifiée (réglage facultatif des deux QCM)
+import { QCMJustifie } from './QCMJustifie';
+import { JustificationsEleve } from './JustificationsEleve';
+import { justificationActive, nettoyerJustifications } from '../../utils/justificationQcm';
 // ★ 19/12/2026 — HTML des professeurs nettoyé avant affichage (anti-XSS)
 import { htmlRiche } from '../../utils/htmlSur';
 import '../../styles/quiz-advanced.css';
@@ -76,6 +80,12 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const [result, setResult] = useState<QuizAvanceResult | null>(null);
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
   const startTime = useRef(Date.now());
+  // ★ 26/12/2026 — Fin du temps : le minuteur garde la fonction d'envoi du PREMIER
+  //   affichage (réponses vides). Il passe par cette référence, tenue à jour à chaque
+  //   affichage, pour envoyer les réponses réellement données.
+  const envoyerRef = useRef<() => void>(() => {});
+  // Un seul envoi à la fois (clic de l'élève à la dernière seconde)
+  const envoiEnCours = useRef(false);
 
   // ---- Timer ----
   useEffect(() => {
@@ -84,7 +94,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       setTempsRestant((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleSubmit(); // Soumettre automatiquement
+          envoyerRef.current(); // Soumettre automatiquement
           return 0;
         }
         return prev - 1;
@@ -128,11 +138,14 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
 
   // ---- Soumission ----
   const handleSubmit = async () => {
+    if (envoiEnCours.current) return;
+    envoiEnCours.current = true;
     setShowConfirmSubmit(false);
     setIsSubmitting(true);
 
     try {
-      const reponsesArray = Array.from(reponses.values());
+      // ★ Phase 69 — seules les explications des réponses choisies sont enregistrées
+      const reponsesArray = Array.from(reponses.values()).map(nettoyerJustifications);
       const tempsEcoule = Math.round((Date.now() - startTime.current) / 1000);
 
       const resultat = await soumettreQuiz(quiz, userId, reponsesArray, tempsEcoule);
@@ -141,9 +154,11 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     } catch (error: any) {
       toast.error('Erreur lors de la soumission : ' + error.message);
     } finally {
+      envoiEnCours.current = false;
       setIsSubmitting(false);
     }
   };
+  envoyerRef.current = handleSubmit; // toujours la version la plus récente
 
   // ---- Nombre de questions répondues ----
   const nbRepondues = reponses.size;
@@ -214,6 +229,13 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                       className="quiz-results__q-enonce"
                       dangerouslySetInnerHTML={{ __html: htmlRiche(question.enonce) }}
                     />
+                    {/* ★ Phase 69 — l'élève relit son explication avant celle du professeur */}
+                    {justificationActive(question) && (
+                      <JustificationsEleve
+                        question={question}
+                        reponse={result.reponses.find((r) => r.questionId === question.id)}
+                      />
+                    )}
                     {question.explication && (
                       <div className="quiz-results__q-explanation">
                         <strong>💡 Explication :</strong>
@@ -274,11 +296,14 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       <div className="quiz-player__question-area">
         {/* Badge type */}
         <div className="quiz-player__question-meta">
-          <span
-            className="quiz-player__type-badge"
-            style={{ backgroundColor: TYPE_QUESTION_COLORS[currentQuestion.type] }}
-          >
-            {TYPE_QUESTION_ICONS[currentQuestion.type]} {TYPE_QUESTION_LABELS[currentQuestion.type]}
+          <span className="qj-etiquettes">
+            <span
+              className="quiz-player__type-badge"
+              style={{ backgroundColor: TYPE_QUESTION_COLORS[currentQuestion.type] }}
+            >
+              {TYPE_QUESTION_ICONS[currentQuestion.type]} {TYPE_QUESTION_LABELS[currentQuestion.type]}
+            </span>
+            {justificationActive(currentQuestion) && <span className="qj-etiquette">Réponse justifiée</span>}
           </span>
           <span className="quiz-player__points">
             {currentQuestion.points} point{currentQuestion.points > 1 ? 's' : ''}
@@ -302,7 +327,17 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
 
         {/* ---- Composant de réponse selon le type ---- */}
         <div className="quiz-player__answer-area">
-          {currentQuestion.type === 'qcm_unique' && (
+          {/* ★ Phase 69 — QCM justifié : remplace les deux QCM ci-dessous si le réglage est actif */}
+          {justificationActive(currentQuestion) && (
+            <QCMJustifiePlayer
+              key={currentQuestion.id}
+              question={currentQuestion}
+              reponse={reponses.get(currentQuestion.id)}
+              onUpdate={(data) => updateReponse(currentQuestion.id, data)}
+              melangerOptions={quiz.melangerOptions}
+            />
+          )}
+          {currentQuestion.type === 'qcm_unique' && !justificationActive(currentQuestion) && (
             <QCMUniquePlayer
               question={currentQuestion}
               reponse={reponses.get(currentQuestion.id)}
@@ -310,7 +345,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
               melangerOptions={quiz.melangerOptions}
             />
           )}
-          {currentQuestion.type === 'qcm_multiple' && (
+          {currentQuestion.type === 'qcm_multiple' && !justificationActive(currentQuestion) && (
             <QCMMultiplePlayer
               question={currentQuestion}
               reponse={reponses.get(currentQuestion.id)}
@@ -550,6 +585,34 @@ const QCMMultiplePlayer: React.FC<{
         </label>
       ))}
     </div>
+  );
+};
+
+// ---- 2 bis. ★ Phase 69 — QCM À RÉPONSE JUSTIFIÉE (unique ou multiple) ----
+
+const QCMJustifiePlayer: React.FC<{
+  question: QuestionAvancee;
+  reponse?: ReponseEleve;
+  onUpdate: (data: Partial<ReponseEleve>) => void;
+  melangerOptions: boolean;
+}> = ({ question, reponse, onUpdate, melangerOptions }) => {
+  const data = question.typeData as QCMUniqueData | QCMMultipleData;
+  // Même mélange que les QCM ordinaires ; HTML des options nettoyé une seule fois
+  const options = useMemo(() => {
+    const liste = melangerOptions ? [...data.options].sort(() => Math.random() - 0.5) : data.options;
+    return liste.map((o) => ({ id: o.id, html: htmlRiche(o.texte) }));
+  }, [data.options, melangerOptions]);
+
+  return (
+    <QCMJustifie
+      questionId={question.id}
+      multiple={question.type === 'qcm_multiple'}
+      reglage={question.justification!}
+      options={options}
+      reponse={reponse}
+      onChange={(modif) => onUpdate(modif)}
+      classeConsigne="player-qcm__hint"
+    />
   );
 };
 

@@ -208,6 +208,22 @@ export interface EssaiData {
 // ==================== QUESTION UNIFIÉE ====================
 
 /**
+ * ★ Phase 69 — Réglage FACULTATIF des QCM (choix unique ou multiple) :
+ * l'élève explique son choix dans un champ de 500 caractères au maximum.
+ * Champ absent = QCM ordinaire, comportement inchangé.
+ */
+export type DispositionJustification = 'tableau' | 'superpose';
+
+export interface JustificationQCM {
+  /** tableau : une explication en face de chaque réponse choisie ;
+   *  superpose : une seule explication sous les réponses. */
+  disposition: DispositionJustification;
+  /** Points réservés à la justification, pris SUR ceux de la question
+   *  (évaluations surveillées uniquement). */
+  points: number;
+}
+
+/**
  * Interface unifiée pour une question (tous types confondus)
  * Le champ `typeData` contient les données spécifiques au type
  */
@@ -226,6 +242,8 @@ export interface QuestionAvancee {
    */
   media?: MediaSupport;
   ordre: number;                      // Ordre dans le quiz
+  /** ★ Phase 69 — QCM à réponse justifiée (absent = QCM ordinaire). */
+  justification?: JustificationQCM;
 
   // Données spécifiques selon le type
   typeData: QCMUniqueData
@@ -317,6 +335,12 @@ export interface ReponseEleve {
 
   // QCM Multiple : IDs des options cochées
   selectedOptionIds?: string[];
+
+  // ★ Phase 69 — QCM justifié : texte simple, 500 caractères au maximum
+  /** Présentation « superposée » : une explication pour l'ensemble. */
+  justification?: string;
+  /** Présentation « tableau » : { idOption: explication }. */
+  justifications?: { [optionId: string]: string };
 
   // Drag & Drop : Ordre proposé par l'élève (tableau d'IDs)
   ordrePropose?: string[];

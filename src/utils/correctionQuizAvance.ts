@@ -35,8 +35,10 @@ import type {
   EssaiData,
 } from '../types/quiz-advanced';
 
-/** Version de la logique de correction (à comparer avec celle du backend). */
-export const VERSION_CORRECTION = 1;
+/** Version de la logique de correction (à comparer avec celle du backend).
+ *  2 — Phase 69 : `corrigerQuiz` INCHANGÉE ; le serveur répartit ensuite les points
+ *  des QCM justifiés (src/utils/justificationQcm.ts). */
+export const VERSION_CORRECTION = 2;
 
 /**
  * Corriger automatiquement les réponses d'un élève

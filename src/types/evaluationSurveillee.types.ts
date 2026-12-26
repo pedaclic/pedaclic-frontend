@@ -18,7 +18,8 @@
  */
 
 import type { Timestamp } from 'firebase/firestore';
-import type { MediaSupport, ReponseEleve, TypeQuestion } from './quiz-advanced';
+import type { JustificationQCM, MediaSupport, ReponseEleve, TypeQuestion } from './quiz-advanced';
+import type { DetailJustification } from '../utils/justificationQcm';
 
 /* ─────────────────────────────────────────────────────────────
    Noms des collections (une seule source de vérité)
@@ -139,6 +140,8 @@ interface QuestionSujetBase {
   points: number;
   imageURL?: string;
   media?: MediaSupport;
+  /** ★ Phase 69 — QCM à réponse justifiée (réglage sans aucun élément de corrigé). */
+  justification?: JustificationQCM;
 }
 
 export type QuestionSujet =
@@ -226,6 +229,8 @@ export interface DetailCopie {
   /** Points fixés par le correcteur. */
   revuParCorrecteur?: boolean;
   commentaireProf?: string;
+  /** ★ Phase 69 — points répartis entre le choix et la justification. */
+  justification?: DetailJustification;
 }
 
 export interface ResultatCopie {
@@ -256,7 +261,13 @@ export interface ResultatCopie {
 }
 
 /** Revue envoyée au serveur : { questionId: { points, commentaire } }. */
-export type RevueQuestions = Record<string, { points?: number; commentaire?: string }>;
+export type RevueQuestions = Record<string, {
+  points?: number;
+  commentaire?: string;
+  /** ★ Phase 69 — QCM justifié : deux notes, additionnées par le serveur. */
+  pointsChoix?: number;
+  pointsJustification?: number;
+}>;
 
 export interface ParticipantEvaluation {
   /** = identifiant du document */

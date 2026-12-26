@@ -55,7 +55,10 @@ const LIBELLE_EVENEMENT: Record<string, string> = {
 };
 
 /** Saisie du correcteur pour une question (texte brut des champs). */
-interface Saisie { points: string; commentaire: string }
+/** ★ Phase 69 — QCM justifié : `points` = note du CHOIX, `justif` = note de l'explication. */
+interface Saisie { points: string; commentaire: string; justif?: string }
+
+const nombre = (v?: string) => Number((v ?? '').trim().replace(',', '.'));
 
 const heure = (t?: { toMillis?: () => number } | null) =>
   t?.toMillis ? new Date(t.toMillis()).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
@@ -111,7 +114,13 @@ const ProfEvaluationCopiePage: React.FC = () => {
     if (!resultat || modifie) return;
     const init: Record<string, Saisie> = {};
     resultat.detailsParQuestion.forEach((d) => {
-      init[d.questionId] = { points: String(d.pointsObtenus), commentaire: d.commentaireProf || '' };
+      init[d.questionId] = d.justification
+        ? {
+            points: String(d.justification.pointsChoix),
+            justif: d.justification.pointsJustification === null ? '' : String(d.justification.pointsJustification),
+            commentaire: d.commentaireProf || '',
+          }
+        : { points: String(d.pointsObtenus), commentaire: d.commentaireProf || '' };
     });
     setSaisie(init);
   }, [resultat, modifie]);
@@ -130,6 +139,12 @@ const ProfEvaluationCopiePage: React.FC = () => {
     let score = 0;
     for (const d of resultat.detailsParQuestion) {
       const v = Number((saisie[d.questionId]?.points ?? '').replace(',', '.'));
+      if (d.justification) {
+        // ★ Phase 69 — choix + justification (vide = pas encore notée, compte 0)
+        const j = nombre(saisie[d.questionId]?.justif);
+        score += (Number.isFinite(v) ? v : d.justification.pointsChoix) + (Number.isFinite(j) ? j : 0);
+        continue;
+      }
       score += Number.isFinite(v) ? v : d.pointsObtenus;
     }
     return resultat.scoreMax > 0 ? Math.round((score / resultat.scoreMax) * 2000) / 100 : 0;
@@ -142,13 +157,40 @@ const ProfEvaluationCopiePage: React.FC = () => {
   };
 
   /** Ne transmet que ce qui a changé ; contrôle les points avant l'envoi. */
-  const preparerRevue = (): RevueQuestions | null => {
+  const preparerRevue = (valider: boolean): RevueQuestions | null => {
     if (!resultat) return null;
     const revue: RevueQuestions = {};
-    for (const d of resultat.detailsParQuestion) {
+    for (const [i, d] of resultat.detailsParQuestion.entries()) {
       const s = saisie[d.questionId];
       if (!s) continue;
-      const entree: { points?: number; commentaire?: string } = {};
+      const entree: RevueQuestions[string] = {};
+      // ★ Phase 69 — QCM justifié : deux notes contrôlées séparément
+      if (d.justification) {
+        const j = d.justification;
+        const c = nombre(s.points);
+        if (s.points.trim() === '' || !Number.isFinite(c) || c < 0 || c > j.pointsChoixMax) {
+          toast.error(`Question ${i + 1} : points du choix invalides (entre 0 et ${j.pointsChoixMax}).`);
+          return null;
+        }
+        if (c !== j.pointsChoix) entree.pointsChoix = c;
+        const brutJ = (s.justif ?? '').trim();
+        if (brutJ === '') {
+          if (valider || j.pointsJustification !== null) {
+            toast.error(`Question ${i + 1} : notez la justification (entre 0 et ${j.pointsJustificationMax}).`);
+            return null;
+          }
+        } else {
+          const pj = nombre(brutJ);
+          if (!Number.isFinite(pj) || pj < 0 || pj > j.pointsJustificationMax) {
+            toast.error(`Question ${i + 1} : points de la justification invalides (entre 0 et ${j.pointsJustificationMax}).`);
+            return null;
+          }
+          if (pj !== j.pointsJustification) entree.pointsJustification = pj;
+        }
+        if (s.commentaire.trim() !== (d.commentaireProf || '')) entree.commentaire = s.commentaire.trim();
+        if (Object.keys(entree).length) revue[d.questionId] = entree;
+        continue;
+      }
       const brut = s.points.trim().replace(',', '.');
       const pts = Number(brut);
       if (brut === '' || !Number.isFinite(pts) || pts < 0 || pts > d.pointsMax) {
@@ -163,7 +205,7 @@ const ProfEvaluationCopiePage: React.FC = () => {
   };
 
   const envoyer = async (valider: boolean) => {
-    const revue = preparerRevue();
+    const revue = preparerRevue(valider);
     if (!revue) return;
     setEnvoi(true);
     try {
@@ -249,15 +291,15 @@ const ProfEvaluationCopiePage: React.FC = () => {
         {resultat.detailsParQuestion.map((d, i) => {
           const q = questionParId.get(d.questionId) || null;
           const enonce = q?.enonce ?? sujetParId.get(d.questionId)?.enonce ?? '';
-          const ecrit = TYPES_ECRITS.includes(d.type);
+          const ecrit = TYPES_ECRITS.includes(d.type) || Boolean(d.justification);
           const s = saisie[d.questionId] || { points: '', commentaire: '' };
           const aNoter = d.correctionManuelleRequise;
           return (
             <li key={d.questionId} className={`evs-carte evs-copie-question${d.aRelire && !d.revuParCorrecteur ? ' evs-copie-question--a-relire' : ''}`}>
               <div className="evs-copie-question-haut">
                 <span className="evs-copie-numero">Question {i + 1}</span>
-                <span className="evs-aide">{TYPE_QUESTION_LABELS[d.type] || d.type}</span>
-                {aNoter && <span className="evs-etat-corr evs-etat-corr--a_revoir">À noter</span>}
+                <span className="evs-aide">{TYPE_QUESTION_LABELS[d.type] || d.type}{d.justification ? ', réponse justifiée' : ''}</span>
+                {aNoter && <span className="evs-etat-corr evs-etat-corr--a_revoir">{d.justification ? 'Justification à noter' : 'À noter'}</span>}
                 {!aNoter && d.aRelire && !d.revuParCorrecteur && <span className="evs-etat-corr evs-etat-corr--a_revoir">À relire</span>}
                 {d.revuParCorrecteur && <span className="evs-etat-corr evs-etat-corr--validee">Revue</span>}
               </div>
@@ -267,6 +309,42 @@ const ProfEvaluationCopiePage: React.FC = () => {
 
               {/* Revue du correcteur */}
               <div className="evs-copie-revue">
+                {/* ★ Phase 69 — QCM justifié : note du choix (calculée) + note de l'explication */}
+                {d.justification ? (
+                  <div className="qj-notes">
+                    <label className="evs-copie-points">
+                      Choix (calculé)
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={d.justification.pointsChoixMax}
+                        step="any"
+                        value={s.points}
+                        onChange={(e) => changer(d.questionId, 'points', e.target.value)}
+                      />
+                      <span>/ {noteFr(d.justification.pointsChoixMax)}</span>
+                    </label>
+                    <label className="evs-copie-points">
+                      Justification
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={d.justification.pointsJustificationMax}
+                        step={0.25}
+                        value={s.justif ?? ''}
+                        placeholder="à noter"
+                        onChange={(e) => changer(d.questionId, 'justif', e.target.value)}
+                        aria-invalid={(s.justif ?? '') === '' ? true : undefined}
+                      />
+                      <span>/ {noteFr(d.justification.pointsJustificationMax)}</span>
+                    </label>
+                    <span className="qj-notes__total">
+                      Total : {noteFr(Math.round(((nombre(s.points) || 0) + (nombre(s.justif) || 0)) * 100) / 100)} / {noteFr(d.pointsMax)}
+                    </span>
+                  </div>
+                ) : (
                 <label className="evs-copie-points">
                   Points
                   <input
@@ -281,6 +359,7 @@ const ProfEvaluationCopiePage: React.FC = () => {
                   />
                   <span>/ {d.pointsMax}</span>
                 </label>
+                )}
                 {(ecrit || s.commentaire) && (
                   <label className="evs-copie-commentaire">
                     Commentaire pour l'élève (facultatif)
