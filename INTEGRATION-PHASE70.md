@@ -87,5 +87,4 @@ npm run deploy:prod
 - **4e A** : dans le tableur, MG = MD ÷ 2 tant que la composition est vide. PedaClic affiche alors la moyenne des devoirs.
 - **Trois épreuves = trois feuilles** : la « Synthèse Générale » n'a pas d'équivalent dans PedaClic.
 - Nom de famille en deux mots : PedaClic met en majuscules et trie sur le dernier mot (comportement existant).
-- Un élève sans compte qui rejoint ensuite la classe avec son code apparaît **en double** : le rattachement
-  de son compte à sa fiche (et à ses notes) n'existe pas encore. À faire avant de distribuer le code.
+- Un élève importé qui rejoint ensuite la classe avec son code : voir le rattachement, `INTEGRATION-PHASE72.md`.

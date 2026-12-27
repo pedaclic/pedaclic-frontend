@@ -31,6 +31,9 @@ import '../../styles/InscriptionDirecte.css'; // Styles du modal
 // ★ Phase 70 — import d'une feuille Google Sheets (élèves + notes)
 import ImportSheetsPanel, { type VerrouImport } from './ImportSheetsPanel';
 import { analyserTableau } from '../../utils/importTableur';
+// ★ Phase 72 — relier le compte d'un élève à sa fiche importée
+import RattachementComptes from './RattachementComptes';
+import { proposerRattachements } from '../../utils/rattachement';
 
 // ─────────────────────────────────────────────────────────────
 // TYPES
@@ -42,6 +45,8 @@ interface InscriptionDirecteModalProps {
   profId: string;
   onClose: () => void;
   onSuccess?: () => void;
+  /** ★ Phase 72 — onglet affiché à l'ouverture (« recherche » par défaut) */
+  ongletInitial?: 'recherche' | 'bulk' | 'liste';
 }
 
 const DEBOUNCE_MS = 400;
@@ -56,10 +61,11 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
   profId,
   onClose: fermerModal,
   onSuccess,
+  ongletInitial = 'recherche',
 }) => {
   const confirmDlg = useConfirm();
   // Phase 36 — 3e onglet "bulk" pour inscrire plusieurs élèves en une fois
-  const [onglet, setOnglet] = useState<'recherche' | 'bulk' | 'liste'>('recherche');
+  const [onglet, setOnglet] = useState<'recherche' | 'bulk' | 'liste'>(ongletInitial);
   const [termeRecherche, setTermeRecherche] = useState('');
   const [resultats, setResultats] = useState<EleveResultat[]>([]);
   const [chargementRecherche, setChargementRecherche] = useState(false);
@@ -97,6 +103,7 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
   const [sourceLot, setSourceLot] = useState<'sheets' | 'texte'>('sheets');
   const verrouImport = useRef<VerrouImport>('libre');
   const importModifie = useRef(false);
+  const rattachementEnCours = useRef(false);
   const surVerrou = useCallback((v: VerrouImport) => { verrouImport.current = v; }, []);
 
   /**
@@ -105,7 +112,7 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
    * fenêtre, ce qui ferait disparaître le bilan et « Annuler cet import ».
    */
   const onClose = useCallback(() => {
-    if (verrouImport.current === 'encours') return;
+    if (verrouImport.current === 'encours' || rattachementEnCours.current) return;
     fermerModal();
     if (importModifie.current) { importModifie.current = false; onSuccess?.(); }
   }, [fermerModal, onSuccess]);
@@ -534,6 +541,9 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  // ★ Phase 72
+  const nbARattacher = proposerRattachements(inscrits).length;
+
   // ── Formatage date Firestore Timestamp
   const formatDate = (ts: { toDate?: () => Date }) => {
     try {
@@ -597,6 +607,8 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
           >
             📋 Élèves inscrits
             {inscrits.length > 0 && <span className="idm-badge">{inscrits.length}</span>}
+            {/* ★ Phase 72 — comptes en attente de rattachement */}
+            {nbARattacher > 0 && <span className="rat-pastille" title="Comptes à rattacher">{nbARattacher} à relier</span>}
           </button>
         </div>
 
@@ -702,8 +714,8 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
                 </div>
                 <p className="idm-offline-card__desc">
                   Inscrivez-le manuellement pour continuer à suivre ses <strong>absences</strong> et
-                  ses <strong>notes</strong>. Vous pourrez relier son compte plus tard, dès qu'il
-                  l'aura créé, via la recherche ci-dessus.
+                  ses <strong>notes</strong>. Quand il aura créé son compte et rejoint la classe,
+                  vous relierez les deux dans l'onglet « Élèves inscrits ».
                 </p>
                 <form className="idm-offline-card__form" onSubmit={handleInscrireOffline}>
                   <input
@@ -951,6 +963,18 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
 
           {onglet === 'liste' && (
             <div className="idm-panneau-liste">
+              {/* ★ Phase 72 — relier un compte à une fiche sans compte */}
+              <RattachementComptes
+                groupeId={groupeId}
+                profId={profId}
+                inscrits={inscrits}
+                onOccupe={(enCours) => { rattachementEnCours.current = enCours; }}
+                onModifie={async () => {
+                  importModifie.current = true;
+                  // Sans l'indicateur de chargement : le message de réussite reste en place
+                  setInscrits(await getAllInscriptionsGroupe(groupeId));
+                }}
+              />
               {chargementListe && (
                 <div className="idm-chargement">
                   <span className="idm-spinner" aria-hidden="true" />

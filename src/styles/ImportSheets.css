@@ -106,3 +106,27 @@ ul.imp-message, .imp-message ul { margin: 0; padding-left: 1.75rem; }
   .imp-actions--collees { bottom: -1rem; }
   .imp-blocage { order: -1; flex-basis: 100%; text-align: left; }   /* message au-dessus des boutons */
 }
+
+/* ══════════════════════════════════════════════════════════════
+   Phase 72 — Rattachement des comptes (onglet « Élèves inscrits »)
+   ══════════════════════════════════════════════════════════════ */
+.rat { padding-bottom: 1rem; border-bottom: 1px solid var(--pc-200); }
+.rat-pastille { padding: 0.1rem 0.45rem; border-radius: 6px; background: var(--pc-safran, #f2b544); color: #171a45; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.rat .idm-btn { box-sizing: border-box; min-height: 44px; }
+
+/* Confirmation : l'adresse du compte est l'élément à vérifier */
+.rat-confirmation { display: flex; flex-direction: column; gap: 0.75rem; }
+.rat-email { margin: 0; font-size: 1rem; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.rat-conflits { margin: 0; padding: 0.75rem 0.875rem; border: 1px solid #fde68a; border-radius: 6px; font-size: 0.875rem; }
+.rat-conflits legend { padding: 0 0.35rem; font-weight: 700; }
+.rat-conflits ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+.rat-conflits label { display: flex; align-items: center; gap: 0.5rem; min-height: 36px; cursor: pointer; }
+
+/* Rattachement manuel et comptes déjà rattachés, repliés par défaut */
+.rat-details summary { min-height: 36px; padding: 0.4rem 0; font-size: 0.875rem; font-weight: 600; color: var(--pc-700); cursor: pointer; }
+.rat-manuel { display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; }
+.rat-manuel label { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: #374151; }
+
+@media (max-width: 560px) {
+  .rat-ligne > button { flex: 1; justify-content: center; text-align: center; }
+}

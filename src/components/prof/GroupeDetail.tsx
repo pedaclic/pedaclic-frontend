@@ -61,6 +61,8 @@ import {
 // ✨ Formatage "Prénoms NOM" (dernier mot en MAJUSCULES)
 //    + tri alphabétique par nom de famille
 import { formatEleveNom, compareParNomFamille } from '../../utils/formatNom';
+// ★ Phase 72 — élèves importés qui ont rejoint la classe avec leur compte
+import { proposerRattachements } from '../../utils/rattachement';
 import {
   creerTravailAFaire,
   getTravauxByGroupe,
@@ -901,6 +903,9 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
   const [draftSexeAutre, setDraftSexeAutre] = useState<string>('');
   const [savingSexeEleveId, setSavingSexeEleveId] = useState<string | null>(null);
   const [modalInscriptionOuvert, setModalInscriptionOuvert] = useState(false);
+  // ★ Phase 72 — ouvre la fenêtre directement sur les comptes à rattacher
+  const [ouvrirSurListe, setOuvrirSurListe] = useState(false);
+  const nbARattacher = proposerRattachements(inscriptions).length;
   // Phase 38 — Modale Bulletin de suivi (absences/retards) ouverte ?
   const [modalBulletinOuvert, setModalBulletinOuvert] = useState(false);
 
@@ -1829,6 +1834,19 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
         <div className="prof-alert prof-alert-error">
           ❌ {error}
           <button onClick={() => setError(null)} className="prof-alert-close">✕</button>
+        </div>
+      )}
+
+      {/* ★ Phase 72 — un élève importé vient de rejoindre la classe avec son compte */}
+      {nbARattacher > 0 && (
+        <div className="groupe-rattachement" role="status">
+          <span>
+            {nbARattacher === 1 ? 'Un élève a rejoint la classe avec son compte.' : `${nbARattacher} élèves ont rejoint la classe avec leur compte.`}
+            {' '}Un rattachement à la fiche évite le doublon et rend à l’élève ses notes.
+          </span>
+          <button className="prof-btn prof-btn-primary prof-btn-sm" onClick={() => { setOuvrirSurListe(true); setModalInscriptionOuvert(true); }}>
+            Vérifier
+          </button>
         </div>
       )}
 
@@ -3557,7 +3575,8 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
           groupeId={groupe.id}
           groupeNom={groupe.nom}
           profId={currentUser.uid}
-          onClose={() => setModalInscriptionOuvert(false)}
+          ongletInitial={ouvrirSurListe ? 'liste' : undefined}
+          onClose={() => { setModalInscriptionOuvert(false); setOuvrirSurListe(false); }}
           onSuccess={chargerDonneesGroupe}
         />
       )}

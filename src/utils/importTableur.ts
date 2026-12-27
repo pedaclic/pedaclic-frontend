@@ -282,7 +282,7 @@ function distance(a: string, b: string): number {
 }
 
 /** Noms voisins : l'un contient l'autre, ou un seul mot diffère de 1 ou 2 lettres */
-function voisins(a: string, b: string): boolean {
+export function voisins(a: string, b: string): boolean {
   const [x, y] = [mots(a), mots(b)].sort((p, q) => p.length - q.length);
   const reste = [...y];
   const absents = x.filter((m) => { const i = reste.indexOf(m); if (i >= 0) reste.splice(i, 1); return i < 0; });

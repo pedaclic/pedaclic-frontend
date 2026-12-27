@@ -2129,3 +2129,11 @@
   border-radius: 6px; background: #fef2f2; color: #991b1b;
   font-size: 0.875rem; line-height: 1.5;
 }
+
+/* ★ Phase 72 — comptes d'élèves à rattacher à leur fiche */
+.groupe-rattachement {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  margin: 0 0 1rem; padding: 0.75rem 1rem;
+  border-radius: 6px; background: var(--pc-50); color: var(--pc-800); font-size: 0.9375rem;
+}
+.groupe-rattachement > span { flex: 1 1 16rem; }
