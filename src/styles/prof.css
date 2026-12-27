@@ -2122,3 +2122,10 @@
   border-color: #334155;
   border-left-color: #3b82f6;
 }
+
+/* ★ Phase 71 — suivi du jour impossible à charger (onglet Appel) */
+.groupe-suivi-alerte {
+  margin: 0 0 0.75rem; padding: 0.625rem 0.875rem;
+  border-radius: 6px; background: #fef2f2; color: #991b1b;
+  font-size: 0.875rem; line-height: 1.5;
+}

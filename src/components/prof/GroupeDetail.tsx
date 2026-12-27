@@ -51,6 +51,8 @@ import {
   calculerAbsencesSeancePrecedente,
   notifierParents,
 } from '../../services/suiviSeanceService';
+// ★ Phase 71 — échec d'enregistrement du suivi signalé au professeur
+import { useToast } from '../../contexts/ToastContext';
 import type { SuiviSeanceEleve, TonaliteObservation } from '../../types/groupeAbsences.types';
 import {
   TONALITE_OBSERVATION_LABELS,
@@ -168,6 +170,9 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
   //    optimistes : on met à jour ce state IMMÉDIATEMENT puis on lance
   //    la persistance Firestore + la notification parent en parallèle.
   const [suiviMap, setSuiviMap] = useState<Record<string, Partial<SuiviSeanceEleve>>>({});
+  // ★ Phase 71 — le suivi déjà saisi n'a pas pu être relu
+  const [suiviIllisible, setSuiviIllisible] = useState(false);
+  const { toast } = useToast();
   // Date du jour utilisée comme clé pour le suivi (YYYY-MM-DD)
   const dateJour = new Date().toISOString().slice(0, 10);
   // Edition en cours d'une observation (eleveId → texte en cours de saisie)
@@ -361,11 +366,13 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
         });
         setSuiviMap(map);
         setDraftObs(drafts);
+        setSuiviIllisible(false);
       } catch (err) {
-        // Suivi indisponible (par exemple : règles Firestore non
-        // appliquées). On ne casse pas le tableau — les colonnes
-        // « suivi » resteront simplement vides / éditables.
+        // Suivi indisponible (réseau, règles Firestore…). On ne casse pas
+        // le tableau, mais ★ Phase 71 : on le DIT, car des cases vides
+        // feraient croire que rien n'a été saisi aujourd'hui.
         console.error('[AppelSuiviTable] chargement suivi du jour :', err);
+        if (!cancelled) setSuiviIllisible(true);
       }
     })();
     return () => { cancelled = true; };
@@ -375,7 +382,10 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
    * 🆕 Helper de PATCH OPTIMISTE :
    *   1. Met à jour le state local immédiatement (réactivité UI).
    *   2. Persiste en arrière-plan via `upsertSuiviSeance`.
-   *   3. Notifie les parents en temps réel selon le type de patch.
+   *   3. Notifie les parents selon le type de patch.
+   * ★ Phase 71 : si l'enregistrement échoue, la saisie est annulée à
+   *   l'écran, le professeur est prévenu et les parents NE SONT PAS
+   *   notifiés d'un fait qui n'est enregistré nulle part.
    */
   const patchSuivi = async (
     eleveId: string,
@@ -387,6 +397,9 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
       message: string;
     },
   ) => {
+    // Valeurs à rétablir en cas d'échec
+    const avant = suiviMap[eleveId] || {};
+
     // 1) Update optimiste — l'écran reflète tout de suite la saisie.
     setSuiviMap((prev) => ({
       ...prev,
@@ -398,6 +411,20 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
       await upsertSuiviSeance(groupeId, dateJour, eleveId, eleveNom, profId, patch);
     } catch (err) {
       console.error('[AppelSuiviTable] erreur enregistrement suivi :', err);
+      setSuiviMap((prev) => {
+        const actuel = { ...(prev[eleveId] || {}) } as Record<string, unknown>;
+        for (const [cle, valeur] of Object.entries(patch)) {
+          // On ne touche pas à une valeur ressaisie entre-temps
+          if (actuel[cle] === valeur) actuel[cle] = (avant as Record<string, unknown>)[cle];
+        }
+        return { ...prev, [eleveId]: actuel as Partial<SuiviSeanceEleve> };
+      });
+      toast.error(
+        `Suivi de ${formatEleveNom(eleveNom)} non enregistré` +
+        `${(err as { code?: string })?.code === 'permission-denied' ? ' : accès refusé.' : '. Vérifiez votre connexion et réessayez.'}`,
+        6000,
+      );
+      return;
     }
 
     // 3) Notification temps réel des parents si demandée (canal in-app).
@@ -425,6 +452,14 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
   });
 
   return (
+    <>
+    {/* ★ Phase 71 — suivi du jour illisible : ne pas laisser croire qu'il est vide */}
+    {suiviIllisible && (
+      <p className="groupe-suivi-alerte" role="alert">
+        Le suivi déjà saisi aujourd’hui n’a pas pu être chargé. Les colonnes Observation, Matériel et Travail
+        peuvent être incomplètes : rechargez la page avant de les modifier.
+      </p>
+    )}
     <table className="groupe-eleves-table groupe-appel-suivi-table">
       <thead>
         <tr>
@@ -625,6 +660,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
                 <input
                   type="text"
                   placeholder="Observation du jour…"
+                  maxLength={500}
                   value={draftObs[e.eleveId] ?? ''}
                   onChange={(ev) => setDraftObs((d) => ({ ...d, [e.eleveId]: ev.target.value }))}
                   onBlur={(ev) => {
@@ -716,6 +752,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
         })}
       </tbody>
     </table>
+    </>
   );
 }
 

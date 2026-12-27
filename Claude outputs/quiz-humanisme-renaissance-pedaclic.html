@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>L'Humanisme et la Renaissance (Français 2nde)</title></head>
+<body><p>Fichier à importer dans PedaClic (Importer un quiz externe).</p>
+<script>
+const QUESTION_BANK = [
+  {
+    "id": "q1",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quel a été l'impact majeur de l'invention de l'imprimerie par Gutenberg vers 1450 sur la vie intellectuelle et culturelle en Europe ?",
+    "prompt": "",
+    "explanation": "La mécanisation de la reproduction des livres a réduit le temps de copie manuel de plusieurs mois à une production en grande quantité, démocratisant ainsi l'accès à la connaissance. Réponses fausses : « Elle a entraîné l'abandon immédiat du latin au profit exclusif des langues vernaculaires dans toute l'Europe » : Bien que la diffusion des langues nationales s'exprime plus tard, le latin reste très largement employé au début de l'imprimerie, notamment par les érudits. « Elle a restreint la circulation des écrits profanes en centralisant la production auprès des autorités ecclésiastiques » : L'imprimerie a eu l'effet inverse en décentralisant la diffusion du savoir au-delà des scriptoria monastiques. « Elle a rendu la création littéraire totalement indépendante des financements royaux et nobles » : Le développement de l'imprimerie n'a pas mis fin au mécénat, qui est resté crucial pour le soutien économique des lettrés.",
+    "options": [
+      "Elle a rendu la création littéraire totalement indépendante des financements royaux et nobles.",
+      "Elle a restreint la circulation des écrits profanes en centralisant la production auprès des autorités ecclésiastiques.",
+      "Elle a permis une diffusion rapide et massive des livres, faisant sortir le savoir des monastères pour l'étendre aux universités et aux villes.",
+      "Elle a entraîné l'abandon immédiat du latin au profit exclusif des langues vernaculaires dans toute l'Europe."
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q2",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "En 1530, le roi François Iᵉʳ fonde le Collège des lecteurs royaux (futur Collège de France). Quel était l'objectif principal d'une telle initiative de mécénat ?",
+    "prompt": "",
+    "explanation": "Le mécénat royal offrait des ressources et un statut institutionnel aux érudits pour enseigner le grec, l'hébreu et le latin hors du cadre théologique traditionnel. Réponses fausses : « Imposer le français comme unique langue de rédaction pour les traités de médecine et de droit » : Le statut du français dans l'administration a été réglé par un acte législatif distinct (l'ordonnance de Villers-Cotterêts en 1539), non par la création de cet établissement d'enseignement. « Former une armée de théologiens catholiques chargés de censurer l'imprimerie européenne » : Le Collège des lecteurs royaux visait à promouvoir les études humanistes et la curiosité intellectuelle plutôt qu'à renforcer la censure théologique de la Sorbonne. « Remplacer l'étude des textes grecs et latins par l'enseignement exclusif des découvertes maritimes » : L'institution privilégiait au contraire le retour aux langues et aux textes de l'Antiquité classique.",
+    "options": [
+      "Protéger les lettrés et favoriser un enseignement rénové fondé sur les disciplines humanistes et les langues anciennes.",
+      "Imposer le français comme unique langue de rédaction pour les traités de médecine et de droit.",
+      "Remplacer l'étude des textes grecs et latins par l'enseignement exclusif des découvertes maritimes.",
+      "Former une armée de théologiens catholiques chargés de censurer l'imprimerie européenne."
+    ],
+    "type": "qcm",
+    "correctIndex": 0
+  },
+  {
+    "id": "q3",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Parmi les propositions suivantes, lesquelles constituent des principes fondamentaux de la pensée humaniste du XVIe siècle ?",
+    "prompt": "",
+    "explanation": "L'humanisme replace l'être humain au centre de la réflexion philosophique, affirmant sa capacité à se perfectionner par l'instruction. Les humanistes cherchent à retrouver la pureté des sources grecques et latines sans passer par les commentaires médiévaux. Le mouvement privilégie le libre examen et la discussion rationnelle au détriment du simple respect de l'autorité académique traditionnelle. Réponses fausses : « Le rejet total de toute dimension spirituelle ou religieuse dans la culture savante » : Les humanistes du XVIe siècle demeurent profondément chrétiens et cherchent souvent à réconcilier foi chrétienne et culture antique.",
+    "options": [
+      "L'exercice de l'esprit critique et la remise en question des dogmes répétés aveuglément.",
+      "Le rejet total de toute dimension spirituelle ou religieuse dans la culture savante.",
+      "La confiance en l'homme, en sa raison et en l'éducabilité de son esprit.",
+      "Le retour direct aux textes antiques par l'étude des langues d'origine."
+    ],
+    "type": "multi-qcm",
+    "correctIndices": [
+      0,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q4",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Dans le cadre des méthodes intellectuelles de la Renaissance, comment se définit la « philologie » ?",
+    "prompt": "",
+    "explanation": "La philologie permet d'analyser la langue originelle des écrits grecs ou latins pour en corriger les erreurs de transmission accumulées au Moyen Âge. Réponses fausses : « L'art de composer des poèmes de quatorze vers basés sur la métrique italienne » : Cette définition correspond à la structure formelle du sonnet, non à la discipline philologique. « La théorie philosophique soutenant qu'aucune civilisation n'est supérieure aux autres » : Ce concept renvoie au relativisme culturel, théorisé notamment par Montaigne. « L'enseignement théologique fondé sur la mémorisation exclusive des sentences scolastiques » : La philologie s'oppose précisément aux méthodes scolastiques en s'appuyant sur l'analyse critique des sources textuelles.",
+    "options": [
+      "L'art de composer des poèmes de quatorze vers basés sur la métrique italienne.",
+      "L'étude scientifique, linguistique et critique des textes anciens afin de les restituer fidèlement.",
+      "La théorie philosophique soutenant qu'aucune civilisation n'est supérieure aux autres.",
+      "L'enseignement théologique fondé sur la mémorisation exclusive des sentences scolastiques."
+    ],
+    "type": "qcm",
+    "correctIndex": 1
+  },
+  {
+    "id": "q5",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quelle est la portée majeure de l'ordonnance de Villers-Cotterêts promulguée en 1539 ?",
+    "prompt": "",
+    "explanation": "Cette ordonnance constitue une étape décisive dans la valorisation et l'institutionnalisation de la langue française face au latin. Réponses fausses : « Elle autorise le culte protestant dans l'ensemble des villes de France » : La liberté de culte sera abordée plus tard par des traités de paix comme l'édit de Nantes en 1598. « Elle interdit la vente d'ouvrages imprimés non validés par l'Université de Paris » : L'ordonnance vise l'harmonisation du droit administratif et judiciaire, non l'organisation de la censure des livres. « Elle crée la constellation poétique de la Pléiade pour réformer la poésie nationale » : La Pléiade est un regroupement privé de poètes et non une création législative ou royale.",
+    "options": [
+      "Elle crée la constellation poétique de la Pléiade pour réformer la poésie nationale.",
+      "Elle autorise le culte protestant dans l'ensemble des villes de France.",
+      "Elle interdit la vente d'ouvrages imprimés non validés par l'Université de Paris.",
+      "Elle rend obligatoire l'usage du français dans tous les actes administratifs et juridiques du royaume."
+    ],
+    "type": "qcm",
+    "correctIndex": 3
+  },
+  {
+    "id": "q6",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Dans L'Éloge de la folie (1511), quel procédé et quel objectif Érasme emploie-t-il pour faire la critique de son époque ?",
+    "prompt": "",
+    "explanation": "En donnant la parole à la Folie elle-même, Érasme pointe avec humour et érudition les travers des institutions de son temps tout en prônant la tolérance. Réponses fausses : « Il adopte la forme du manifeste poétique pour condamner l'usage du grec et du latin » : Érasme a rédigé son œuvre en latin et n'a jamais rejeté les langues anciennes qu'il maîtrisait parfaitement. « Il rédige un traité tragique pour inciter les princes à entrer en guerre contre les réformateurs » : L'auteur était au contraire un fervent défenseur de la paix et du dialogue irénique en Europe. « Il compose une autobiographie introspective pour expliquer son renoncement à la foi chrétienne » : Érasme est resté attaché à l'Église catholique tout en préconisant sa réforme interne.",
+    "options": [
+      "Il utilise la satire et l'ironie pour dénoncer les abus des ecclésiastiques et l'aveuglement des théologiens.",
+      "Il rédige un traité tragique pour inciter les princes à entrer en guerre contre les réformateurs.",
+      "Il adopte la forme du manifeste poétique pour condamner l'usage du grec et du latin.",
+      "Il compose une autobiographie introspective pour expliquer son renoncement à la foi chrétienne."
+    ],
+    "type": "qcm",
+    "correctIndex": 0
+  },
+  {
+    "id": "q7",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quelles caractéristiques définissent le projet éducatif et littéraire de François Rabelais dans Pantagruel et Gargantua ?",
+    "prompt": "",
+    "explanation": "Rabelais ridiculise les précepteurs scolastiques qui abrutissent les géants par un enseignement mécanique. Le programme d'instruction de Gargantua associe la connaissance de toutes les disciplines à l'exercice physique et moral. L'abbaye fictive repose sur l'idée que des personnes bien nées et éduquées se dirigent naturellement vers la vertu. Réponses fausses : « L'interdiction stricte de recourir au rire ou au comique pour aborder des sujets sérieux » : Rabelais affirme explicitement dans son avis au lecteur que « le rire est le propre de l'homme » et sert de vecteur au savoir.",
+    "options": [
+      "L'interdiction stricte de recourir au rire ou au comique pour aborder des sujets sérieux.",
+      "La proposition d'un lieu d'épanouissement libre illustré par l'abbaye de Thélème.",
+      "L'idéal d'une formation encyclopédique où le développement du corps accompagne celui de l'esprit.",
+      "Le rejet des méthodes d'apprentissage médiévales fondées sur le par cœur et la répétion."
+    ],
+    "type": "multi-qcm",
+    "correctIndices": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q8",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Comment s'interprète la célèbre formule de Rabelais : « Science sans conscience n'est que ruine de l'âme » ?",
+    "prompt": "",
+    "explanation": "Pour l'humaniste, l'accumulation du savoir devient dangereuse ou néfaste si elle n'est pas guidée par le sens du bien et la conscience morale. Réponses fausses : « Les découvertes scientifiques doivent primer sur toute considération religieuse ou philosophique » : Cette interprétation inverserait la pensée de Rabelais en séparant totalement le savoir de la morale. « L'enseignement théologique doit bannir toute forme d'étude des sciences naturelles » : Rabelais encourage l'étude passionnée de la nature et des sciences, à condition qu'elle soit habitée par la conscience. « Le doute méthodologique rend impossible toute certitude scientifique chez l'être humain » : La citation porte sur l'exigence morale liée au savoir, non sur une posture de scepticisme absolu.",
+    "options": [
+      "Les découvertes scientifiques doivent primer sur toute considération religieuse ou philosophique.",
+      "Le doute méthodologique rend impossible toute certitude scientifique chez l'être humain.",
+      "L'enseignement théologique doit bannir toute forme d'étude des sciences naturelles.",
+      "L'acquisition de connaissances intellectuelles doit s'accompagner d'une réflexion éthique et morale."
+    ],
+    "type": "qcm",
+    "correctIndex": 3
+  },
+  {
+    "id": "q9",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quelle est la règle unique guidant la communauté d'êtres cultivés dans l'abbaye de Thélème imaginée par Rabelais ?",
+    "prompt": "",
+    "explanation": "Cette devise traduit l'optimisme humaniste selon lequel une éducation accomplie rend la contrainte inutile, la liberté menant naturellement à la vertu. Réponses fausses : « Que sais-je ? » : Cette devise est celle de Michel de Montaigne et exprime son scepticisme individuel. « Cueillez dès aujourd'hui les roses de la vie » : Ce vers appartient à Ronsard et illustre le motif du carpe diem. « Science sans conscience » : Il s'agit d'un avertissement éthique tiré de la lettre de Gargantua à Pantagruel, et non de la devise de l'abbaye.",
+    "options": [
+      "« Fais ce que voudras »",
+      "« Que sais-je ? »",
+      "« Science sans conscience »",
+      "« Cueillez dès aujourd'hui les roses de la vie »"
+    ],
+    "type": "qcm",
+    "correctIndex": 0
+  },
+  {
+    "id": "q10",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quel ouvrage de Joachim du Bellay, paru en 1549, s'affirme comme le manifeste de la Pléiade ?",
+    "prompt": "",
+    "explanation": "Dans cet ouvrage théorique, Du Bellay soutient que le français possède le potentiel nécessaire pour rivaliser avec les langues antiques si on l'enrichit convenablement. Réponses fausses : « Les Regrets » : Les Regrets est un recueil poétique de Du Bellay centré sur l'exil et la nostalgie, publié plus tard en 1558. « Sonnets pour Hélène » : Ce recueil de poèmes d'amour est l'œuvre de Pierre de Ronsard, publiée en 1578. « L'Éloge de la folie » : Ce texte philosophique et satirique en prose a été rédigé par Érasme en 1511.",
+    "options": [
+      "L'Éloge de la folie",
+      "Les Regrets",
+      "La Défense et illustration de la langue française",
+      "Sonnets pour Hélène"
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q11",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quelles démarches font partie du programme esthétique préconisé par la Pléiade pour rénover la poésie française ?",
+    "prompt": "",
+    "explanation": "Les poètes de la Pléiade voulaient accroître les ressources verbales de la langue française pour lui donner plus de noblesse. L'imitation des maîtres n'était pas une copie servile mais une assimilation créative destinée à surpasser les anciens. Le groupe rejette les formes médiévales jugées désuètes au profit de structures métriques régulières et ambitieuses. Réponses fausses : « Bannir toute référence à la mythologie grecque et romaine pour préserver la pureté nationale » : Au contraire, la Pléiade a abondamment nourri sa poésie d'images et de références mythologiques gréco-romaines.",
+    "options": [
+      "Privilégier des formes poétiques nobles ou nouvelles comme le sonnet, l'ode et l'élégie.",
+      "Bannir toute référence à la mythologie grecque et romaine pour préserver la pureté nationale.",
+      "Imiter les modèles antiques (Homère, Virgile) et italiens (Pétrarque) pour réussir à les dépasser.",
+      "Enrichir le lexique français en créant des mots ou en empruntant aux dialectes et aux langues anciennes."
+    ],
+    "type": "multi-qcm",
+    "correctIndices": [
+      0,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q12",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quelle est la structure formelle précise d'un sonnet tel qu'il est pratiqué par les poètes de la Pléiade ?",
+    "prompt": "",
+    "explanation": "Cette forme fixe issue du modèle italien s'impose au XVIe siècle comme le cadre privilégié de la poésie lyrique. Réponses fausses : « Un poème de 12 vers alternant strophes de trois et quatre vers » : Le sonnet exige strictement quatorze vers au total. « Une composition libre de quatre strophes comportant chacune un nombre variable de vers » : Le sonnet est une forme poétique rigide à strophes fixes, non une forme libre. « Une pièce de 10 vers terminée par un refrain récurrent » : Ce schéma se rapproche de la ballade ou du rondeau médiéval, que la Pléiade cherchait précisément à remplacer.",
+    "options": [
+      "Une pièce de 10 vers terminée par un refrain récurrent.",
+      "Un poème de 14 vers composé de deux quatrains suivis de deux tercets.",
+      "Une composition libre de quatre strophes comportant chacune un nombre variable de vers.",
+      "Un poème de 12 vers alternant strophes de trois et quatre vers."
+    ],
+    "type": "qcm",
+    "correctIndex": 1
+  },
+  {
+    "id": "q13",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Considérez ce vers de Pierre de Ronsard (Sonnets pour Hélène, 1578) : « Cueillez dès aujourd'hui les roses de la vie. » Quels sont la figure de style et le thème représentés ?",
+    "prompt": "",
+    "explanation": "Les roses représentent l'épanouissement et la beauté éphémère, invitant le destinataire à profiter du présent avant la vieillesse. Réponses fausses : « Une comparaison directe formulée pour marquer la mélancolie du voyageur » : Le vers ne contient pas d'outil de comparaison (comme « tel » ou « semblable à ») et ne traite pas du voyage. « Une hyperbole ironique visant à moquer la fuite du temps » : Le ton ronsardien est une invitation lyrique et poignante, non une exagération comique ou satirique. « Une antithèse entre la nature sauvage et la vie de cour » : L'image ne cherche pas à opposer deux univers sociaux, mais à figurer la vitesse avec laquelle la beauté se fane.",
+    "options": [
+      "Une hyperbole ironique visant à moquer la fuite du temps.",
+      "Une métaphore désignant les plaisirs de la jeunesse, illustrant le thème du carpe diem.",
+      "Une comparaison directe formulée pour marquer la mélancolie du voyageur.",
+      "Une antithèse entre la nature sauvage et la vie de cour."
+    ],
+    "type": "qcm",
+    "correctIndex": 1
+  },
+  {
+    "id": "q14",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Dans le vers de Joachim du Bellay (Les Regrets, 1558) : « Heureux qui, comme Ulysse, a fait un beau voyage », quel outil stylistique est utilisé et quel sentiment exprime-t-il ?",
+    "prompt": "",
+    "explanation": "Du Bellay rapproche son expérience de celle du héros mythologique pour faire ressortir son propre désir de retourner dans son pays natal. Réponses fausses : « Une métaphore explicite visant à célébrer les grandes découvertes maritimes du XVe siècle » : L'emploi du mot « comme » établit une comparaison explicite et le poème exprime le regret de la maison, non le triomphe de l'exploration. « Une personnification du voyage traduisant le rejet de l'Antiquité » : Le vers s'appuie au contraire sur une référence à la culture grecque (L'Odyssée) pour manifester une émotion personnelle. « Une accumulation d'adjectifs critiquant la vie des courtisans romains » : La tournure repose sur l'analogie avec Ulysse et exprime une aspiration mélancolique au retour.",
+    "options": [
+      "Une personnification du voyage traduisant le rejet de l'Antiquité.",
+      "Une accumulation d'adjectifs critiquant la vie des courtisans romains.",
+      "Une comparaison introduite par « comme », exprimant la nostalgie du poète éloigné de sa patrie.",
+      "Une métaphore explicite visant à célébrer les grandes découvertes maritimes du XVe siècle."
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q15",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Le sentiment de nostalgie lié à l'éloignement de la terre natale présent chez Du Bellay trouve un parallèle moderne dans la poésie francophone d'Afrique de l'Ouest. Chez quel auteur ce thème apparaît-il notamment ?",
+    "prompt": "",
+    "explanation": "Senghor exprime dans ses poèmes le mal du pays et la nostalgie du Sénégal alors qu'il se trouve en exil en France. Réponses fausses : « Aimé Césaire dans Discours sur le colonialisme » : Le Discours sur le colonialisme de Césaire est un essai politique critique, non un recueil poétique axé sur la nostalgie spatiale. « François Rabelais dans Gargantua » : Rabelais est un écrivain français du XVIe siècle et non un poète africain moderne. « Agrippa d'Aubigné dans Les Tragiques » : Agrippa d'Aubigné est un poète protestant français du début du XVIIe siècle marqué par les guerres de religion.",
+    "options": [
+      "Agrippa d'Aubigné dans Les Tragiques",
+      "François Rabelais dans Gargantua",
+      "Léopold Sédar Senghor dans Chants d'ombre",
+      "Aimé Césaire dans Discours sur le colonialisme"
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q16",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quelle déclaration de Michel de Montaigne dans l'avis « Au lecteur » des Essais inaugure son projet d'introspection ?",
+    "prompt": "",
+    "explanation": "Montaigne annonce d'emblée que son objectif principal est de s'étudier lui-même pour peindre l'humaine condition. Réponses fausses : « Fais ce que voudras » : Cette phrase est la devise de l'abbaye de Thélème chez Rabelais. « Rire est le propre de l'homme » : Cette assertion conclut l'avis au lecteur du Gargantua de Rabelais. « Science sans conscience n'est que ruine de l'âme » : Il s'agit d'une maxime morale extraite du Pantagruel.",
+    "options": [
+      "« Fais ce que voudras »",
+      "« Je suis moi-même la matière de mon livre »",
+      "« Rire est le propre de l'homme »",
+      "« Science sans conscience n'est que ruine de l'âme »"
+    ],
+    "type": "qcm",
+    "correctIndex": 1
+  },
+  {
+    "id": "q17",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Que préconise Montaigne lorsqu'il affirme dans les Essais préférer « une tête bien faite » à « une tête bien pleine » ?",
+    "prompt": "",
+    "explanation": "L'auteur privilégie l'assimilation personnelle et le développement de l'esprit d'analyse par rapport à l'érudition passive. Réponses fausses : « Privilégier les études de théologie rigides au détriment de l'apprentissage de la philosophie » : Cette vue correspondrait à la pédagogie scolastique que Montaigne rejette. « Restreindre l'accès aux livres pour éviter que l'esprit ne se fatigue par la lecture » : Montaigne ne rejette pas la lecture, mais la manière dont les connaissances sont intégrées sans réflexion. « Supprimer les langues anciennes du cursus d'apprentissage des jeunes nobles » : Montaigne lui-même a été élevé en latin ; il conteste la méthode d'apprentissage, non l'accès à la culture antique.",
+    "options": [
+      "Privilégier les études de théologie rigides au détriment de l'apprentissage de la philosophie.",
+      "Restreindre l'accès aux livres pour éviter que l'esprit ne se fatigue par la lecture.",
+      "Supprimer les langues anciennes du cursus d'apprentissage des jeunes nobles.",
+      "Former le jugement critique et la faculté de raisonner plutôt que d'accumuler des savoirs bruts mémorisés."
+    ],
+    "type": "qcm",
+    "correctIndex": 3
+  },
+  {
+    "id": "q18",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Dans le chapitre « Des cannibales » des Essais, Montaigne écrit : « Chacun appelle barbarie ce qui n'est pas de son usage. » Quelle notion moderne cette phrase résume-t-elle ?",
+    "prompt": "",
+    "explanation": "Montaigne démontre que les jugements d'étrangeté ou de sauvagerie découlent de nos préjugés et d'un manque de recul sur nos propres coutumes. Réponses fausses : « L'ethnocentrisme absolu » : L'ethnocentrisme consiste au contraire à poser sa propre culture comme modèle supérieur ultime, posture que Montaigne dénonce. « Le dogmatisme philosophique » : Le dogmatisme impose des vérités absolues, ce qui va à l'encontre de la prudence critique de Montaigne. « L'isolationnisme politique » : La réflexion porte sur le regard porté sur l'Autre et ses mœurs, non sur la conduite des affaires étrangères d'un État.",
+    "options": [
+      "L'ethnocentrisme absolu",
+      "Le dogmatisme philosophique",
+      "Le relativisme culturel",
+      "L'isolationnisme politique"
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q19",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quel événement survenu en 1517 est considéré comme le point de départ de la Réforme protestante en Europe ?",
+    "prompt": "",
+    "explanation": "Le moine allemand y dénonçait la vente des indulgences et certains dysfonctionnements de l'Église romaine, initiant le mouvement réformé. Réponses fausses : « La rédaction de l'Institution de la religion chrétienne par Jean Calvin » : Le traité de Calvin a été publié plus tard (en 1536 en latin et 1541 en français) pour structurer le protestantisme francophone. « La défaite des troupes royales lors des guerres d'Italie » : Les guerres d'Italie relèvent du contexte politique et militaire de la Renaissance, non de l'acte fondateur de la Réforme. « La tenue du concile de Trente par les autorités catholiques » : Le concile de Trente (1545-1563) constitue la réponse de l'Église catholique (la Contre-Réforme) à la Réforme déjà engagée.",
+    "options": [
+      "La rédaction de l'Institution de la religion chrétienne par Jean Calvin.",
+      "La publication des 95 thèses de Martin Luther à Wittenberg.",
+      "La défaite des troupes royales lors des guerres d'Italie.",
+      "La tenue du concile de Trente par les autorités catholiques."
+    ],
+    "type": "qcm",
+    "correctIndex": 1
+  },
+  {
+    "id": "q20",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quels points communs fondamentaux rapprochent le mouvement humaniste et la Réforme protestante au XVIe siècle ?",
+    "prompt": "",
+    "explanation": "Les deux mouvements rejettent les médiations tardives ou altérées pour lire directement les écrits fondateurs. Tant la critique humaniste que l'examen réformé incitent le lecteur à ne pas se reposer aveuglément sur la parole d'une autorité. Les deux courants ont tiré parti de la technologie du livre imprimé pour toucher un public beaucoup plus vaste qu'auparavant. Réponses fausses : « L'objectif commun de détruire définitivement l'Église catholique romaine » : Nombre d'humanistes, tel Érasme, sont restés au sein de l'Église catholique et souhaitaient une réforme morale interne sans schisme.",
+    "options": [
+      "L'objectif commun de détruire définitivement l'Église catholique romaine.",
+      "L'encouragement à la lecture personnelle et à l'exercice du jugement individuel.",
+      "Le désir de revenir aux sources textuelles originelles (l'Évangile pour les réformés, les textes grecs et latins pour les humanistes).",
+      "L'utilisation intensive de l'imprimerie pour diffuser largement leurs idées."
+    ],
+    "type": "multi-qcm",
+    "correctIndices": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q21",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quels facteurs expliquent l'affaiblissement de l'optimisme humaniste dans le dernier tiers du XVIe siècle en France ?",
+    "prompt": "",
+    "explanation": "Les massacres sanglants, comme celui de la Saint-Barthélemy en 1572, ont ébranlé la foi en la bonté naturelle de l'homme. La crise politique et spirituelle s'est traduite par un scepticisme quant aux certitudes intellectuelles. Le concile de Trente a durci le contrôle des idées et restreint la liberté d'expression des lettrés. Réponses fausses : « L'abandon complet de l'imprimerie au profit du retour aux manuscrits médiévaux » : L'imprimerie n'a jamais cessé d'être utilisée ; au contraire, elle a alimenté les polémiques des guerres de religion.",
+    "options": [
+      "L'abandon complet de l'imprimerie au profit du retour aux manuscrits médiévaux.",
+      "Le développement d'une crise du doute philosophique illustrée par le « Que sais-je ? » de Montaigne.",
+      "La reprise en main dogmatique et la censure associées à la Contre-Réforme catholique.",
+      "Le déchaînement des guerres de religion entre catholiques et protestants à partir de 1562."
+    ],
+    "type": "multi-qcm",
+    "correctIndices": [
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q22",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Dans Les Tragiques (1616), le poète protestant Agrippa d'Aubigné dépeint les violences des guerres de religion. Vers quel nouveau courant esthétique cette écriture sombre s'oriente-t-elle ?",
+    "prompt": "",
+    "explanation": "La tension dramatique, la thématique de la souffrance, du désordre et de l'instabilité caractérisent le mouvement baroque qui succède à la Renaissance. Réponses fausses : « Le classicisme » : Le classicisme cherche l'équilibre, l'harmonie et la mesure sous un pouvoir royal stabilisé à l'aube du XVIIe siècle. « Le réalisme » : Le réalisme est un courant littéraire et pictural beaucoup plus tardif, apparu au XIXe siècle. « L'humanisme savant » : L'œuvre d'Aubigné marque précisément la rupture avec l'optimisme confiant de l'humanisme du début du XVIe siècle.",
+    "options": [
+      "Le réalisme",
+      "Le classicisme",
+      "Le baroque",
+      "L'humanisme savant"
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q23",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Quel événement politique survenu sous le règne d'Henri IV en 1598 ramène la paix religieuse en France et prépare le siècle classique ?",
+    "prompt": "",
+    "explanation": "En accordant des droits de culte et des garanties aux protestants, l'édit d'Henri IV met fin aux guerres de religion et restaure l'autorité de l'État. Réponses fausses : « La promulgation de l'ordonnance de Villers-Cotterêts » : Cette ordonnance a été signée en 1539 par François Ier pour imposer le français dans l'administration. « La publication du manifeste de la Pléiade » : Il s'agit d'un texte théorique poétique paru en 1549, non d'un acte politique d'apaisement religieux. « La tenue du concile de Trente » : Le concile de Trente est un concile ecclésiastique catholique tenu en Italie entre 1545 et 1563.",
+    "options": [
+      "La publication du manifeste de la Pléiade",
+      "La promulgation de l'ordonnance de Villers-Cotterêts",
+      "La signature de l'édit de Nantes",
+      "La tenue du concile de Trente"
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q24",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Dans son Discours sur le colonialisme (1950), quelle critique majeure Aimé Césaire adresse-t-il à la tradition humaniste européenne de la Renaissance ?",
+    "prompt": "",
+    "explanation": "Césaire souligne que l'humanisme européen s'est révélé partiel et faux en excluant de sa réflexion les Africains déportés (dont Gorée conserve le souvenir). Réponses fausses : « Elle a trop privilégié la traduction des textes grecs au détriment des poèmes italiens » : La critique de Césaire est d'ordre éthique et politique quant aux droits humains, et non une querelle poétique. « Elle a empêché le progrès scientifique en imposant l'usage exclusif du latin dans les colonies » : L'auteur ne met pas en cause les questions de langue scientifique, mais l'incapacité à reconnaître l'humanité des opprimés. « Elle s'est montrée trop tolérante envers la tyrannie de la monarchie absolue de François Ier » : Le texte de Césaire porte spécifiquement sur le rapport entre l'idéologie occidentale et la domination coloniale.",
+    "options": [
+      "Elle a maintenu une contradiction fondamentale en affirmant des idéaux d'humanité tout en fermant les yeux sur la traite et l'asservissement des peuples colonisés.",
+      "Elle a trop privilégié la traduction des textes grecs au détriment des poèmes italiens.",
+      "Elle a empêché le progrès scientifique en imposant l'usage exclusif du latin dans les colonies.",
+      "Elle s'est montrée trop tolérante envers la tyrannie de la monarchie absolue de François Ier."
+    ],
+    "type": "qcm",
+    "correctIndex": 0
+  },
+  {
+    "id": "q25",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Au XVIe siècle, quelle est la fonction d'un « mécène » auprès des écrivains et des artistes ?",
+    "prompt": "",
+    "explanation": "Les mécènes (princes, rois, riches marchands) permettaient aux lettrés de se consacrer à leurs travaux sans dépendre du marché ou d'un métier manuel. Réponses fausses : « Corriger la grammaire et la typographie des ouvrages avant leur impression chez Gutenberg » : Cette tâche relève du travail des correcteurs et imprimeurs, non de la fonction du patron d'art. « Contrôler la conformité théologique des œuvres au nom de la Faculté de Sorbonne » : Ce rôle d'inspection appartient aux censeurs ecclésiastiques. « Former les poètes à la composition métrique exclusive des odes et des sonnets » : L'enseignement des formes poétiques relevait des maîtres de rhétorique ou des cercles littéraires.",
+    "options": [
+      "Former les poètes à la composition métrique exclusive des odes et des sonnets.",
+      "Contrôler la conformité théologique des œuvres au nom de la Faculté de Sorbonne.",
+      "Offrir un soutien financier, une protection politique et des commandes à des intellectuels ou créateurs.",
+      "Corriger la grammaire et la typographie des ouvrages avant leur impression chez Gutenberg."
+    ],
+    "type": "qcm",
+    "correctIndex": 2
+  },
+  {
+    "id": "q26",
+    "category": "",
+    "source": "",
+    "inFullQuiz": true,
+    "instruction": "Parmi les associations suivantes entre auteurs du XVIe siècle et sous-courants de l'humanisme, lesquelles sont exactes ?",
+    "prompt": "",
+    "explanation": "L'auteur batave incarna l'érudition polyglotte, la révision des textes et la satire des abus institutionnels. Ses œuvres combinent une réflexion profonde sur l'éducation novatrice et une veine comique et rabelaisienne. Surnommé le « prince des poètes », Ronsard a travaillé à la rénovation de la poésie lyrique française. Réponses fausses : « Michel de Montaigne incarne l'humanisme dogmatique et rigide » : Montaigne est au contraire le représentant d'un humanisme sceptique, individuel et tolérant.",
+    "options": [
+      "François Rabelais illustre l'humanisme pédagogique et satirique.",
+      "Michel de Montaigne incarne l'humanisme dogmatique et rigide.",
+      "Pierre de Ronsard appartient à l'humanisme poétique de la Pléiade.",
+      "Érasme est le représentant de l'humanisme savant et critique."
+    ],
+    "type": "multi-qcm",
+    "correctIndices": [
+      0,
+      2,
+      3
+    ]
+  }
+];
+</script></body></html>

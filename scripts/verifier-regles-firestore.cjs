@@ -194,6 +194,11 @@ const INVARIANTS = [
    'Phase 68 : 8 élèves au plus dans une classe Basique (réactivation)'],
   ['match /membres_groupe/{membreId} {', 'classeSansLimiteEleves(request.resource.data.groupeId) ||',
    'Phase 68 : 8 élèves au plus dans une classe Basique (adhésion par code)'],
+  // ★ Phase 71 — suivi de séance
+  ['match /suivi_seance/{suiviId} {', 'profDuGroupe(request.resource.data.groupeId) && suiviValide(request.resource.data)',
+   'Phase 71 : suivi de séance enregistré par le professeur de la classe'],
+  ['match /suivi_seance/{suiviId} {', 'allow read: if isSignedIn() && (resource.data.profId == request.auth.uid || isAdmin());',
+   'Phase 71 : suivi de séance lisible par son auteur et l\'admin seulement'],
   // Refus par défaut
   ['match /{document=**} {', 'allow read, write: if false;',
    'Règle finale : tout ce qui n\'est pas prévu est refusé'],

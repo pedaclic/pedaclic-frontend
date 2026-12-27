@@ -736,6 +736,45 @@ service cloud.firestore {
       );
     }
 
+    // ══════════════════════════════════════════════════════════
+    // ★ Phase 71 — SUIVI DE SÉANCE (observation, matériel, travail)
+    //   suivi_seance/{groupeId}_{date}_{eleveId}
+    //   Avant : aucune règle → toute saisie était refusée en silence.
+    //   • lecture : le professeur auteur et l'admin SEULEMENT (ni élèves, ni
+    //     parents : ils sont informés par notification) ;
+    //   • écriture : le professeur, dans SA classe, champs et tailles bornés ;
+    //   • un suivi ne change jamais d'élève, de classe, de date ni d'auteur.
+    // ══════════════════════════════════════════════════════════
+    match /suivi_seance/{suiviId} {
+      function suiviValide(d) {
+        return d.keys().hasOnly(['groupeId', 'date', 'eleveId', 'eleveNom', 'profId', 'updatedAt',
+                                 'entreeIds', 'absenceSeancePrecedente', 'observation', 'tonaliteObservation',
+                                 'materielNonAmene', 'materielNonAmeneDetail', 'travailNonFait', 'travailNonFaitDetail']) &&
+               d.groupeId is string && d.eleveId is string &&
+               d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+               suiviId == d.groupeId + '_' + d.date + '_' + d.eleveId &&
+               d.get('eleveNom', '') is string && d.get('eleveNom', '').size() <= 200 &&
+               d.get('observation', '') is string && d.get('observation', '').size() <= 1000 &&
+               d.get('tonaliteObservation', 'neutre') in ['positive', 'neutre', 'negative'] &&
+               d.get('materielNonAmene', false) is bool &&
+               d.get('travailNonFait', false) is bool &&
+               d.get('materielNonAmeneDetail', '') is string && d.get('materielNonAmeneDetail', '').size() <= 300 &&
+               d.get('travailNonFaitDetail', '') is string && d.get('travailNonFaitDetail', '').size() <= 300;
+      }
+      allow read: if isSignedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (isProf() || isAdmin()) &&
+                       request.resource.data.profId == request.auth.uid &&
+                       profDuGroupe(request.resource.data.groupeId) &&
+                       suiviValide(request.resource.data);
+      // groupeId, date et eleveId sont figés par l'identifiant (suiviValide)
+      allow update: if isSignedIn() && (isProf() || isAdmin()) &&
+                       resource.data.profId == request.auth.uid &&
+                       request.resource.data.profId == request.auth.uid &&
+                       profDuGroupe(request.resource.data.groupeId) &&
+                       suiviValide(request.resource.data);
+      allow delete: if isSignedIn() && (resource.data.profId == request.auth.uid || isAdmin());
+    }
+
     match /travaux_a_faire/{travailId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && isProf() && request.resource.data.profId == request.auth.uid;

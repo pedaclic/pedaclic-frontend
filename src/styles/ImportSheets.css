@@ -1,0 +1,108 @@
+/* ============================================================
+   PedaClic — ImportSheets.css (Phase 70)
+   Import d'une feuille Google Sheets, dans la fenêtre « Gestion
+   des élèves ». Préfixe .imp- ; aucune classe existante redéfinie.
+   Couleurs : variables de la charte (--pc-*).
+   ============================================================ */
+
+/* Bascule « Depuis Google Sheets » / « Saisie simple » */
+.imp-bascule { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.imp-bascule button {
+  min-height: 44px; padding: 0.5rem 1rem;
+  border: 1px solid var(--pc-200); border-radius: 6px;
+  background: #ffffff; color: var(--pc-700);
+  font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+}
+.imp-bascule button[aria-pressed="true"] { background: var(--pc-600); border-color: var(--pc-600); color: #ffffff; }
+
+/* Panneau : étapes empilées */
+.imp, .imp-apercu { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; }
+.imp-apercu { margin: 0; padding: 0; border: 0; }          /* fieldset sans cadre : sert à tout désactiver */
+.imp-etapes { margin: 0; padding-left: 1.25rem; font-size: 0.875rem; line-height: 1.6; color: #374151; }
+.imp-etapes kbd { padding: 0 0.3rem; border: 1px solid var(--pc-200); border-radius: 4px; background: var(--pc-50); font-size: 0.8em; }
+.imp-label { font-size: 0.875rem; font-weight: 600; color: #1f2937; }
+.imp-zone { box-sizing: border-box; min-height: 140px; }
+
+/* Titres et textes secondaires */
+.imp-titre { padding: 0; margin-bottom: 0.75rem; font-size: 1rem; font-weight: 700; color: var(--pc-800); }
+.imp-sous-titre { margin: 0; font-size: 0.9375rem; font-weight: 700; color: var(--pc-700); }
+.imp-detail { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: #4b5563; }
+.imp-bloc { display: flex; flex-direction: column; gap: 0.625rem; }
+
+/* Messages : information, erreur, attention, succès */
+.imp-message {
+  margin: 0; padding: 0.625rem 0.875rem; border-radius: 6px;
+  background: var(--pc-50); color: var(--pc-800); font-size: 0.875rem; line-height: 1.5;
+}
+.imp-message--erreur { background: #fef2f2; color: #991b1b; }
+.imp-message--attention { background: #fffbeb; color: #78350f; }
+.imp-message--succes { background: #ecfdf5; color: #065f46; }
+ul.imp-message, .imp-message ul { margin: 0; padding-left: 1.75rem; }
+
+/* Champs : 16 px au minimum, sinon l'iPhone zoome à la saisie */
+.imp select, .imp input[type="text"] {
+  box-sizing: border-box; min-height: 40px; max-width: 100%; padding: 0.35rem 0.6rem;
+  border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; color: #1f2937;
+  font: inherit; font-size: 1rem; font-weight: 400;
+}
+.imp :is(select, input, button):focus-visible,
+.imp-bascule button:focus-visible,
+.imp-fichier:focus-within { outline: 3px solid var(--pc-300); outline-offset: 1px; }
+
+/* Période et feuilles de notes */
+.imp-periode { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.imp-periode label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: #374151; }
+.imp-feuille { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; align-items: start; }
+.imp-feuille > input { width: 20px; height: 20px; margin-top: 10px; accent-color: var(--pc-600); }
+.imp-feuille input[type="text"] { width: 100%; }
+.imp-feuille .imp-detail { margin-top: 0.25rem; }
+
+/* Liste des élèves : nom + notes, sexe, décision */
+.imp-eleves { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--pc-100); }
+.imp-eleve {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--pc-100);
+}
+.imp-eleve--adecider { background: #fffbeb; }
+.imp-eleve--ignore .imp-eleve__nom { opacity: 0.55; }
+.imp-eleve__nom { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; font-size: 0.9375rem; color: #111827; }
+.imp-eleve__choix { width: 12rem; }
+.imp-motif { font-size: 0.8125rem; font-weight: 600; color: #92400e; }
+
+/* Boutons */
+.imp-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.imp-actions .idm-btn { box-sizing: border-box; min-height: 44px; }
+.imp-btn {
+  min-height: 44px; padding: 0.55rem 1.1rem; border: 0; border-radius: 6px;
+  background: var(--pc-600); color: #ffffff; font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
+}
+.imp-btn:hover:not(:disabled) { background: var(--pc-800); }
+.imp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.imp-blocage { flex: 1; font-size: 0.8125rem; font-weight: 600; color: #92400e; text-align: right; }
+/* Barre de validation toujours visible en bas de la liste */
+.imp-actions--collees { position: sticky; bottom: -1.25rem; padding: 0.75rem 0; background: #ffffff; border-top: 1px solid var(--pc-200); }
+
+/* Choix de fichier : le champ natif est masqué, le bouton reste accessible au clavier */
+.imp-fichier { position: relative; display: inline-flex; align-items: center; height: 44px; overflow: hidden; }
+.imp-fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Imports récents : une ligne par import, détail de l'annulation dessous */
+.imp-recents { display: flex; flex-direction: column; gap: 0.625rem; padding-top: 0.875rem; border-top: 1px solid var(--pc-200); }
+.imp-recent { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; font-size: 0.9375rem; color: #111827; }
+.imp-recent > div { flex: 1 1 14rem; min-width: 0; }
+.imp-recent .idm-btn { box-sizing: border-box; min-height: 44px; }
+.imp-annulation { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.875rem; border: 1px solid #fecaca; border-radius: 6px; background: #ffffff; }
+.imp-proteges { list-style: none; margin: 0; padding: 0; }
+.imp-proteges label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; padding: 0.5rem 0; border-top: 1px solid var(--pc-100); cursor: pointer; font-size: 0.9375rem; }
+.imp-proteges input { width: 20px; height: 20px; margin: 0; accent-color: #b91c1c; }
+.imp-btn--danger { background: #b91c1c; }
+.imp-btn--danger:hover:not(:disabled) { background: #991b1b; }
+
+/* Téléphone : la décision passe sous le nom */
+@media (max-width: 560px) {
+  .imp-eleve { flex-wrap: wrap; }
+  .imp-eleve__nom { flex-basis: 100%; }
+  .imp-eleve__choix { flex: 1; width: auto; min-width: 0; }
+  .imp-actions--collees { bottom: -1rem; }
+  .imp-blocage { order: -1; flex-basis: 100%; text-align: left; }   /* message au-dessus des boutons */
+}

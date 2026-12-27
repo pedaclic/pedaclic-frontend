@@ -28,6 +28,9 @@ import {
 } from '../../services/inscriptionDirecteService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import '../../styles/InscriptionDirecte.css'; // Styles du modal
+// ★ Phase 70 — import d'une feuille Google Sheets (élèves + notes)
+import ImportSheetsPanel, { type VerrouImport } from './ImportSheetsPanel';
+import { analyserTableau } from '../../utils/importTableur';
 
 // ─────────────────────────────────────────────────────────────
 // TYPES
@@ -51,7 +54,7 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
   groupeId,
   groupeNom,
   profId,
-  onClose,
+  onClose: fermerModal,
   onSuccess,
 }) => {
   const confirmDlg = useConfirm();
@@ -90,6 +93,23 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
   // ── Phase 36 — Inscription en lot (saisie texte multi-lignes) ──
   //   La zone de texte autorise le copier-coller depuis un tableur :
   //   une ligne par élève, champs séparés par ; , ou tabulation.
+  // ★ Phase 70 — source du lot : Google Sheets (par défaut) ou saisie simple
+  const [sourceLot, setSourceLot] = useState<'sheets' | 'texte'>('sheets');
+  const verrouImport = useRef<VerrouImport>('libre');
+  const importModifie = useRef(false);
+  const surVerrou = useCallback((v: VerrouImport) => { verrouImport.current = v; }, []);
+
+  /**
+   * ★ Phase 70 — Fermeture. Après un import, la classe n'est rechargée qu'ICI :
+   * `onSuccess` réaffiche tout l'écran de la classe et réinitialiserait cette
+   * fenêtre, ce qui ferait disparaître le bilan et « Annuler cet import ».
+   */
+  const onClose = useCallback(() => {
+    if (verrouImport.current === 'encours') return;
+    fermerModal();
+    if (importModifie.current) { importModifie.current = false; onSuccess?.(); }
+  }, [fermerModal, onSuccess]);
+
   const [bulkTexte, setBulkTexte] = useState('');
   const [bulkEnCours, setBulkEnCours] = useState(false);
   const [bulkResultats, setBulkResultats] = useState<InscriptionBulkResultat[] | null>(null);
@@ -458,6 +478,16 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
       setBulkErreur('Aucune ligne à traiter. Saisissez au moins un élève par ligne.');
       return;
     }
+    // ★ Phase 70 — un tableau (titres de colonnes, N° en tête) serait mal lu
+    //   ici : « 10 » deviendrait le nom de l'élève. On oriente vers l'import.
+    let estTableau = lignes.some((l) => /^\s*\d+\s*[;,\t]/.test(l));
+    if (!estTableau && lignes.length > 1) {
+      try { analyserTableau(bulkTexte); estTableau = true; } catch { /* simple liste de noms */ }
+    }
+    if (estTableau) {
+      setBulkErreur('Ceci est un tableau avec des colonnes. Utilisez « Depuis Google Sheets » ci-dessus.');
+      return;
+    }
     if (lignes.length > 200) {
       // Garde-fou : 200 lignes est déjà énorme ; limite raisonnable pour
       // éviter une opération très lente qui mobiliserait le modal.
@@ -498,7 +528,7 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && verrouImport.current === 'libre') onClose();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
@@ -520,7 +550,7 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Inscription directe d'élèves"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget && verrouImport.current === 'libre') onClose(); }}
     >
       <div className="idm-modal">
         <div className="idm-header">
@@ -793,7 +823,29 @@ const InscriptionDirecteModal: React.FC<InscriptionDirecteModalProps> = ({
               Le service tente d'abord une inscription directe (si email
               → compte existant) puis retombe sur une inscription offline.
               ══════════════════════════════════════════════════════ */}
+          {/* ★ Phase 70 — choix de la source. Le panneau d'import reste monté
+              quand on change d'onglet : l'aperçu et le bilan ne sont pas perdus. */}
           {onglet === 'bulk' && (
+            <div className="imp-bascule" role="group" aria-label="Source de la liste">
+              <button type="button" aria-pressed={sourceLot === 'sheets'} onClick={() => setSourceLot('sheets')}>
+                Depuis Google Sheets
+              </button>
+              <button type="button" aria-pressed={sourceLot === 'texte'} onClick={() => setSourceLot('texte')}>
+                Saisie simple
+              </button>
+            </div>
+          )}
+          <div hidden={onglet !== 'bulk' || sourceLot !== 'sheets'}>
+            <ImportSheetsPanel
+              groupeId={groupeId}
+              profId={profId}
+              actif={onglet === 'bulk' && sourceLot === 'sheets'}
+              onVerrou={surVerrou}
+              onModifie={() => { importModifie.current = true; chargerInscrits(); }}
+            />
+          </div>
+
+          {onglet === 'bulk' && sourceLot === 'texte' && (
             <div className="idm-panneau-bulk">
               <div className="idm-notice">
                 <span className="idm-notice__icone">💡</span>

@@ -17,38 +17,13 @@ import { PERIODE_LABELS } from '../../types/feuillesNotes.types';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import type { GroupeProf } from '../../types/prof';
+// ★ Phase 70 — périodes partagées avec l'import Google Sheets
+import { getPeriodeDates } from '../../utils/periodesNotes';
 import '../../styles/prof.css';
 
 interface FeuillesNotesManagerProps {
   groupe: GroupeProf;
   currentUser: { uid: string; displayName?: string };
-}
-
-/** Génère les dates pour une période */
-function getPeriodeDates(type: PeriodeType, annee: number, index: number): { debut: Date; fin: Date; label: string } {
-  const debut = new Date(annee, 8, 1); // 1er sept
-  if (type === 'mensuelle') {
-    debut.setMonth(8 + index);
-    const fin = new Date(debut);
-    fin.setMonth(fin.getMonth() + 1);
-    fin.setDate(0);
-    const mois = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'][debut.getMonth() + 1];
-    return { debut, fin, label: `${mois} ${debut.getFullYear()}` };
-  }
-  if (type === 'trimestrielle') {
-    const trim = index + 1;
-    debut.setMonth(8 + (trim - 1) * 3);
-    const fin = new Date(debut);
-    fin.setMonth(fin.getMonth() + 3);
-    fin.setDate(0);
-    return { debut, fin, label: `${trim}er trimestre` };
-  }
-  // semestrielle
-  debut.setMonth(8 + index * 6);
-  const fin = new Date(debut);
-  fin.setMonth(fin.getMonth() + 6);
-  fin.setDate(0);
-  return { debut, fin, label: `${index + 1}er semestre` };
 }
 
 const FeuillesNotesManager: React.FC<FeuillesNotesManagerProps> = ({ groupe, currentUser }) => {
