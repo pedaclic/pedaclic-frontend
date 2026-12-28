@@ -22,6 +22,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  deleteField,
   query,
   where,
   orderBy,
@@ -149,6 +150,11 @@ export async function marquerAbsences(
   eleveIdsExclus?: string[],
   exclusionsDetails?: Record<string, DetailExclusion>,
   seancesExclusPar?: Record<string, string[]>,
+  /**
+   * Phase 73 — true = le professeur a retiré toutes les séances liées.
+   *   Sans ce signal, `merge: true` conserverait l'ancien lien en base.
+   */
+  retirerLiens = false,
 ): Promise<void> {
   if (!profId) {
     throw new Error(
@@ -251,7 +257,20 @@ export async function marquerAbsences(
 
   // merge:true = on ne détruit pas un champ déjà présent en base
   //              (notamment retardsDetails d'une saisie antérieure).
-  await setDoc(ref, payload, { merge: true });
+  // Phase 73 — retrait explicite : seuls les champs de liaison sont effacés.
+  const liensEffaces =
+    retirerLiens && entreeIds.length === 0
+      ? {
+          entreeIds: deleteField(),
+          entreeTitres: deleteField(),
+          entreeId: deleteField(),
+          entreeTitre: deleteField(),
+          seancesAbsentsPar: deleteField(),
+          seancesRetardsPar: deleteField(),
+          seancesExclusPar: deleteField(),
+        }
+      : {};
+  await setDoc(ref, { ...payload, ...liensEffaces }, { merge: true });
 }
 
 // -------------------------------------------------------------

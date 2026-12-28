@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../hooks/useAuth';
@@ -119,6 +120,7 @@ function lireEntreeIdMemorisee(cahierId: string): string | undefined {
 
 // ─── Types ───────────────────────────────────────────────────
 type VueActive = 'liste' | 'calendrier' | 'signets' | 'stats' | 'travaux' | 'medias'; // Phase 58 : + medias
+const VUES_CAHIER: readonly VueActive[] = ['liste', 'calendrier', 'signets', 'stats', 'travaux', 'medias'];
 type SortDirection = 'asc' | 'desc';
 
 // ─── Utilitaires semaine ──────────────────────────────────────
@@ -191,7 +193,7 @@ const CahierDetailPage: React.FC = () => {
   const [copieRubriquesIds, setCopieRubriquesIds] = useState<string[] | null>(null);
   const [loadingCahier, setLoadingCahier] = useState(true);
   const [loadingEntrees, setLoadingEntrees] = useState(true);
-  const [vue, setVue] = useState<VueActive>('liste');
+  const [vue, setVue] = useParamUrl<VueActive>('vue', 'liste', VUES_CAHIER); // Phase 74 : dans l'adresse
 
   // ── Travaux liés au cahier ─────────────────────────────────
   const [travauxCahier, setTravauxCahier] = useState<TravailAFaire[]>([]);

@@ -20,8 +20,10 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+// Phase 74 — la vue et la classe ouvertes sont inscrites dans l'adresse
+import { useEcrireParams } from '../../hooks/useParamUrl';
 // 🆕 Icônes des passerelles directes posées sur chaque carte de groupe :
 //    Appel (registre d'appel), Suivi pédagogique (Notes / Cahier) et
 //    Statistiques détaillées des notes.
@@ -87,7 +89,7 @@ async function getGroupesProfCached(profId: string, force = false): Promise<Grou
 // ==================== TYPES LOCAUX ====================
 
 /** Vues disponibles dans le dashboard prof */
-type VueDashboard = 'overview' | 'groupes' | 'detail';
+type VueDashboard = 'overview' | 'groupes' | 'detail' | 'ouverture';
 
 
 // ==================== COMPOSANT PRINCIPAL ====================
@@ -103,15 +105,28 @@ const ProfDashboard: React.FC = () => {
   const location = useLocation();
 
   // ===== États : navigation =====
-  // `state.vue: 'groupes'` ouvre directement « Mes groupes-classes »
-  // (bouton « Créer un groupe » du formulaire de cahier).
-  const [vueActive, setVueActive] = useState<VueDashboard>(
-    (location.state as { vue?: string } | null)?.vue === 'groupes' ? 'groupes' : 'overview'
-  );
+  // Phase 74 — la vue est déduite de l'ADRESSE, pour survivre à une
+  // actualisation :
+  //    /prof/dashboard                         → vue d'ensemble
+  //    /prof/dashboard?vue=groupes             → Mes groupes-classes
+  //    /prof/dashboard?groupe=<id>&onglet=appel → classe ouverte sur « Appel »
+  const [searchParams] = useSearchParams();
+  const ecrireParams = useEcrireParams();
+  const groupeIdUrl = searchParams.get('groupe');
   const [groupeSelectionne, setGroupeSelectionne] = useState<GroupeProf | null>(null);
-  // ✨ Onglet à pré-sélectionner dans GroupeDetail quand on l'ouvre via
-  //    une navigation programmée (location.state.openTab).
-  const [initialOnglet, setInitialOnglet] = useState<string | undefined>(undefined);
+  const vueActive: VueDashboard = groupeIdUrl
+    ? (groupeSelectionne?.id === groupeIdUrl ? 'detail' : 'ouverture')
+    : searchParams.get('vue') === 'groupes' ? 'groupes' : 'overview';
+
+  /** Change de vue ; les paramètres de la classe quittée sont retirés. */
+  const setVueActive = (vue: 'overview' | 'groupes') =>
+    ecrireParams({ vue: vue === 'groupes' ? 'groupes' : null }, true);
+
+  /** Ouvre une classe sur un onglet (« Aperçu » si non précisé). */
+  const ouvrirGroupe = (groupe: GroupeProf, onglet?: string) => {
+    setGroupeSelectionne(groupe);
+    ecrireParams({ groupe: groupe.id, onglet: onglet === 'apercu' ? null : onglet }, true);
+  };
 
   // ===== États : données résumé =====
   const [totalGroupes, setTotalGroupes] = useState<number>(0);
@@ -202,7 +217,9 @@ const ProfDashboard: React.FC = () => {
         for (const { groupe, stats } of resultats) {
           if (stats) {
             sommeEleves += stats.nombreEleves;
-            if (stats.nombreEleves > 0) {
+            // Phase 75 : une classe sans aucun quiz n'a pas de moyenne
+            // (elle comptait pour 0/20 dans la moyenne générale).
+            if (stats.totalQuizPasses > 0) {
               sommeMoyennes += stats.moyenneClasse;
               groupesAvecStats++;
             }
@@ -255,7 +272,14 @@ const ProfDashboard: React.FC = () => {
     const state = (location.state ?? {}) as {
       openGroupeId?: string;
       openTab?: string;
+      vue?: string;
     };
+    // `state.vue: 'groupes'` ouvre directement « Mes groupes-classes »
+    // (bouton « Créer un groupe » du formulaire de cahier).
+    if (state.vue === 'groupes') {
+      navigate(`${location.pathname}?vue=groupes`, { replace: true });
+      return;
+    }
     if (!state.openGroupeId) return;
 
     let annulee = false;
@@ -264,11 +288,11 @@ const ProfDashboard: React.FC = () => {
         const g = await getGroupeById(state.openGroupeId!);
         if (annulee || !g) return;
         setGroupeSelectionne(g);
-        setInitialOnglet(state.openTab || 'apercu');
-        setVueActive('detail');
-        // Nettoyage du state pour ne pas répéter l'ouverture en cas
-        // de re-render ou de retour navigateur.
-        navigate(location.pathname, { replace: true });
+        // Le state est nettoyé et remplacé par l'adresse complète : une
+        // actualisation retrouve la même classe et le même onglet (Phase 74).
+        const params = new URLSearchParams({ groupe: g.id });
+        if (state.openTab && state.openTab !== 'apercu') params.set('onglet', state.openTab);
+        navigate(`${location.pathname}?${params}`, { replace: true });
       } catch (err) {
         console.error('Erreur ouverture groupe via state:', err);
       }
@@ -280,16 +304,53 @@ const ProfDashboard: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
+  /**
+   * Phase 74 — Actualisation (ou adresse enregistrée) : on recharge la
+   * classe inscrite dans l'adresse.
+   *   SÉCURITÉ : seules les classes du professeur connecté s'ouvrent ainsi
+   *   (l'admin est exempté). Sinon, retour à la vue d'ensemble.
+   */
+  const estAdmin = currentUser?.role === 'admin';
+  const detailOuvertRef = useRef(false);
+  useEffect(() => {
+    if (!groupeIdUrl) {
+      // On vient de quitter une classe : ses données ont pu changer,
+      // le résumé est recalculé sans passer par le cache.
+      if (detailOuvertRef.current) {
+        detailOuvertRef.current = false;
+        setGroupeSelectionne(null);
+        chargerResume(true);
+      }
+      return;
+    }
+    if (groupeSelectionne?.id === groupeIdUrl) {
+      detailOuvertRef.current = true;
+      return;
+    }
+    if (!currentUser?.uid) return;
+    let annulee = false;
+    getGroupeById(groupeIdUrl).then((g) => {
+      if (annulee) return;
+      if (g && (estAdmin || g.profId === currentUser.uid)) {
+        setGroupeSelectionne(g);
+      } else {
+        toast.info("Cette classe n'a pas pu être rouverte.");
+        ecrireParams({}, true);
+      }
+    });
+    return () => {
+      annulee = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupeIdUrl, groupeSelectionne?.id, currentUser?.uid, estAdmin]);
+
 
   // ==================== HANDLERS NAVIGATION ====================
 
   /**
    * Navigue vers le détail d'un groupe
    */
-  const handleSelectGroupe = (groupe: GroupeProf) => {
-    setGroupeSelectionne(groupe);
-    setVueActive('detail');
-  };
+  const handleSelectGroupe = (groupe: GroupeProf) => ouvrirGroupe(groupe);
 
   // ════════════════════════════════════════════════════════════════
   // 🆕 PASSERELLES DIRECTES SUR LES CARTES DE GROUPE (Vue d'ensemble)
@@ -314,9 +375,7 @@ const ProfDashboard: React.FC = () => {
   /** Ouvre le détail d'un groupe directement sur l'onglet demandé. */
   const ouvrirGroupeOnglet = (groupe: GroupeProf, onglet: string) => {
     setMenuSuiviGroupeId(null);
-    setGroupeSelectionne(groupe);
-    setInitialOnglet(onglet);
-    setVueActive('detail');
+    ouvrirGroupe(groupe, onglet);
   };
 
   /**
@@ -373,20 +432,15 @@ const ProfDashboard: React.FC = () => {
   }, [menuSuiviGroupeId]);
 
   /**
-   * Retour à la vue d'ensemble depuis le détail
+   * Retour à la liste des groupes depuis le détail.
+   * Le résumé est recalculé par l'effet « on vient de quitter une classe ».
    */
-  const handleRetourDetail = () => {
-    setGroupeSelectionne(null);
-    setVueActive('groupes');
-    // Force le rafraîchissement : l'utilisateur peut avoir modifié des données
-    // dans le détail du groupe, on bypasse donc le cache.
-    chargerResume(true);
-  };
+  const handleRetourDetail = () => setVueActive('groupes');
 
 
   // ==================== RENDU : LOADING ====================
 
-  if (loading) {
+  if (loading || vueActive === 'ouverture') {
     return (
       <div className="prof-loading">
         <div className="spinner"></div>
@@ -551,9 +605,7 @@ const ProfDashboard: React.FC = () => {
                 if (groupesRecap.length === 0) return;
                 if (groupesRecap.length === 1) {
                   // Un seul groupe → ouverture directe sur l'onglet « Élèves »
-                  setGroupeSelectionne(groupesRecap[0]);
-                  setInitialOnglet('eleves');
-                  setVueActive('detail');
+                  ouvrirGroupe(groupesRecap[0], 'eleves');
                 } else {
                   // Plusieurs groupes → vue de sélection (le prof choisit lequel)
                   setVueActive('groupes');
@@ -563,9 +615,7 @@ const ProfDashboard: React.FC = () => {
                 if ((e.key === 'Enter' || e.key === ' ') && groupesRecap.length > 0) {
                   e.preventDefault();
                   if (groupesRecap.length === 1) {
-                    setGroupeSelectionne(groupesRecap[0]);
-                    setInitialOnglet('eleves');
-                    setVueActive('detail');
+                    ouvrirGroupe(groupesRecap[0], 'eleves');
                   } else {
                     setVueActive('groupes');
                   }
@@ -812,12 +862,11 @@ const ProfDashboard: React.FC = () => {
       {/* VUE 3 : DÉTAIL D'UN GROUPE                                   */}
       {/* ============================================================ */}
       {vueActive === 'detail' && groupeSelectionne && (
+        /* Phase 74 — l'onglet à ouvrir est lu dans l'adresse (?onglet=) */
         <GroupeDetail
+          key={groupeSelectionne.id}
           groupe={groupeSelectionne}
           onRetour={handleRetourDetail}
-          /* ✨ Permet à un appelant (ex. retour depuis FeuilleNotesEditorPage)
-             de forcer l'onglet d'ouverture (« notes » par défaut dans ce cas). */
-          initialOnglet={initialOnglet as any}
         />
       )}
     </div>

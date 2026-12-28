@@ -14,6 +14,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useParamUrl, useEcrireParams } from '../../hooks/useParamUrl'; // Phase 74
 import { useAuth } from '../../hooks/useAuth';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
@@ -64,7 +66,16 @@ const ParentDashboard: React.FC = () => {
   /** Liste des enfants liés au parent */
   const [enfants, setEnfants] = useState<LienParentEnfant[]>([]);
   /** Enfant actuellement sélectionné pour le suivi détaillé */
-  const [enfantSelectionne, setEnfantSelectionne] = useState<string | null>(null);
+  // Phase 74 — inscrit dans l'adresse (?enfant=) pour survivre à une
+  // actualisation. SÉCURITÉ : seul un enfant réellement lié au parent est
+  // accepté ; toute autre valeur est ignorée, sans aucune lecture de données.
+  const [searchParams] = useSearchParams();
+  const ecrireParams = useEcrireParams();
+  const enfantUrl = searchParams.get('enfant');
+  const enfantSelectionne: string | null = enfants.some((e) => e.enfantId === enfantUrl)
+    ? enfantUrl
+    : enfants.length === 1 ? enfants[0].enfantId : null; // enfant unique : ouvert d'office
+  const setEnfantSelectionne = (id: string | null) => ecrireParams({ enfant: id });
   /** Données du dashboard pour l'enfant sélectionné */
   const [dashboardData, setDashboardData] = useState<DashboardParentData | null>(null);
   /** Chargement de la liste des enfants */
@@ -90,7 +101,9 @@ const ParentDashboard: React.FC = () => {
   // ===== STATES ONGLETS =====
 
   /** Onglet actif dans le dashboard détaillé */
-  const [ongletActif, setOngletActif] = useState<'apercu' | 'lacunes' | 'alertes' | 'travaux' | 'notes' | 'resume'>('apercu');
+  const [ongletActif, setOngletActif] = useParamUrl<'apercu' | 'lacunes' | 'alertes' | 'travaux' | 'notes' | 'resume'>(
+    'onglet', 'apercu', ['apercu', 'lacunes', 'alertes', 'travaux', 'notes', 'resume'], // Phase 74 : dans l'adresse
+  );
 
   /** Travaux à faire de l'enfant sélectionné */
   const [travauxEnfant, setTravauxEnfant] = useState<Array<{ id: string; titre: string; description?: string; dateEcheance: Date; groupeNom: string }>>([]);
@@ -124,11 +137,6 @@ const ParentDashboard: React.FC = () => {
       setError(null);
       const liste = await getEnfantsLies(parentId);
       setEnfants(liste);
-
-      // Sélectionner automatiquement le premier enfant si un seul
-      if (liste.length === 1) {
-        setEnfantSelectionne(liste[0].enfantId);
-      }
     } catch (err: any) {
       setError('Erreur lors du chargement des enfants.');
       console.error(err);

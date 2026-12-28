@@ -7,6 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
@@ -62,9 +63,12 @@ const TABS: {
   },
 ];
 
+/** Phase 74 — niveaux acceptés dans l'adresse (?niveau=) */
+const NIVEAUX_ONGLETS: readonly Niveau[] = TABS.map((t) => t.niveau);
+
 const DisciplinesPage: React.FC = () => {
   // --- États ---
-  const [activeTab, setActiveTab] = useState<Niveau>('college');
+  const [activeTab, setActiveTab] = useParamUrl<Niveau>('niveau', 'college', NIVEAUX_ONGLETS);
   const [disciplines, setDisciplines] = useState<Discipline[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();

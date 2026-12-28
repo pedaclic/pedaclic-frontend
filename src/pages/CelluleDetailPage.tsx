@@ -18,7 +18,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTypesSeance } from '../utils/typesSeanceStore'; // Phase 66
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -70,7 +71,6 @@ const dateCourte = (t?: { toDate?: () => Date }) =>
 const CelluleDetailPage: React.FC = () => {
   const typesSeance = useTypesSeance(); // Phase 66 — libellés des types (catalogue + repli d'origine)
   const { celluleId = '' } = useParams();
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { toast } = useToast();
@@ -95,13 +95,8 @@ const CelluleDetailPage: React.FC = () => {
   // ── Interface ─────────────────────────────────────────────
   // Phase 50 : onglet par défaut = calendrier ; suit le paramètre ?onglet=
   // (lien d'une notification ouvert alors que la page est déjà affichée)
-  const ongletUrl = searchParams.get('onglet') as Onglet | null;
-  const [onglet, setOnglet] = useState<Onglet>(
-    ongletUrl && ONGLETS_VALIDES.includes(ongletUrl) ? ongletUrl : 'calendrier'
-  );
-  useEffect(() => {
-    if (ongletUrl && ONGLETS_VALIDES.includes(ongletUrl)) setOnglet(ongletUrl);
-  }, [ongletUrl]);
+  // Phase 74 : un clic sur un onglet met aussi l'adresse à jour
+  const [onglet, setOnglet] = useParamUrl<Onglet>('onglet', 'calendrier', ONGLETS_VALIDES);
   const [filtreClasse, setFiltreClasse] = useState('');
   const [showModifier, setShowModifier] = useState(false);
   const [progEditee, setProgEditee] = useState<ProgressionCellule | 'nouvelle' | null>(null);

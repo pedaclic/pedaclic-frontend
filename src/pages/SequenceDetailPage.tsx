@@ -12,6 +12,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams }      from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { Timestamp }                   from 'firebase/firestore';
 import { useAuth }                     from '../hooks/useAuth';
 import {
@@ -275,6 +276,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
 // ─────────────────────────────────────────────────────────────
 
 type TabId = 'seances' | 'evaluations' | 'infos';
+const ONGLETS_SEQUENCE: readonly TabId[] = ['seances', 'evaluations', 'infos'];
 
 const SequenceDetailPage: React.FC = () => {
   const navigate        = useNavigate();
@@ -288,7 +290,7 @@ const SequenceDetailPage: React.FC = () => {
   const [loading,      setLoading]      = useState(true);
   const [error,        setError]        = useState<string | null>(null);
   const [successMsg,   setSuccessMsg]   = useState<string | null>(null);
-  const [activeTab,    setActiveTab]    = useState<TabId>('seances');
+  const [activeTab,    setActiveTab]    = useParamUrl<TabId>('onglet', 'seances', ONGLETS_SEQUENCE); // Phase 74 : dans l'adresse
   const [showExport,   setShowExport]   = useState(false);
 
   // ── Chargement ──────────────────────────────────────────────

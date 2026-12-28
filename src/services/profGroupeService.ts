@@ -34,6 +34,7 @@ import {
   increment
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
+import { noteSur20 } from '../utils/noteQuiz'; // Phase 75
 // ★ Audit sécurité 09/12/2026 (lot 2, E1) — codes d'invitation hors de groupes_prof
 import {
   codeInvitationLibre,
@@ -928,8 +929,10 @@ export async function getStatsGroupe(groupeId: string): Promise<StatsGroupe> {
       }
       const stat = statsParEleve.get(uid)!;
       stat.total++;
-      stat.somme += result.score || 0;
-      if ((result.score || 0) >= 10) stat.reussis++;
+      // Phase 75 : `score` = points du quiz, ramenés sur 20 avant la moyenne
+      const note = noteSur20(result);
+      stat.somme += note;
+      if (note >= 10) stat.reussis++;
     }
 
     // Agréger les statistiques globales
@@ -1126,10 +1129,10 @@ export async function getStatsElevesGroupe(groupeId: string): Promise<EleveGroup
           let tauxReussite = 0;
           let dernierQuiz: Date | undefined;
           if (resultats.length > 0) {
-            const sommeScores = resultats.reduce((s, r) => s + (r.score || 0), 0);
+            const sommeScores = resultats.reduce((s, r) => s + noteSur20(r), 0);
             moyenne = Math.round((sommeScores / resultats.length) * 10) / 10;
             tauxReussite = Math.round(
-              (resultats.filter((r) => (r.score || 0) >= 10).length / resultats.length) * 100,
+              (resultats.filter((r) => noteSur20(r) >= 10).length / resultats.length) * 100,
             );
             dernierQuiz = toDate(resultats[0].datePassage);
           }
@@ -1140,8 +1143,8 @@ export async function getStatsElevesGroupe(groupeId: string): Promise<EleveGroup
             const milieu = Math.ceil(resultats.length / 2);
             const recents = resultats.slice(0, milieu);
             const anciens = resultats.slice(milieu);
-            const moyRecente = recents.reduce((s, r) => s + (r.score || 0), 0) / recents.length;
-            const moyAncienne = anciens.reduce((s, r) => s + (r.score || 0), 0) / anciens.length;
+            const moyRecente = recents.reduce((s, r) => s + noteSur20(r), 0) / recents.length;
+            const moyAncienne = anciens.reduce((s, r) => s + noteSur20(r), 0) / anciens.length;
             if (moyRecente - moyAncienne > 1) tendance = 'hausse';
             else if (moyAncienne - moyRecente > 1) tendance = 'baisse';
           }
@@ -1284,7 +1287,7 @@ export async function getStatsQuizGroupe(
       if (isV2) {
         return r.note20 || (r.scoreMax > 0 ? (r.score / r.scoreMax) * 20 : 0);
       }
-      return r.score || 0;
+      return noteSur20(r); // Phase 75
     });
     const temps = resultats.map(r => r.tempsEcoule || 0);
 

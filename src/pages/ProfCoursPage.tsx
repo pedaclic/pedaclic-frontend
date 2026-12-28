@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { useAuth } from '../contexts/AuthContext';
 import {
   getCoursProf,
@@ -261,7 +262,7 @@ export default function ProfCoursPage() {
   const estProf = user?.role === 'prof';
   const profPremium = estProf && !!user?.isPremium;
   const peutCreer = user?.role === 'admin' || profPremium;
-  const [vue, setVue] = useState<'catalogue' | 'mes-cours'>('catalogue');
+  const [vue, setVue] = useParamUrl<'catalogue' | 'mes-cours'>('vue', 'catalogue', ['catalogue', 'mes-cours']); // Phase 74 : dans l'adresse
   const [catalogue, setCatalogue] = useState<CoursEnLigne[]>([]);
   const [catalogueCharge, setCatalogueCharge] = useState(false);
   const [rechercheCatalogue, setRechercheCatalogue] = useState('');

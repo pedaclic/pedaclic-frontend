@@ -10,7 +10,8 @@
 // ============================================================
 
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEcrireParams } from '../hooks/useParamUrl'; // Phase 74
 import { Timestamp } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { aAccesCours } from '../services/premiumCoursService';
@@ -278,7 +279,13 @@ export default function CoursDetailPage() {
   const [cours, setCours] = useState<CoursEnLigne | null>(null);
   const [sections, setSections] = useState<SectionCours[]>([]);
   const [progression, setProgression] = useState<ProgressionCours | null>(null);
-  const [sectionActive, setSectionActive] = useState<string | null>(null);
+  // Phase 74 — section lue inscrite dans l'adresse (?section=), la 1ère par
+  // défaut. Les verrous Premium restent calculés à l'affichage, comme avant.
+  const [searchParams] = useSearchParams();
+  const ecrireParams = useEcrireParams();
+  const sectionUrl = searchParams.get('section');
+  const sectionActive = sections.some(s => s.id === sectionUrl) ? sectionUrl : sections[0]?.id ?? null;
+  const setSectionActive = (id: string) => ecrireParams({ section: id });
 
   // ── États UI ──────────────────────────────────────────────
   const [loading, setLoading] = useState(true);
@@ -325,11 +332,6 @@ export default function CoursDetailPage() {
 
       setCours(coursData);
       setSections(sectionsData);
-
-      // Activer la première section par défaut
-      if (sectionsData.length > 0) {
-        setSectionActive(sectionsData[0].id);
-      }
 
       // Progression utilisateur (si connecté)
       if (user) {

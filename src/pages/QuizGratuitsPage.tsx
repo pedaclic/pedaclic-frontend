@@ -12,6 +12,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { useAuth } from '../hooks/useAuth';
 import {
   getQuizGratuits,
@@ -191,7 +192,7 @@ const QuizGratuitsPage: React.FC = () => {
   const { currentUser } = useAuth();
 
   // ── État ────────────────────────────────────────────────────
-  const [tabActif, setTabActif]         = useState<TabQuiz>('classique');
+  const [tabActif, setTabActif]         = useParamUrl<TabQuiz>('onglet', 'classique', ['classique', 'avance']); // Phase 74 : dans l'adresse
   const [quizzes, setQuizzes]           = useState<QuizGratuit[]>([]);
   const [quizzesAvances, setQuizzesAvances] = useState<QuizAvance[]>([]);
   const [loading, setLoading]           = useState(true);

@@ -15,9 +15,10 @@
  * ============================================================
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 // Navigation vers la page de planification complète (Phase 32 — branchement total)
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useParamUrl, useEcrireParams } from '../../hooks/useParamUrl'; // Phase 74
 import {
   getStatsGroupe,
   getStatsElevesGroupe,
@@ -75,6 +76,8 @@ import type { CahierTextes, RubriqueCahier, EntreeCahier } from '../../types/cah
 import { useAuth } from '../../hooks/useAuth';
 import FeuillesNotesManager from './FeuillesNotesManager';
 import CahierGroupeWidget from './CahierGroupeWidget';
+// ★ Phase 73 — séances liées à l'appel, repliées et rangées par mois
+import SelecteurSeancesAppel from './SelecteurSeancesAppel';
 import PlanificationWidget from './PlanificationWidget';
 import InscriptionDirecteModal from './InscriptionDirecteModal';
 // Phase 38 — Modale "Bulletin de suivi des absences/retards" (PDF).
@@ -102,6 +105,14 @@ import '../../styles/CahierEnrichi.css';
 
 /** Onglets disponibles dans le détail du groupe */
 type OngletActif = 'apercu' | 'eleves' | 'appel' | 'travaux' | 'notes' | 'quiz' | 'cahier' | 'planification' | 'alertes';
+/** Phase 74 — valeurs acceptées dans l'adresse (?onglet= et ?feuille=) */
+const ONGLETS_GROUPE: readonly OngletActif[] = ['apercu', 'eleves', 'appel', 'travaux', 'notes', 'quiz', 'cahier', 'planification', 'alertes'];
+const FEUILLES_APPEL = ['feuille-appel', 'feuille-suivi'] as const;
+/** Date du jour au format AAAA-MM-JJ (même calcul qu'à l'origine) */
+const dateDuJour = () => new Date().toISOString().slice(0, 10);
+/** Vrai si le texte est une date AAAA-MM-JJ qui existe */
+const estDateValide = (d: string | null): d is string =>
+  !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(new Date(d).getTime());
 
 /** Options de tri pour la liste des élèves */
 type TriEleves = 'moyenne_desc' | 'moyenne_asc' | 'nom' | 'streak' | 'quiz_count';
@@ -766,18 +777,12 @@ interface GroupeDetailProps {
   groupe: GroupeProf;
   /** Callback pour revenir à la liste des groupes */
   onRetour: () => void;
-  /**
-   * ✨ Onglet à pré-sélectionner à l'ouverture (ex. 'notes' lorsqu'on
-   *    revient depuis l'éditeur de feuille de notes). Si non fourni,
-   *    l'onglet par défaut « apercu » est utilisé.
-   */
-  initialOnglet?: OngletActif;
 }
 
 
 // ==================== COMPOSANT PRINCIPAL ====================
 
-const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOnglet }) => {
+const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
   const { currentUser } = useAuth();
   // Hook de navigation utilisé par l'onglet Planification pour ouvrir la page complète
   const navigate = useNavigate();
@@ -795,7 +800,19 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
   const [observations, setObservations] = useState<Record<string, string>>({});
 
   // ===== États : Appel / Absences / Retards =====
-  const [dateAppel, setDateAppel] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  // Phase 74 — la date choisie est inscrite dans l'adresse (?date=), sauf
+  // aujourd'hui. L'état local reste nécessaire : pendant la saisie au clavier,
+  // le champ passe par des valeurs vides qu'il ne faut pas écraser.
+  const [searchParams] = useSearchParams();
+  const ecrireParams = useEcrireParams();
+  const [dateAppel, setDateAppel] = useState<string>(() => {
+    const d = searchParams.get('date');
+    return estDateValide(d) ? d : dateDuJour();
+  });
+  const changerDateAppel = (d: string) => {
+    setDateAppel(d);
+    ecrireParams({ date: estDateValide(d) && d !== dateDuJour() ? d : null });
+  };
   const [absentsIds, setAbsentsIds] = useState<string[]>([]);
   // ✨ Retards : IDs des élèves en retard + détails (minutes, motif, commentaire)
   const [retardsIds, setRetardsIds] = useState<string[]>([]);
@@ -821,10 +838,10 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
       • 'feuille-suivi'  → Feuille de gestion & suivi : tableau
         synthétique des absences, observations, matériel, travail,
         et bouton de génération du bulletin PDF.
-    La sélection est persistée localement le temps de la session
-    (state local — pas de stockage durable nécessaire).
+    Phase 74 : la sélection est inscrite dans l'adresse (?feuille=),
+    une actualisation la conserve donc.
   */
-  const [sousOngletAppel, setSousOngletAppel] = useState<'feuille-appel' | 'feuille-suivi'>('feuille-appel');
+  const [sousOngletAppel, setSousOngletAppel] = useParamUrl<(typeof FEUILLES_APPEL)[number]>('feuille', 'feuille-appel', FEUILLES_APPEL);
   // Liaison absence ↔ séance
   const [appelCahiers, setAppelCahiers] = useState<CahierTextes[]>([]);
   const [appelCahierId, setAppelCahierId] = useState('');
@@ -836,6 +853,13 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
    * lors de la lecture (cf. `getAppelByDate` plus bas).
    */
   const [appelEntreeIds, setAppelEntreeIds] = useState<string[]>([]);
+  /**
+   * Phase 73 — vrai seulement si le professeur a lui-même retiré la
+   * dernière séance liée : l'enregistrement efface alors le lien en base.
+   */
+  const lienRetireRef = useRef(false);
+  /** Phase 73 — séances liées telles qu'elles sont enregistrées en base. */
+  const idsEnregistresRef = useRef<string[]>([]);
 
   /**
    * Phase 39 — Statut DÉTAILLÉ par élève ET par séance.
@@ -877,10 +901,9 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
   // ===== États : UI =====
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  // ✨ initialOnglet (prop) prime sur la valeur par défaut « apercu » :
-  //    permet d'ouvrir le détail d'un groupe directement sur l'onglet
-  //    « Notes » lors d'un retour depuis l'éditeur de feuille de notes.
-  const [ongletActif, setOngletActif] = useState<OngletActif>(initialOnglet || 'apercu');
+  // Phase 74 — onglet lu dans l'adresse (?onglet=), « Aperçu » par défaut :
+  //    sert aux liens directs (Notes, Appel…) comme à l'actualisation.
+  const [ongletActif, setOngletActif] = useParamUrl<OngletActif>('onglet', 'apercu', ONGLETS_GROUPE);
   const [triEleves, setTriEleves] = useState<TriEleves>('moyenne_desc');
   const [eleveSelectionne, setEleveSelectionne] = useState<string | null>(null);
   const [observationEdit, setObservationEdit] = useState('');
@@ -1017,6 +1040,9 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
   /** Charge l'appel complet du jour (absences + retards) + cahiers */
   useEffect(() => {
     if (ongletActif !== 'appel') return;
+    // Phase 73 — nouvel appel affiché
+    lienRetireRef.current = false;
+    idsEnregistresRef.current = [];
     // ✨ On charge l'appel complet pour récupérer absents ET retards
     getAppelByDate(groupe.id, dateAppel)
       .then((appel) => {
@@ -1026,6 +1052,9 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
         // Phase 40 — Restauration des exclusions persistées
         setExclusIds(appel?.eleveIdsExclus || []);
         setExclusionsDetails(appel?.exclusionsDetails || {});
+        idsEnregistresRef.current = appel?.entreeIds?.length
+          ? appel.entreeIds
+          : appel?.entreeId ? [appel.entreeId] : [];
         // Phase 38 — On restaure la sélection multi-séances (ou legacy
         // unique si l'appel a été enregistré avant la Phase 38).
         if (appel) {
@@ -1075,19 +1104,23 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
     }
   }, [ongletActif, groupe.id, dateAppel, currentUser?.uid]);
 
-  /** Charge les entrées du cahier sélectionné pour l'appel (filtrées par date) */
+  /**
+   * Charge les séances du cahier sélectionné pour l'appel.
+   * Phase 73 — on garde TOUTES les séances : le tri par jour se fait dans
+   * SelecteurSeancesAppel. Les séances déjà liées ne sont plus effacées à
+   * la fin du chargement ; seules partent celles d'un autre cahier.
+   */
   useEffect(() => {
     if (!appelCahierId || !currentUser?.uid) { setAppelEntrees([]); setAppelEntreeIds([]); return; }
+    let perime = false; // ignore une réponse arrivée après un changement
     // Phase 47 : cahiers issus de getCahiersForGroupe(…, uid) → le prof connecté en est propriétaire
     getEntreesCahier(appelCahierId, currentUser.uid).then(entries => {
-      const filtered = entries.filter(e => {
-        const d = e.date?.toDate?.();
-        return d && d.toISOString().slice(0, 10) === dateAppel;
-      });
-      // Si aucune séance ce jour, montrer toutes les séances pour sélection libre
-      setAppelEntrees(filtered.length > 0 ? filtered : entries);
-      setAppelEntreeIds([]);
-    }).catch(() => setAppelEntrees([]));
+      if (perime) return;
+      setAppelEntrees(entries);
+      const idsDuCahier = new Set(entries.map(e => e.id));
+      setAppelEntreeIds(prev => prev.filter(id => idsDuCahier.has(id)));
+    }).catch(() => { if (!perime) setAppelEntrees([]); });
+    return () => { perime = true; };
   }, [appelCahierId, dateAppel]);
 
   /** Charge les travaux à faire + cahiers liés au groupe (rubriques) */
@@ -1459,7 +1492,12 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
         exclusIds,
         exclusionsDetails,
         idsSeances.length > 0 ? seancesExclusPar : undefined,
+        // Phase 73 — toutes les séances ont été retirées à la main
+        appelEntreeIds.length === 0 && lienRetireRef.current,
       );
+      // Phase 73 — mémorise ce qui vient d'être écrit
+      if (idsSeances.length > 0) idsEnregistresRef.current = idsSeances;
+      else if (lienRetireRef.current) idsEnregistresRef.current = [];
       setAppelSaveState('ok');
       // Le message "✅ Enregistré" disparaît après 3s
       setTimeout(() => setAppelSaveState('idle'), 3000);
@@ -1474,6 +1512,18 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
     } finally {
       setLoadingAppel(false);
     }
+  };
+
+  /** Phase 73 — Lie ou retire une séance de l'appel affiché. */
+  const basculerSeanceAppel = (entreeId: string) => {
+    const suivantes = appelEntreeIds.includes(entreeId)
+      ? appelEntreeIds.filter((id) => id !== entreeId)
+      : [...appelEntreeIds, entreeId];
+    // Un lien vers un AUTRE cahier n'est pas visible ici : on n'y touche pas.
+    lienRetireRef.current =
+      suivantes.length === 0 &&
+      idsEnregistresRef.current.every((id) => appelEntrees.some((e) => e.id === id));
+    setAppelEntreeIds(suivantes);
   };
 
   /**
@@ -2493,120 +2543,27 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour, initialOn
               id="date-appel"
               type="date"
               value={dateAppel}
-              onChange={(e) => setDateAppel(e.target.value)}
+              onChange={(e) => changerDateAppel(e.target.value)}
               className="prof-input prof-input-sm"
             />
           </div>
 
           {/* ─────────────────────────────────────────────────────────
-              Liaison absence ↔ séance(s)  — Phase 38 : MULTI-SÉANCES
-              ─────────────────────────────────────────────────────────
-              Un élève peut être absent à plusieurs séances dans la même
-              journée (ex. mathématiques le matin + français l'après-midi).
-              On affiche donc :
-                • Un select pour choisir le CAHIER (si plusieurs liés au groupe)
-                • Une grille de cases à cocher pour SÉLECTIONNER UNE OU
-                  PLUSIEURS séances de ce cahier sur le jour choisi.
-              Le mode legacy (1 seule séance via select) reste compatible
-              au stockage car le service accepte aussi un id unique.
+              Liaison absence ↔ séance(s) — Phase 38 (multi-séances)
+              Phase 73 : affichage replié, voir SelecteurSeancesAppel.
+              `key` : le panneau se referme quand la date ou le cahier change.
               ───────────────────────────────────────────────────────── */}
           {appelCahiers.length > 0 && (
-            <div className="groupe-appel-seance">
-              <label className="groupe-appel-seance-label">
-                📓 Lier à une ou plusieurs séances :
-              </label>
-              <div className="groupe-appel-seance-selects">
-                {appelCahiers.length > 1 && (
-                  <select
-                    className="prof-select prof-select-sm"
-                    value={appelCahierId}
-                    onChange={e => setAppelCahierId(e.target.value)}
-                  >
-                    <option value="">— Cahier —</option>
-                    {appelCahiers.map(c => (
-                      <option key={c.id} value={c.id}>{c.titre} ({c.matiere})</option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* Liste à cocher des séances disponibles ce jour-là */}
-              {appelCahierId && appelEntrees.length > 0 && (
-                <div
-                  className="groupe-appel-seances-checks"
-                  role="group"
-                  aria-label="Sélection des séances liées à cet appel"
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '0.4rem',
-                    marginTop: '0.4rem',
-                  }}
-                >
-                  {appelEntrees.map(e => {
-                    const d = e.date?.toDate?.();
-                    const dateLabel = d
-                      ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-                      : '';
-                    const heureLabel = e.heureDebut
-                      ? ` ${e.heureDebut}${e.heureFin ? `→${e.heureFin}` : ''}`
-                      : '';
-                    const checked = appelEntreeIds.includes(e.id);
-                    return (
-                      <label
-                        key={e.id}
-                        className={`groupe-appel-seance-check ${checked ? 'is-checked' : ''}`}
-                        title={`${dateLabel} — ${e.chapitre}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          padding: '0.25rem 0.6rem',
-                          border: `1px solid ${checked ? 'var(--pc-600)' : '#d1d5db'}`,
-                          borderRadius: 6,
-                          background: checked ? 'var(--pc-50)' : '#ffffff',
-                          color: checked ? 'var(--pc-800)' : '#374151',
-                          fontSize: '0.78rem',
-                          fontWeight: checked ? 600 : 500,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            setAppelEntreeIds((prev) =>
-                              prev.includes(e.id)
-                                ? prev.filter((id) => id !== e.id)
-                                : [...prev, e.id],
-                            );
-                          }}
-                          style={{ margin: 0 }}
-                          aria-label={`Lier à la séance ${e.chapitre}${heureLabel}`}
-                        />
-                        <span>
-                          {dateLabel}{heureLabel ? ` ·${heureLabel}` : ''} — {e.chapitre}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Récapitulatif des séances sélectionnées */}
-              {appelEntreeIds.length > 0 && (
-                <div
-                  className="groupe-appel-seance-info"
-                  style={{ marginTop: '0.4rem', fontSize: '0.82rem', color: 'var(--pc-800)' }}
-                >
-                  📌 <strong>{appelEntreeIds.length} séance{appelEntreeIds.length > 1 ? 's' : ''} liée{appelEntreeIds.length > 1 ? 's' : ''}</strong> :{' '}
-                  {appelEntreeIds
-                    .map((id) => appelEntrees.find((e) => e.id === id)?.chapitre)
-                    .filter(Boolean)
-                    .join(' · ')}
-                </div>
-              )}
-            </div>
+            <SelecteurSeancesAppel
+              key={`${dateAppel}_${appelCahierId}`}
+              cahiers={appelCahiers}
+              cahierId={appelCahierId}
+              onChangerCahier={setAppelCahierId}
+              entrees={appelEntrees}
+              date={dateAppel}
+              idsLies={appelEntreeIds}
+              onBasculer={basculerSeanceAppel}
+            />
           )}
 
           {/*

@@ -1,0 +1,22 @@
+// Phase 75 — node scripts/tests-phase75/test-notes.mjs (aucun accès réseau)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const src = readFileSync(new URL('../../src/utils/noteQuiz.ts', import.meta.url), 'utf8');
+const js = ts.transpileModule(src, { compilerOptions: { module: 'ESNext', target: 'ES2020' } }).outputText;
+const { noteSur20, seuilReussitePourcent } = await import('data:text/javascript,' + encodeURIComponent(js));
+assert.equal(noteSur20({ score: 24, totalPoints: 30 }), 16);
+assert.equal(noteSur20({ score: 5, totalPoints: 5 }), 20);
+assert.equal(noteSur20({ score: 7, totalPoints: 14 }), 10);
+assert.equal(noteSur20({ score: 0, totalPoints: 10 }), 0);
+assert.equal(noteSur20({ score: 8, pourcentage: 80 }), 16);
+assert.equal(noteSur20({ score: 12 }), 12);
+assert.equal(noteSur20({ score: 35 }), 20);
+assert.equal(noteSur20({}), 0);
+assert.equal(seuilReussitePourcent({ noteMinimale: 10, profId: 'p' }), 50);
+assert.equal(seuilReussitePourcent({ noteMinimale: 12, profId: 'p' }), 60);
+assert.equal(seuilReussitePourcent({ noteMinimale: 50, profId: 'p' }), 50);
+assert.equal(seuilReussitePourcent({ noteMinimale: 60 }), 60);
+assert.equal(seuilReussitePourcent({ noteMinimale: 20 }), 20);
+assert.equal(seuilReussitePourcent({}), 50);
+console.log('✅ Phase 75 : 14 vérifications réussies');

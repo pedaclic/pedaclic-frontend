@@ -15,6 +15,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 // doc + collection : nécessaires pour pré-réserver un ID Firestore côté client
 // (storageBasePath en mode création — aucune écriture déclenchée)
 import { Timestamp, doc, collection } from 'firebase/firestore';
@@ -499,7 +500,10 @@ export default function CoursEditorPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [onglet, setOnglet] = useState<'infos' | 'sections'>('infos');
+  const [onglet, setOnglet] = useParamUrl<'infos' | 'sections'>(
+    // Phase 74 : dans l'adresse ; « Sections » n'existe qu'une fois le cours créé
+    'onglet', 'infos', isEdition ? ['infos', 'sections'] : ['infos'],
+  );
 
   // ── Cahiers de textes (admin — liaison cours ↔ cahier) ─────
   const [cahiers, setCahiers] = useState<Array<{ id: string; titre: string }>>([]);

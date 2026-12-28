@@ -37,6 +37,7 @@ import {
 
 /* ── Imports services ── */
 import { getQuizById, Quiz, Question } from '../../services/quizService';
+import { seuilReussitePourcent } from '../../utils/noteQuiz'; // Phase 75 — note minimale /20 → %
 import { saveQuizResult, QuizSubmission, formatTemps, getScoreColor, getScoreLabel } from '../../services/progressionService';
 import DisciplineService from '../../services/disciplineService';
 // ★ Phase 61 — accès d'un membre de la classe à un quiz de classe Premium
@@ -208,7 +209,7 @@ const QuizPlayer: React.FC = () => {
     });
 
     const pourcentage = pointsMax > 0 ? Math.round((scoreTotal / pointsMax) * 100) : 0;
-    const reussi = pourcentage >= (quiz.noteMinimale || 50);
+    const reussi = pourcentage >= seuilReussitePourcent(quiz);
 
     setScore(scoreTotal);
     setTotalPoints(pointsMax);
@@ -353,7 +354,7 @@ const QuizPlayer: React.FC = () => {
               <div className="qp-intro-stat">
                 <Award size={20} />
                 <div>
-                  <span className="qp-intro-stat-value">{quiz.noteMinimale || 50}%</span>
+                  <span className="qp-intro-stat-value">{seuilReussitePourcent(quiz)}%</span>
                   <span className="qp-intro-stat-label">Note min.</span>
                 </div>
               </div>
@@ -367,7 +368,7 @@ const QuizPlayer: React.FC = () => {
                 <li>Chaque question a une seule bonne réponse</li>
                 <li>Vous pouvez naviguer entre les questions</li>
                 <li>Le quiz est soumis automatiquement quand le temps est écoulé</li>
-                <li>Il faut obtenir au moins {quiz.noteMinimale || 50}% pour réussir</li>
+                <li>Il faut obtenir au moins {seuilReussitePourcent(quiz)}% pour réussir</li>
                 {quiz.afficherCorpus && quiz.corpusText && (
                   <li>
                     📖 Un <strong>texte support</strong> reste accessible tout au long du quiz.
@@ -555,7 +556,7 @@ const QuizPlayer: React.FC = () => {
      RENDU : PHASE DE RÉVISION (RÉSULTATS)
      ══════════════════════════════════════════════ */
   const pourcentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
-  const reussi = pourcentage >= (quiz.noteMinimale || 50);
+  const reussi = pourcentage >= seuilReussitePourcent(quiz);
 
   return (
     <div className="quiz-player-review">

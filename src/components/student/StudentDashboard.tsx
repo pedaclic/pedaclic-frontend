@@ -18,6 +18,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useParamUrl } from '../../hooks/useParamUrl'; // Phase 74
 import {
   LineChart,
   Line,
@@ -121,6 +122,7 @@ import '../../styles/EleveDesign.css'; // charte « Tissage et Cahier », espace
    ══════════════════════════════════════════════ */
 
 type DashboardTab = 'overview' | 'progression' | 'history' | 'badges';
+const ONGLETS_ELEVE: readonly DashboardTab[] = ['overview', 'progression', 'history', 'badges'];
 type BadgeFilter = 'all' | 'ressources' | 'quiz' | 'performance' | 'discipline' | 'streak';
 
 /* ══════════════════════════════════════════════
@@ -151,7 +153,7 @@ const StudentDashboard: React.FC = () => {
 
   /* ── États UI ── */
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const [activeTab, setActiveTab] = useParamUrl<DashboardTab>('onglet', 'overview', ONGLETS_ELEVE); // Phase 74 : dans l'adresse
 
   /* ── États Code Parent ── */
   const [codeParent, setCodeParent] = useState<string | null>(null);

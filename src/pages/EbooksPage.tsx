@@ -34,6 +34,7 @@ const EbooksPage: React.FC = () => {
   const estAdmin = currentUser?.role === 'admin';
   useEffect(() => {
     if (!livreId || loading) return; // session en cours de restauration : on attend
+    if (selectedEbook?.id === livreId) return; // Phase 74 : ouvert depuis la bibliothèque
     // La lecture des ebooks exige un compte (règles Firestore)
     if (!uid) { toast.error('Connectez-vous pour ouvrir cet ebook.'); return; }
     let annule = false;
@@ -52,6 +53,9 @@ const EbooksPage: React.FC = () => {
   // --- Ouvrir un ebook dans le viewer ---
   const handleReadEbook = (ebook: Ebook) => {
     setSelectedEbook(ebook);
+    // Phase 74 — l'ebook ouvert est inscrit dans l'adresse : une actualisation
+    // le rouvre (mêmes contrôles d'accès que pour un lien direct, ci-dessus).
+    if (uid) setSearchParams({ livre: ebook.id }, { replace: true });
   };
 
   // --- Retour à la bibliothèque ---

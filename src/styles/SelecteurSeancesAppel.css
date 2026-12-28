@@ -1,0 +1,191 @@
+/* ============================================================
+   PEDACLIC — Phase 73 : séances liées à l'appel (repli par mois)
+   ------------------------------------------------------------
+   Styles du composant SelecteurSeancesAppel (Classe → Appel).
+   Toutes les classes commencent par « ssa- » : aucun autre écran
+   n'est touché. Les couleurs viennent de globals.css et de
+   charte.css, donc le mode sombre suit automatiquement.
+   ============================================================ */
+
+/* ─── Cadre ─────────────────────────────────────────────────── */
+.ssa {
+  --ssa-coche: var(--pc-100);      /* fond d'une séance cochée */
+  --ssa-sur-primaire: #ffffff;     /* texte posé sur la couleur principale */
+  margin-bottom: var(--spacing-lg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  overflow: hidden;
+}
+[data-theme="dark"] .ssa {
+  --ssa-coche: #1e3a5f;
+  --ssa-sur-primaire: #0f172a;
+  color-scheme: dark;              /* cases et menu natifs en sombre */
+}
+.ssa button { font: inherit; cursor: pointer; }
+.ssa :focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+/* ─── Bandeau toujours visible ──────────────────────────────── */
+.ssa-bandeau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 12px 16px;
+  background: var(--color-bg-secondary);
+}
+.ssa-resume { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-width: 0; }
+.ssa-resume strong { font-weight: 600; }
+.ssa-icone { flex: none; color: var(--color-primary); }
+.ssa-precision { color: var(--color-text-light); }
+.ssa-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ssa-actions .ssa-cahier { min-height: 44px; max-width: 100%; color: var(--color-text); }
+
+/* Bouton « Choisir une séance / Modifier / Refermer » */
+.ssa .ssa-deplier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;                /* cible confortable au doigt */
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.ssa .ssa-deplier:hover { border-color: var(--color-primary); }
+.ssa-deplier svg { transition: transform 0.2s ease; }
+.ssa-deplier[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* ─── Séances retenues ──────────────────────────────────────── */
+.ssa-etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 14px;
+  background: var(--color-bg-secondary);
+}
+.ssa-etiquette {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 14px;
+  border-radius: 22px;
+  background: var(--color-primary);
+  color: var(--ssa-sur-primaire);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.ssa-etiquette-texte { min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
+.ssa .ssa-etiquette button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+}
+.ssa .ssa-etiquette button:focus-visible { outline-color: currentColor; outline-offset: -6px; }
+
+/* ─── Mois ──────────────────────────────────────────────────── */
+.ssa-mois {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;                /* toute l'année tient sur une ligne */
+  padding: 4px 16px 0;
+  background: var(--color-bg-secondary);
+}
+.ssa .ssa-mois button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-text-light);
+  font-weight: 600;
+}
+.ssa .ssa-mois button[aria-pressed="true"] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.ssa-mois span { font-weight: 400; }
+
+/* ─── Page de cahier ────────────────────────────────────────── */
+.ssa-liste {
+  max-height: 352px;               /* au-delà, la liste défile seule */
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+.ssa-jour { display: grid; grid-template-columns: 92px minmax(0, 1fr); }
+.ssa-jour + .ssa-jour { border-top: 1px solid var(--color-border); }
+
+/* Date dans la marge, bordée du trait rouge du cahier */
+.ssa-marge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  border-right: 1px solid var(--pc-marge);
+  color: var(--color-text-light);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.ssa-marge strong {
+  color: var(--color-primary);
+  font: 700 1.25rem/1.1 var(--font-titre);
+}
+
+/* Une séance = une ligne cliquable */
+.ssa-seance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 16px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.ssa-seance:hover { background: var(--color-bg-secondary); }
+.ssa-seance.est-liee { background: var(--ssa-coche); font-weight: 600; }
+.ssa-seance input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+.ssa-heures {
+  flex: none;
+  width: 104px;
+  color: var(--color-text-light);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.ssa-titre { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* ─── Téléphone ─────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .ssa-bandeau { flex-direction: column; align-items: stretch; }
+  .ssa-actions { flex-direction: column; align-items: stretch; }
+  .ssa-actions .ssa-cahier { width: 100%; }
+  .ssa-jour { grid-template-columns: 58px minmax(0, 1fr); }
+  /* L'horaire passe au-dessus du titre */
+  .ssa-seance { flex-wrap: wrap; gap: 0 12px; padding-block: 9px; }
+  .ssa-heures + .ssa-titre { flex-basis: 100%; padding-left: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssa-deplier svg { transition: none; }
+}

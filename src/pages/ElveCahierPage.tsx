@@ -10,6 +10,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import type { CahierTextes, EntreeCahier, RubriqueCahier } from '../types/cahierTextes.types';
 import { TYPE_EVAL_LABELS } from '../types/cahierTextes.types';
 import {
@@ -264,7 +265,7 @@ const ElveCahierPage: React.FC<ElveCahierPageProps> = ({ apercu = false }) => {
      ───────────────────────────────────────────────────────────── */
   const [searchParams, setSearchParams] = useSearchParams();
   const seanceParam = searchParams.get(PARAM_SEANCE);
-  const [vueEleve, setVueEleve] = useState<'seances' | 'medias'>('seances');
+  const [vueEleve, setVueEleve] = useParamUrl<'seances' | 'medias'>('vue', 'seances', ['seances', 'medias']); // Phase 74 : dans l'adresse
   const [seanceCiblee, setSeanceCiblee] = useState<string | null>(null);
   const [bandeauLien, setBandeauLien] = useState<'ok' | 'indisponible' | null>(null);
 
