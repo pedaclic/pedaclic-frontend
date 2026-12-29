@@ -198,9 +198,24 @@ const enMs = (d: any): number =>
 const lireResultatsAvances = async (userId: string): Promise<QuizResult[]> => {
   // Requête simple (aucun index composite requis) ; tri fait après fusion
   const snap = await getDocs(query(collection(db, 'quiz_results_v2'), where('userId', '==', userId)));
+  return convertirResultatsAvances(snap.docs.map((d) => ({ id: d.id, r: d.data() })));
+};
 
-  // Titre et discipline lus sur le quiz (absents des anciens résultats)
-  const ids = [...new Set(snap.docs.map((d) => d.data().quizId).filter(Boolean))] as string[];
+/**
+ * Convertit des documents `quiz_results_v2` (d'un ou de plusieurs élèves) au
+ * format QuizResult. ★ Phase 77 — extrait de lireResultatsAvances pour servir
+ * aussi à la lecture groupée d'une classe.
+ */
+export const convertirResultatsAvances = async (
+  docs: { id: string; r: any }[]
+): Promise<QuizResult[]> => {
+  // Titre et discipline lus sur le quiz, seulement s'ils manquent au résultat
+  const ids = [...new Set(
+    docs
+      .filter(({ r }) => !r.quizTitre || !r.disciplineId || !r.disciplineNom)
+      .map(({ r }) => r.quizId)
+      .filter(Boolean)
+  )] as string[];
   const infos = new Map<string, { titre?: string; disciplineId?: string; disciplineNom?: string }>();
   await Promise.all(
     ids.map(async (id) => {
@@ -216,8 +231,7 @@ const lireResultatsAvances = async (userId: string): Promise<QuizResult[]> => {
     })
   );
 
-  return snap.docs
-    .map((d) => ({ id: d.id, r: d.data() as any }))
+  return docs
     // Phase 67 : une évaluation surveillée n'est montrée à l'élève qu'une fois sa note
     // DÉFINITIVE (★ étape 6 : copie validée par le correcteur, ou sans réponse écrite).
     .filter(({ r }) => !(r.modeEvaluation === 'surveillee' && r.revueValidee !== true))
@@ -234,7 +248,7 @@ const lireResultatsAvances = async (userId: string): Promise<QuizResult[]> => {
         quizTitre: r.quizTitre || info.titre || 'Quiz avancé',
         disciplineId: r.disciplineId || info.disciplineId || r.disciplineNom || 'autre',
         disciplineNom: r.disciplineNom || info.disciplineNom || '',
-        userId,
+        userId: r.userId,
         score: Number(r.score) || 0,
         totalPoints: scoreMax,
         pourcentage,
@@ -247,6 +261,10 @@ const lireResultatsAvances = async (userId: string): Promise<QuizResult[]> => {
       } as QuizResult;
     });
 };
+
+/** Fusionne quiz classiques et avancés, du plus récent au plus ancien. */
+export const fusionnerHistorique = (classiques: QuizResult[], avances: QuizResult[]): QuizResult[] =>
+  [...classiques, ...avances].sort((a, b) => enMs(b.datePassage) - enMs(a.datePassage));
 
 /**
  * Récupère l'historique des quiz passés par un élève
@@ -277,7 +295,7 @@ export const getQuizHistory = async (
       ...docSnap.data(),
     })) as QuizResult[];
 
-    const fusion = [...classiques, ...avances].sort((a, b) => enMs(b.datePassage) - enMs(a.datePassage));
+    const fusion = fusionnerHistorique(classiques, avances);
     return maxResults ? fusion.slice(0, maxResults) : fusion;
   } catch (error) {
     console.error("Erreur récupération historique :", error);

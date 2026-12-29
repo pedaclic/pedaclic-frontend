@@ -16,6 +16,7 @@
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import {
@@ -663,6 +664,7 @@ export default function ProfLivePage() {
   // ─────────────────────────────────────────────────────────
   return (
     <div className="prof-live-page">
+      <RetourEspace />
 
       {/* ════════════════════════════════════════════════════
           EN-TÊTE

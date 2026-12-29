@@ -6,6 +6,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
@@ -87,6 +88,7 @@ const ElveCahiersListePage: React.FC = () => {
   if (groupeIds.length === 0) {
     return (
       <main className="eleve-cahiers-liste-page">
+        <RetourEspace />
         <header className="eleve-cahiers-liste-hero">
           <h1>Mes cahiers</h1>
           <p>Retrouvez ici les séances réalisées par vos professeurs.</p>
@@ -108,6 +110,7 @@ const ElveCahiersListePage: React.FC = () => {
 
   return (
     <main className="eleve-cahiers-liste-page">
+      <RetourEspace />
       <header className="eleve-cahiers-liste-hero">
         <h1>Mes cahiers</h1>
         <p>Retrouvez ici les séances réalisées par vos professeurs.</p>

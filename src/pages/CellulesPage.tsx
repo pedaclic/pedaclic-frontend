@@ -9,6 +9,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../contexts/ToastContext';
 import { subscribeMesCellules, creerCellule, demanderAdhesion } from '../services/cellulesService';
@@ -86,6 +87,7 @@ const CellulesPage: React.FC = () => {
 
   return (
     <div className="cahier-textes-page">
+      <RetourEspace />
       {/* ── En-tête ── */}
       <div className="cahier-page-header">
         <div>

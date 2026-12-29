@@ -7,6 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth } from '../contexts/AuthContext';
 import { getCoursPublies } from '../services/coursService';
 import { mettreAJourCoursChoisis } from '../services/premiumCoursService';
@@ -91,6 +92,7 @@ export default function PremiumCoursChoicePage() {
   if (!currentUser?.isPremium) {
     return (
       <div className="cours-catalogue">
+        <RetourEspace avecMarges />
         <div className="cours-catalogue__hero">
           <h1>Choix des cours</h1>
           <p>Cette page est réservée aux abonnés Premium.</p>
@@ -103,6 +105,7 @@ export default function PremiumCoursChoicePage() {
   if (!isALaCarte || maxCours === null) {
     return (
       <div className="cours-catalogue">
+        <RetourEspace avecMarges />
         <div className="cours-catalogue__hero">
           <h1>Accès illimité</h1>
           <p>Votre formule vous donne accès à tous les cours. Aucun choix à faire !</p>
@@ -114,6 +117,7 @@ export default function PremiumCoursChoicePage() {
 
   return (
     <div className="cours-catalogue">
+      <RetourEspace avecMarges />
       <section className="cours-catalogue__hero">
         <h1 className="cours-catalogue__hero-titre">📚 Mes cours à la carte</h1>
         <p className="cours-catalogue__hero-sous-titre">

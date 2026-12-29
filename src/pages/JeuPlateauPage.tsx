@@ -18,6 +18,7 @@
 
 import React, { useMemo, useState, useCallback } from 'react';
 import '../styles/JeuPlateau.css';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 
 // ─────────────────────────────────────────────────────────────
 // 1) TYPES
@@ -362,6 +363,7 @@ const JeuPlateauPage: React.FC = () => {
   if (phase === 'config') {
     return (
       <div className="jeu-plateau-page">
+        <RetourEspace />
         <header className="jeu-entete">
           <h1>🎲 Le Sentier du Savoir</h1>
           <p>

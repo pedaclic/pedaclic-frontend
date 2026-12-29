@@ -9,6 +9,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate }                              from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth }                                  from '../hooks/useAuth'; // Adapter selon votre config
 import { useConfirm } from '../contexts/ConfirmContext';
 import {
@@ -195,6 +196,7 @@ const SequencesPage: React.FC = () => {
   if (!currentUser?.isPremium && currentUser?.role !== 'admin') {
     return (
       <div className="premium-gate">
+        <RetourEspace />
         <span className="premium-gate__icon">🔒</span>
         <h2 className="premium-gate__title">Fonctionnalité Premium</h2>
         <p className="premium-gate__text">
@@ -264,6 +266,7 @@ const SequencesPage: React.FC = () => {
   // ────────────────────────────────────────────────────────────
   return (
     <div className="sequences-page">
+      <RetourEspace />
 
       {/* ── En-tête ── */}
       <div className="sequences-page__header">

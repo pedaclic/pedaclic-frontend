@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth } from '../contexts/AuthContext';
 import { getQuizzesByProf, deleteQuiz } from '../services/quizService';
 import { getQuizzesAvanceByProf, deleteQuizAvance } from '../services/quizAdvancedService';
@@ -90,6 +91,7 @@ const ProfQuizPage: React.FC = () => {
   if (!isPremium && !isAdmin) {
     return (
       <div style={{ padding: '2rem', textAlign: 'center', maxWidth: 500, margin: '0 auto' }}>
+        <RetourEspace />
         <Lock size={48} style={{ color: '#d97706', marginBottom: '1rem' }} />
         <h2 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>Fonctionnalité Premium</h2>
         <p style={{ color: '#6b7280', marginBottom: '1.5rem' }}>
@@ -104,6 +106,7 @@ const ProfQuizPage: React.FC = () => {
 
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '1.5rem 1rem' }}>
+      <RetourEspace />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1f2937', margin: 0 }}>

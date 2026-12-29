@@ -63,6 +63,7 @@ import {
   getStreakData,
   detecterLacunes
 } from './suiviService';
+import { convertirResultatsAvances, fusionnerHistorique } from './progressionService'; // Phase 77
 
 // ===== Imports des types Phase 11 =====
 import type {
@@ -874,106 +875,120 @@ async function reconcilierNombreInscrits(
   }
 }
 
+/** Taille d'un lot de la clause `in` (maximum accepté par Firestore : 30). */
+const TAILLE_LOT_IN = 30;
+
+/** Résultat brut : document Firestore (classique ou avancé) et son identifiant. */
+interface ResultatBrut {
+  id: string;
+  userId?: string;
+  score?: number;
+  totalPoints?: number;
+  pourcentage?: number;
+  datePassage?: any;
+}
+
+/** Lit les résultats de plusieurs élèves, par lots lancés en parallèle. */
+async function lireResultatsEleves(
+  nomCollection: 'quiz_results' | 'quiz_results_v2',
+  eleveIds: string[],
+): Promise<ResultatBrut[]> {
+  const lots: string[][] = [];
+  for (let i = 0; i < eleveIds.length; i += TAILLE_LOT_IN) {
+    lots.push(eleveIds.slice(i, i + TAILLE_LOT_IN));
+  }
+  const snaps = await Promise.all(
+    lots.map((lot) => getDocs(query(collection(db, nomCollection), where('userId', 'in', lot)))),
+  );
+  return snaps.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ResultatBrut));
+}
+
+/** Statistiques globales d'une classe à partir de résultats déjà lus (aucune requête). */
+function calculerStatsGroupe(
+  groupeId: string,
+  eleveIds: string[],
+  tousResultats: ResultatBrut[],
+): StatsGroupe {
+  if (eleveIds.length === 0) {
+    return {
+      groupeId,
+      nombreEleves: 0,
+      moyenneClasse: 0,
+      tauxReussite: 0,
+      tauxParticipation: 0,
+      totalQuizPasses: 0,
+      elevesEnDifficulte: 0,
+      meilleureNote: 0,
+      pireNote: 0,
+      derniereMiseAJour: new Date()
+    };
+  }
+
+  // Calculer les statistiques par élève
+  const statsParEleve = new Map<string, { total: number; somme: number; reussis: number }>();
+
+  for (const result of tousResultats) {
+    const uid = result.userId;
+    if (!statsParEleve.has(uid)) {
+      statsParEleve.set(uid, { total: 0, somme: 0, reussis: 0 });
+    }
+    const stat = statsParEleve.get(uid)!;
+    stat.total++;
+    // Phase 75 : `score` = points du quiz, ramenés sur 20 avant la moyenne
+    const note = noteSur20(result);
+    stat.somme += note;
+    if (note >= 10) stat.reussis++;
+  }
+
+  // Agréger les statistiques globales
+  let sommeMoyennes = 0;
+  let elevesAvecQuiz = 0;
+  let elevesEnDifficulte = 0;
+  let meilleureNote = 0;
+  let pireNote = 20;
+  let totalQuiz = 0;
+
+  for (const [, stat] of statsParEleve) {
+    const moyenne = stat.total > 0 ? stat.somme / stat.total : 0;
+    sommeMoyennes += moyenne;
+    elevesAvecQuiz++;
+    totalQuiz += stat.total;
+
+    if (moyenne < SEUIL_DIFFICULTE) elevesEnDifficulte++;
+    if (moyenne > meilleureNote) meilleureNote = moyenne;
+    if (moyenne < pireNote) pireNote = moyenne;
+  }
+
+  if (elevesAvecQuiz === 0) pireNote = 0;
+
+  return {
+    groupeId,
+    nombreEleves: eleveIds.length,
+    moyenneClasse: elevesAvecQuiz > 0
+      ? Math.round((sommeMoyennes / elevesAvecQuiz) * 10) / 10
+      : 0,
+    tauxReussite: totalQuiz > 0
+      ? Math.round(
+          (Array.from(statsParEleve.values()).reduce((s, v) => s + v.reussis, 0) / totalQuiz) * 100
+        )
+      : 0,
+    tauxParticipation: Math.round((elevesAvecQuiz / eleveIds.length) * 100),
+    totalQuizPasses: totalQuiz,
+    elevesEnDifficulte,
+    meilleureNote: Math.round(meilleureNote * 10) / 10,
+    pireNote: Math.round(pireNote * 10) / 10,
+    derniereMiseAJour: new Date()
+  };
+}
+
 export async function getStatsGroupe(groupeId: string): Promise<StatsGroupe> {
   try {
-    const eleves = await getElevesGroupe(groupeId);
-    const eleveIds = eleves.map(e => e.eleveId);
+    const eleveIds = (await getElevesGroupe(groupeId)).map((e) => e.eleveId);
 
     // Aligne le compteur stocké sur l'effectif réel (non bloquant).
     void reconcilierNombreInscrits(groupeId, eleveIds.length);
 
-    if (eleveIds.length === 0) {
-      return {
-        groupeId,
-        nombreEleves: 0,
-        moyenneClasse: 0,
-        tauxReussite: 0,
-        tauxParticipation: 0,
-        totalQuizPasses: 0,
-        elevesEnDifficulte: 0,
-        meilleureNote: 0,
-        pireNote: 0,
-        derniereMiseAJour: new Date()
-      };
-    }
-
-    // Récupérer les résultats de quiz par lots de 10 (limite Firestore 'in')
-    // ⚡ Optimisation : exécution PARALLÈLE des lots (Promise.all) au lieu
-    //    d'un await séquentiel. Pour un groupe de 30 élèves on passe
-    //    par exemple de 3 round-trips en série à 1 seul round-trip
-    //    parallèle — gain perceptible côté tableau de bord.
-    const tousResultats: any[] = [];
-    const lots: string[][] = [];
-    for (let i = 0; i < eleveIds.length; i += 10) {
-      lots.push(eleveIds.slice(i, i + 10));
-    }
-
-    const snaps = await Promise.all(
-      lots.map((lot) =>
-        getDocs(
-          query(collection(db, 'quiz_results'), where('userId', 'in', lot)),
-        ),
-      ),
-    );
-    for (const snap of snaps) {
-      snap.docs.forEach((d) => tousResultats.push({ id: d.id, ...d.data() }));
-    }
-
-    // Calculer les statistiques par élève
-    const statsParEleve = new Map<string, { total: number; somme: number; reussis: number }>();
-
-    for (const result of tousResultats) {
-      const uid = result.userId;
-      if (!statsParEleve.has(uid)) {
-        statsParEleve.set(uid, { total: 0, somme: 0, reussis: 0 });
-      }
-      const stat = statsParEleve.get(uid)!;
-      stat.total++;
-      // Phase 75 : `score` = points du quiz, ramenés sur 20 avant la moyenne
-      const note = noteSur20(result);
-      stat.somme += note;
-      if (note >= 10) stat.reussis++;
-    }
-
-    // Agréger les statistiques globales
-    let sommeMoyennes = 0;
-    let elevesAvecQuiz = 0;
-    let elevesEnDifficulte = 0;
-    let meilleureNote = 0;
-    let pireNote = 20;
-    let totalQuiz = 0;
-
-    for (const [, stat] of statsParEleve) {
-      const moyenne = stat.total > 0 ? stat.somme / stat.total : 0;
-      sommeMoyennes += moyenne;
-      elevesAvecQuiz++;
-      totalQuiz += stat.total;
-
-      if (moyenne < SEUIL_DIFFICULTE) elevesEnDifficulte++;
-      if (moyenne > meilleureNote) meilleureNote = moyenne;
-      if (moyenne < pireNote) pireNote = moyenne;
-    }
-
-    if (elevesAvecQuiz === 0) pireNote = 0;
-
-    return {
-      groupeId,
-      nombreEleves: eleveIds.length,
-      moyenneClasse: elevesAvecQuiz > 0
-        ? Math.round((sommeMoyennes / elevesAvecQuiz) * 10) / 10
-        : 0,
-      tauxReussite: totalQuiz > 0
-        ? Math.round(
-            (Array.from(statsParEleve.values()).reduce((s, v) => s + v.reussis, 0) / totalQuiz) * 100
-          )
-        : 0,
-      tauxParticipation: Math.round((elevesAvecQuiz / eleveIds.length) * 100),
-      totalQuizPasses: totalQuiz,
-      elevesEnDifficulte,
-      meilleureNote: Math.round(meilleureNote * 10) / 10,
-      pireNote: Math.round(pireNote * 10) / 10,
-      derniereMiseAJour: new Date()
-    };
+    return calculerStatsGroupe(groupeId, eleveIds, await lireResultatsEleves('quiz_results', eleveIds));
   } catch (error) {
     console.error('❌ Erreur calcul stats groupe:', error);
     throw new Error('Impossible de calculer les statistiques du groupe.');
@@ -981,232 +996,198 @@ export async function getStatsGroupe(groupeId: string): Promise<StatsGroupe> {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-//  Cache mémoire de getStatsElevesGroupe — gain massif sur 2ᵉ visite.
-//
-//  Le calcul reste coûteux même après les optimisations parallèles
-//  (≥ 1 lecture par élève via getSuiviComplet). Pour la navigation
-//  groupe → autre onglet → retour groupe (ex. ouverture d'une feuille
-//  de notes puis retour), on évite un nouveau calcul complet en
-//  réutilisant la valeur calculée moins de TTL_MS auparavant.
-//
-//  TTL court (2 min) car les quiz_results évoluent en temps réel quand
-//  les élèves passent leurs quiz. Les opérations qui écrivent (ajout /
-//  retrait d'élève) doivent invalider ce cache via `invaliderCacheStatsEleves`.
+//  Cache mémoire des résultats de quiz d'une classe (2 min).
+//  Rouvrir la même classe ne relit que ses inscriptions. Les opérations qui
+//  changent les élèves l'invalident via `invaliderCacheStatsEleves`, et une
+//  liste d'élèves différente l'ignore d'office.
 // ─────────────────────────────────────────────────────────────────────
-const STATS_ELEVES_TTL_MS = 2 * 60 * 1000;
-const statsElevesCache = new Map<string, { data: EleveGroupeStats[]; expire: number }>();
+const RESULTATS_CLASSE_TTL_MS = 2 * 60 * 1000;
+interface ResultatsClasse {
+  classiques: ResultatBrut[];
+  avances: ResultatBrut[];
+}
+const resultatsClasseCache = new Map<string, ResultatsClasse & { eleves: string; expire: number }>();
 
-/** Invalide le cache des stats élèves pour un groupe (à appeler après écriture). */
+/** Invalide les résultats mémorisés d'un groupe (à appeler après écriture). */
 export function invaliderCacheStatsEleves(groupeId?: string): void {
   if (groupeId) {
-    statsElevesCache.delete(groupeId);
+    resultatsClasseCache.delete(groupeId);
   } else {
-    statsElevesCache.clear();
+    resultatsClasseCache.clear();
   }
 }
 
-/**
- * Concurrence maximale acceptée sur les requêtes Firestore parallèles.
- *
- *   Compromis entre :
- *     - latence finale (plus c'est haut, plus c'est rapide)
- *     - throttling Firestore + App Check + reCAPTCHA v3 (plus c'est haut,
- *       plus on risque d'être ralenti par les contre-mesures)
- *     - limite navigateur (Firefox/Chrome ≈ 6 connexions simultanées par
- *       host HTTPS, mais Firestore mutualise via WebChannel donc on peut
- *       dépasser sans problème).
- *
- *   10 a été retenu après tests : facteur ~10× sur 85 élèves, sans erreurs.
- */
-const CONCURRENCE_FIRESTORE = 10;
+async function lireResultatsClasse(groupeId: string, eleveIds: string[]): Promise<ResultatsClasse> {
+  const eleves = [...eleveIds].sort().join(',');
+  const hit = resultatsClasseCache.get(groupeId);
+  if (hit && hit.expire > Date.now() && hit.eleves === eleves) return hit;
 
-/**
- * Exécute `tâche` sur chaque élément de `items` avec une concurrence
- * limitée à `limite`. Plus simple que p-limit (pas de dépendance) et
- * suffisant pour notre cas d'usage.
- */
-async function mapAvecConcurrence<T, R>(
-  items: T[],
-  limite: number,
-  tache: (item: T, idx: number) => Promise<R>,
-): Promise<R[]> {
-  const resultats: R[] = new Array(items.length);
-  let curseur = 0;
-  // Lance `limite` workers en parallèle ; chacun pioche le prochain index.
-  const workers = Array.from({ length: Math.min(limite, items.length) }, async () => {
-    while (true) {
-      const idx = curseur++;
-      if (idx >= items.length) return;
-      resultats[idx] = await tache(items[idx], idx);
-    }
-  });
-  await Promise.all(workers);
-  return resultats;
-}
-
-/**
- * Calcule les stats par élève d'un groupe.
- *
- * ⚡ Optimisations critiques (vs. version précédente — gain mesuré ≈ 10×) :
- *
- *   1. **Batch quiz_results** : au lieu de N requêtes individuelles
- *      `where('userId', '==', uid)` exécutées en série, on fait
- *      ⌈N/10⌉ requêtes batch `where('userId', 'in', [...10 ids])`
- *      lancées en parallèle (`Promise.all`). Sur 85 élèves : 9 lectures
- *      au lieu de 85, et toutes en parallèle.
- *   2. **Promise.all sur getSuiviComplet avec concurrence contrôlée**
- *      (10 simultanés) : on profite de la latence réseau parallélisée
- *      sans saturer Firestore / App Check.
- *   3. **Cache mémoire (TTL 2 min)** : la 2ᵉ ouverture du même onglet
- *      est instantanée tant que rien n'a été modifié.
- *   4. **Tri quiz_results en mémoire** : on n'a plus besoin de
- *      `orderBy('datePassage', 'desc')` côté Firestore (qui exige un
- *      index composite avec `userId` et qui était calculé N fois).
- */
-export async function getStatsElevesGroupe(groupeId: string): Promise<EleveGroupeStats[]> {
-  // ─── 0. Cache mémoire ────────────────────────────────────────────
-  const now = Date.now();
-  const hit = statsElevesCache.get(groupeId);
-  if (hit && hit.expire > now) {
-    // Copie défensive : protège l'appelant d'éventuelles mutations.
-    return hit.data.slice();
-  }
-
-  try {
-    const inscriptions = await getElevesGroupe(groupeId);
-    if (inscriptions.length === 0) {
-      statsElevesCache.set(groupeId, { data: [], expire: now + STATS_ELEVES_TTL_MS });
-      return [];
-    }
-
-    const eleveIds = inscriptions.map((i) => i.eleveId);
-
-    // ─── 1. Récupération BATCH des quiz_results (lots de 10 en parallèle) ──
-    //   Limite Firestore : la clause `in` accepte au maximum 10 valeurs.
-    const lots: string[][] = [];
-    for (let i = 0; i < eleveIds.length; i += 10) {
-      lots.push(eleveIds.slice(i, i + 10));
-    }
-    const snaps = await Promise.all(
-      lots.map((lot) =>
-        getDocs(query(collection(db, 'quiz_results'), where('userId', 'in', lot))),
-      ),
-    );
-
-    // Distribution par élève (Map de tableaux). Tri descendant par date
-    // après accumulation : on évite N orderBy côté Firestore.
-    const resultatsParEleve = new Map<string, any[]>();
-    for (const snap of snaps) {
-      snap.docs.forEach((d) => {
-        const data = d.data();
-        const uid = data.userId as string;
-        if (!resultatsParEleve.has(uid)) resultatsParEleve.set(uid, []);
-        resultatsParEleve.get(uid)!.push(data);
-      });
-    }
-    // Tri une seule fois par élève (les calculs aval supposent l'ordre desc)
-    for (const arr of resultatsParEleve.values()) {
-      arr.sort((a, b) => {
-        const da = toDate(a.datePassage).getTime();
-        const db_ = toDate(b.datePassage).getTime();
-        return db_ - da;
-      });
-    }
-
-    // ─── 2. Calcul parallèle par élève (avec concurrence contrôlée) ──
-    const statsEleves = await mapAvecConcurrence(
-      inscriptions,
-      CONCURRENCE_FIRESTORE,
-      async (insc): Promise<EleveGroupeStats> => {
-        try {
-          // getSuiviComplet reste la lecture la plus coûteuse par élève
-          // (lacunes + streak + objectifs). On la lance pour tous les
-          // élèves en parallèle dans la limite imposée.
-          const suivi = await getSuiviComplet(insc.eleveId);
-          const resultats = resultatsParEleve.get(insc.eleveId) || [];
-
-          let moyenne = 0;
-          let tauxReussite = 0;
-          let dernierQuiz: Date | undefined;
-          if (resultats.length > 0) {
-            const sommeScores = resultats.reduce((s, r) => s + noteSur20(r), 0);
-            moyenne = Math.round((sommeScores / resultats.length) * 10) / 10;
-            tauxReussite = Math.round(
-              (resultats.filter((r) => noteSur20(r) >= 10).length / resultats.length) * 100,
-            );
-            dernierQuiz = toDate(resultats[0].datePassage);
-          }
-
-          // Détection de tendance : split en moitié récente / ancienne
-          let tendance: 'hausse' | 'baisse' | 'stable' = 'stable';
-          if (resultats.length >= 4) {
-            const milieu = Math.ceil(resultats.length / 2);
-            const recents = resultats.slice(0, milieu);
-            const anciens = resultats.slice(milieu);
-            const moyRecente = recents.reduce((s, r) => s + noteSur20(r), 0) / recents.length;
-            const moyAncienne = anciens.reduce((s, r) => s + noteSur20(r), 0) / anciens.length;
-            if (moyRecente - moyAncienne > 1) tendance = 'hausse';
-            else if (moyAncienne - moyRecente > 1) tendance = 'baisse';
-          }
-
-          const lacunes = suivi.lacunes.map((l) => ({
-            disciplineNom: l.disciplineNom,
-            chapitre: l.chapitre,
-            moyenne: l.moyenne,
-            niveauUrgence: l.niveauUrgence,
-          }));
-
-          return {
-            eleveId: insc.eleveId,
-            eleveNom: insc.eleveNom,
-            eleveEmail: insc.eleveEmail,
-            moyenne,
-            totalQuiz: resultats.length,
-            tauxReussite,
-            scoreGlobal: suivi.scoreGlobal,
-            streak: {
-              actuel: suivi.streak.streakActuel,
-              meilleur: suivi.streak.meilleurStreak,
-            },
-            lacunes,
-            dernierQuiz,
-            tendance,
-          };
-        } catch (err) {
-          // Un élève en erreur ne doit pas casser tout le groupe.
-          // On retourne un objet par défaut (zéro) — le prof verra
-          // simplement « pas de données » pour cet élève.
-          console.warn(`⚠️ Suivi incomplet pour élève ${insc.eleveNom}:`, err);
-          return {
-            eleveId: insc.eleveId,
-            eleveNom: insc.eleveNom,
-            eleveEmail: insc.eleveEmail,
-            moyenne: 0,
-            totalQuiz: 0,
-            tauxReussite: 0,
-            scoreGlobal: 0,
-            streak: { actuel: 0, meilleur: 0 },
-            lacunes: [],
-            tendance: 'stable',
-          };
-        }
-      },
-    );
-
-    // Tri final (côté client — gratuit comparé au reste).
-    statsEleves.sort((a, b) => b.moyenne - a.moyenne);
-
-    // ─── 3. Mise en cache pour les visites suivantes ────────────────
-    statsElevesCache.set(groupeId, {
-      data: statsEleves.slice(),
-      expire: Date.now() + STATS_ELEVES_TTL_MS,
+  let complet = true;
+  const [classiques, avances] = await Promise.all([
+    lireResultatsEleves('quiz_results', eleveIds),
+    // Non bloquant : en cas d'échec, seuls les quiz classiques sont pris en compte.
+    lireResultatsEleves('quiz_results_v2', eleveIds).catch((err) => {
+      console.warn('⚠️ Quiz avancés illisibles pour le suivi de la classe :', err);
+      complet = false;
+      return [] as ResultatBrut[];
+    }),
+  ]);
+  if (complet) {
+    resultatsClasseCache.set(groupeId, {
+      classiques, avances, eleves, expire: Date.now() + RESULTATS_CLASSE_TTL_MS,
     });
-
-    return statsEleves;
-  } catch (error) {
-    console.error('❌ Erreur stats élèves groupe:', error);
-    throw new Error('Impossible de charger les statistiques des élèves.');
   }
+  return { classiques, avances };
+}
+
+/** Range des éléments par élève. */
+function parEleve<T extends { userId?: string }>(liste: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const x of liste) {
+    if (!x.userId) continue;
+    const deja = map.get(x.userId);
+    if (deja) deja.push(x);
+    else map.set(x.userId, [x]);
+  }
+  return map;
+}
+
+/**
+ * Statistiques par élève, à partir de résultats déjà lus.
+ *   • moyenne, réussite, tendance : quiz CLASSIQUES seulement (inchangé) ;
+ *   • lacunes, streak, score global : classiques ET avancés (inchangé) ;
+ *   • dernier quiz : classique OU avancé (Phase 76).
+ */
+async function calculerStatsEleves(
+  inscriptions: InscriptionGroupe[],
+  { classiques, avances }: ResultatsClasse,
+): Promise<EleveGroupeStats[]> {
+  // Dernier quiz passé par élève (évaluation surveillée comprise)
+  const dernierQuizParEleve = new Map<string, Date>();
+  for (const { userId, datePassage } of [...classiques, ...avances]) {
+    if (!userId || !datePassage) continue;
+    const date = toDate(datePassage);
+    const connue = dernierQuizParEleve.get(userId);
+    if (!connue || date > connue) dernierQuizParEleve.set(userId, date);
+  }
+
+  // Tri descendant par date (les calculs de tendance supposent cet ordre)
+  const classiquesParEleve = parEleve(classiques);
+  for (const arr of classiquesParEleve.values()) {
+    arr.sort((a, b) => toDate(b.datePassage).getTime() - toDate(a.datePassage).getTime());
+  }
+  const avancesParEleve = parEleve(
+    await convertirResultatsAvances(avances.map((r) => ({ id: r.id, r }))).catch((err) => {
+      console.warn('⚠️ Quiz avancés non convertis pour le suivi de la classe :', err);
+      return [];
+    }),
+  );
+
+  const statsEleves = await Promise.all(
+    inscriptions.map(async (insc): Promise<EleveGroupeStats> => {
+      const dernierQuiz = dernierQuizParEleve.get(insc.eleveId);
+      try {
+        const resultats = classiquesParEleve.get(insc.eleveId) || [];
+        // Même historique que l'élève voit dans son propre suivi, sans relecture
+        const historique = fusionnerHistorique(
+          resultats.filter((r) => r.datePassage) as any[],
+          avancesParEleve.get(insc.eleveId) || [],
+        );
+        const suivi = await getSuiviComplet(insc.eleveId, historique as any[]);
+
+        let moyenne = 0;
+        let tauxReussite = 0;
+        if (resultats.length > 0) {
+          const sommeScores = resultats.reduce((s, r) => s + noteSur20(r), 0);
+          moyenne = Math.round((sommeScores / resultats.length) * 10) / 10;
+          tauxReussite = Math.round(
+            (resultats.filter((r) => noteSur20(r) >= 10).length / resultats.length) * 100,
+          );
+        }
+
+        // Détection de tendance : split en moitié récente / ancienne
+        let tendance: 'hausse' | 'baisse' | 'stable' = 'stable';
+        if (resultats.length >= 4) {
+          const milieu = Math.ceil(resultats.length / 2);
+          const recents = resultats.slice(0, milieu);
+          const anciens = resultats.slice(milieu);
+          const moyRecente = recents.reduce((s, r) => s + noteSur20(r), 0) / recents.length;
+          const moyAncienne = anciens.reduce((s, r) => s + noteSur20(r), 0) / anciens.length;
+          if (moyRecente - moyAncienne > 1) tendance = 'hausse';
+          else if (moyAncienne - moyRecente > 1) tendance = 'baisse';
+        }
+
+        const lacunes = suivi.lacunes.map((l) => ({
+          disciplineNom: l.disciplineNom,
+          chapitre: l.chapitre,
+          moyenne: l.moyenne,
+          niveauUrgence: l.niveauUrgence,
+        }));
+
+        return {
+          eleveId: insc.eleveId,
+          eleveNom: insc.eleveNom,
+          eleveEmail: insc.eleveEmail,
+          moyenne,
+          totalQuiz: resultats.length,
+          tauxReussite,
+          scoreGlobal: suivi.scoreGlobal,
+          streak: {
+            actuel: suivi.streak.streakActuel,
+            meilleur: suivi.streak.meilleurStreak,
+          },
+          lacunes,
+          dernierQuiz,
+          tendance,
+        };
+      } catch (err) {
+        // Un élève en erreur ne doit pas casser tout le groupe.
+        console.warn(`⚠️ Suivi incomplet pour élève ${insc.eleveNom}:`, err);
+        return {
+          eleveId: insc.eleveId,
+          eleveNom: insc.eleveNom,
+          eleveEmail: insc.eleveEmail,
+          moyenne: 0,
+          totalQuiz: 0,
+          tauxReussite: 0,
+          scoreGlobal: 0,
+          streak: { actuel: 0, meilleur: 0 },
+          lacunes: [],
+          dernierQuiz, // Phase 76 : pas de fausse inactivité
+          tendance: 'stable',
+        };
+      }
+    }),
+  );
+
+  return statsEleves.sort((a, b) => b.moyenne - a.moyenne);
+}
+
+/** Tout ce qu'affiche le détail d'une classe. */
+export interface DonneesGroupe {
+  inscriptions: InscriptionGroupe[];
+  statsGroupe: StatsGroupe;
+  statsEleves: EleveGroupeStats[];
+}
+
+/**
+ * ★ Phase 77 — Charge le détail d'une classe en deux temps seulement :
+ *   1. les inscriptions ; 2. tous les résultats de la classe, groupés.
+ * Avant : les inscriptions étaient lues trois fois, les résultats deux fois,
+ * puis l'historique complet de CHAQUE élève était relu trois fois de suite
+ * (plusieurs centaines de requêtes pour une classe de 54 élèves).
+ */
+export async function getDonneesGroupe(groupeId: string): Promise<DonneesGroupe> {
+  const inscriptions = await getElevesGroupe(groupeId);
+  const eleveIds = inscriptions.map((i) => i.eleveId);
+  void reconcilierNombreInscrits(groupeId, eleveIds.length); // non bloquant
+
+  const resultats = await lireResultatsClasse(groupeId, eleveIds);
+  return {
+    inscriptions,
+    statsGroupe: calculerStatsGroupe(groupeId, eleveIds, resultats.classiques),
+    statsEleves: await calculerStatsEleves(inscriptions, resultats),
+  };
 }
 
 

@@ -257,12 +257,16 @@ export async function getResultatsEleve(userId: string): Promise<QuizResultDoc[]
  * 4. Trie par niveau d'urgence décroissant
  * 
  * @param userId - ID de l'élève
+ * @param resultatsConnus - Résultats déjà lus (Phase 77) : évite une relecture
  * @returns Liste des lacunes détectées triées par urgence
  */
-export async function detecterLacunes(userId: string): Promise<LacuneDetectee[]> {
+export async function detecterLacunes(
+  userId: string,
+  resultatsConnus?: QuizResultDoc[],
+): Promise<LacuneDetectee[]> {
   try {
     // ===== Récupération des résultats =====
-    const resultats = await getResultatsEleve(userId);
+    const resultats = resultatsConnus ?? await getResultatsEleve(userId);
 
     if (resultats.length === 0) {
       return [];
@@ -458,12 +462,16 @@ export function genererRecommandations(lacunes: LacuneDetectee[]): Recommandatio
  * Un streak = nombre de jours consécutifs où l'élève a passé au moins 1 quiz.
  * 
  * @param userId - ID de l'élève
+ * @param resultatsConnus - Résultats déjà lus (Phase 77) : évite une relecture
  * @returns Données de streak complètes
  */
-export async function getStreakData(userId: string): Promise<StreakData> {
+export async function getStreakData(
+  userId: string,
+  resultatsConnus?: QuizResultDoc[],
+): Promise<StreakData> {
   try {
     // ===== Récupération des résultats triés par date =====
-    const resultats = await getResultatsEleve(userId);
+    const resultats = resultatsConnus ?? await getResultatsEleve(userId);
 
     if (resultats.length === 0) {
       return {
@@ -876,7 +884,7 @@ export function mettreAJourProgressionObjectifs(
  * @param userId - ID de l'élève
  * @returns Objet SuiviEleve complet
  */
-export async function getSuiviComplet(userId: string): Promise<{
+export async function getSuiviComplet(userId: string, resultatsConnus?: QuizResultDoc[]): Promise<{
   lacunes: LacuneDetectee[];
   recommandations: Recommandation[];
   streak: StreakData;
@@ -884,20 +892,23 @@ export async function getSuiviComplet(userId: string): Promise<{
   scoreGlobal: number;
 }> {
   try {
+    // ★ Phase 77 — UNE seule lecture des résultats (il y en avait trois,
+    //   l'une après l'autre), ou aucune si l'appelant les a déjà.
+    const resultats = resultatsConnus ?? await getResultatsEleve(userId);
+
     // ===== 1. Détection des lacunes =====
-    const lacunes = await detecterLacunes(userId);
+    const lacunes = await detecterLacunes(userId, resultats);
 
     // ===== 2. Génération des recommandations =====
     const recommandations = genererRecommandations(lacunes);
 
     // ===== 3. Calcul du streak =====
-    const streak = await getStreakData(userId);
+    const streak = await getStreakData(userId, resultats);
 
     // ===== 4. Génération des objectifs =====
     let objectifs = genererObjectifsHebdo(userId, lacunes, streak);
 
     // ===== 5. Mise à jour de la progression des objectifs =====
-    const resultats = await getResultatsEleve(userId);
     objectifs = mettreAJourProgressionObjectifs(objectifs, resultats, streak);
 
     // ===== 6. Calcul du score global =====

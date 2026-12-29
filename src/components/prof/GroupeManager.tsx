@@ -236,18 +236,20 @@ const GroupeManager: React.FC<GroupeManagerProps> = ({ onSelectGroupe }) => {
 
       const mesGroupes = await getGroupesProf(currentUser.uid);
       setGroupes(mesGroupes);
+      // Phase 77 — les classes s'affichent tout de suite ; leurs statistiques
+      // se calculent en parallèle (avant : l'une après l'autre, page bloquée).
+      setLoading(false);
 
       const statsMap = new Map<string, StatsGroupe>();
-      for (const groupe of mesGroupes) {
-        if (groupe.statut === 'actif') {
+      await Promise.all(
+        mesGroupes.filter((g) => g.statut === 'actif').map(async (groupe) => {
           try {
-            const stats = await getStatsGroupe(groupe.id);
-            statsMap.set(groupe.id, stats);
+            statsMap.set(groupe.id, await getStatsGroupe(groupe.id));
           } catch (err) {
             console.warn(`Stats indisponibles pour ${groupe.nom}`);
           }
-        }
-      }
+        }),
+      );
       setStatsGroupes(statsMap);
     } catch (err) {
       console.error('Erreur chargement groupes:', err);

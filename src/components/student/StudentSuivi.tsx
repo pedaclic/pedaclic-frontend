@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import RetourEspace from '../shared/RetourEspace'; // Phase 77
 import { useAuth } from '../../hooks/useAuth';
 import {
   getSuiviComplet,
@@ -132,6 +133,7 @@ const StudentSuivi: React.FC = () => {
     return (
       <div className="suivi-page">
         <div className="suivi-container">
+          <RetourEspace />
           {/* Spinner de chargement */}
           <div className="suivi-loading">
             <div className="spinner"></div>
@@ -148,6 +150,7 @@ const StudentSuivi: React.FC = () => {
     return (
       <div className="suivi-page">
         <div className="suivi-container">
+          <RetourEspace />
           <div className="suivi-error">
             <p className="suivi-error-title">Erreur de chargement</p>
             <p className="suivi-error-text">{error}</p>
@@ -176,6 +179,7 @@ const StudentSuivi: React.FC = () => {
   return (
     <div className="suivi-page">
       <div className="suivi-container">
+        <RetourEspace />
 
         {/* ==================== EN-TÊTE AVEC SCORE GLOBAL ==================== */}
         <div className="suivi-header">

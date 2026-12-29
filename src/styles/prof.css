@@ -945,6 +945,17 @@
   border-radius: var(--radius-xl);
   padding: var(--spacing-lg);
   margin-bottom: var(--spacing-lg);
+  /* Phase 76 — la fiche s'arrête sous l'en-tête fixe quand la page y défile */
+  scroll-margin-top: 96px;
+}
+
+.groupe-eleve-detail:focus {
+  outline: none; /* focus posé par le défilement, pas par l'utilisateur */
+}
+
+/* Bouton « ← Retour aux alertes » au-dessus du nom de l'élève */
+.groupe-eleve-detail-retour {
+  margin-bottom: var(--spacing-md);
 }
 
 .groupe-eleve-detail-header {

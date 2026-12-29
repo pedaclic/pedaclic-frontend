@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useParamUrl } from '../hooks/useParamUrl'; // Phase 74
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -365,6 +366,7 @@ export default function ProfCoursPage() {
 
   return (
     <div className="prof-cours-page">
+      <RetourEspace />
 
       {/* ══════════════════════════════════════════════════════
           EN-TÊTE

@@ -20,8 +20,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useParamUrl, useEcrireParams } from '../../hooks/useParamUrl'; // Phase 74
 import {
-  getStatsGroupe,
-  getStatsElevesGroupe,
+  getDonneesGroupe,
   getStatsQuizGroupe,
   getQuizParMatiere,
   genererAlertesProf,
@@ -905,7 +904,39 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
   //    sert aux liens directs (Notes, Appel…) comme à l'actualisation.
   const [ongletActif, setOngletActif] = useParamUrl<OngletActif>('onglet', 'apercu', ONGLETS_GROUPE);
   const [triEleves, setTriEleves] = useState<TriEleves>('moyenne_desc');
-  const [eleveSelectionne, setEleveSelectionne] = useState<string | null>(null);
+  // Phase 76 — fiche d'élève ouverte, inscrite dans l'adresse (?eleve=).
+  // SÉCURITÉ : seul un élève de cette classe est accepté.
+  const eleveUrl = searchParams.get('eleve');
+  const eleveSelectionne = statsEleves.some((e) => e.eleveId === eleveUrl) ? eleveUrl : null;
+  /** Vrai si la fiche a été ouverte par « Voir détail » d'une alerte */
+  const venuDesAlertes = searchParams.get('depuis') === 'alertes';
+  /** Élément vers lequel défiler dès qu'il est affiché (sélecteur CSS) */
+  const cibleDefilementRef = useRef<string | null>(eleveUrl ? '.groupe-eleve-detail' : null);
+  /** Ouvre la fiche d'un élève et y descend ; null la ferme et revient à sa ligne */
+  const setEleveSelectionne = (id: string | null, depuisAlertes = false) => {
+    cibleDefilementRef.current = id
+      ? '.groupe-eleve-detail'
+      : eleveSelectionne ? `[data-ligne-eleve="${CSS.escape(eleveSelectionne)}"]` : null;
+    ecrireParams({ onglet: 'eleves', eleve: id, depuis: id && depuisAlertes ? 'alertes' : null });
+  };
+  /** Ferme la fiche et revient à l'alerte de cet élève */
+  const retourAuxAlertes = () => {
+    if (eleveSelectionne) {
+      cibleDefilementRef.current = `[data-alerte-eleve="${CSS.escape(eleveSelectionne)}"]`;
+    }
+    ecrireParams({ onglet: 'alertes', eleve: null, depuis: null });
+  };
+  // Défilement une fois l'élément rendu (ni avant la fin du chargement,
+  // ni lors d'un simple changement d'onglet)
+  useEffect(() => {
+    if (loading || !cibleDefilementRef.current) return;
+    const cible = document.querySelector<HTMLElement>(cibleDefilementRef.current);
+    if (!cible) return;
+    const estFiche = cible.classList.contains('groupe-eleve-detail');
+    cibleDefilementRef.current = null;
+    cible.scrollIntoView({ behavior: 'smooth', block: estFiche ? 'start' : 'center' });
+    if (estFiche) cible.focus({ preventScroll: true }); // clavier et lecteurs d'écran
+  }, [loading, ongletActif, eleveSelectionne]);
   const [observationEdit, setObservationEdit] = useState('');
   const [savingObservation, setSavingObservation] = useState<string | null>(null);
   const [quizSelectionne, setQuizSelectionne] = useState<string | null>(null);
@@ -1006,15 +1037,13 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
       setError(null);
 
       // ===== Chargement parallèle =====
-      // ⚠️ On ajoute getElevesGroupe pour récupérer les inscriptions
-      //    enrichies (eleveSexe, eleveSexeAutre) — indispensables pour
-      //    les statistiques genrées et les pictogrammes ♂/♀.
-      const [stats, elevesStats, quiz, inscs] = await Promise.all([
-        getStatsGroupe(groupe.id),
-        getStatsElevesGroupe(groupe.id),
-        getQuizParMatiere(groupe.matiereId, groupe.id),
-        getElevesGroupe(groupe.id),
-      ]);
+      // Phase 77 : inscriptions (avec eleveSexe / eleveSexeAutre), stats de la
+      // classe et stats des élèves viennent d'une seule lecture groupée.
+      const [{ inscriptions: inscs, statsGroupe: stats, statsEleves: elevesStats }, quiz] =
+        await Promise.all([
+          getDonneesGroupe(groupe.id),
+          getQuizParMatiere(groupe.matiereId, groupe.id),
+        ]);
 
       setStatsGroupe(stats);
       setStatsEleves(elevesStats);
@@ -2185,6 +2214,7 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
                     {elevesTries.map((eleve, idx) => (
                       <tr
                         key={eleve.eleveId}
+                        data-ligne-eleve={eleve.eleveId}
                         className={`${eleveSelectionne === eleve.eleveId ? 'groupe-eleve-row-active' : ''}`}
                       >
                         <td className="groupe-eleve-rang">{idx + 1}</td>
@@ -2449,7 +2479,17 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
                 if (!eleve) return null;
 
                 return (
-                  <div className="groupe-eleve-detail">
+                  <div className="groupe-eleve-detail" tabIndex={-1}>
+                    {/* Phase 76 — fiche ouverte depuis une alerte */}
+                    {venuDesAlertes && (
+                      <button
+                        type="button"
+                        className="prof-btn prof-btn-secondary prof-btn-sm groupe-eleve-detail-retour"
+                        onClick={retourAuxAlertes}
+                      >
+                        ← Retour aux alertes
+                      </button>
+                    )}
                     <div className="groupe-eleve-detail-header">
                       {/* Nom formaté "Prénoms NOM" */}
                       <h3>📋 Détail — {formatEleveNom(eleve.eleveNom)}</h3>
@@ -3497,6 +3537,7 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
               {alertes.map(alerte => (
                 <div
                   key={alerte.id}
+                  data-alerte-eleve={alerte.eleveId}
                   className={`groupe-alerte-card groupe-alerte-${alerte.niveauUrgence}`}
                 >
                   <div className="groupe-alerte-header">
@@ -3512,10 +3553,7 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
                   {/* Action rapide : voir détail de l'élève */}
                   <button
                     className="prof-btn prof-btn-secondary prof-btn-sm"
-                    onClick={() => {
-                      setOngletActif('eleves');
-                      setEleveSelectionne(alerte.eleveId);
-                    }}
+                    onClick={() => setEleveSelectionne(alerte.eleveId, true)}
                   >
                     📋 Voir détail
                   </button>

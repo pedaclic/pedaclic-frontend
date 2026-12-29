@@ -15,6 +15,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Trash2, Archive, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
 import ActivationPush from '../components/shared/ActivationPush'; // ★ 06/12/2026 — push
@@ -246,6 +247,7 @@ const NotificationsPage: React.FC = () => {
   return (
     /* Page notifications */
     <div className="notif-page">
+      <RetourEspace />
 
       {/* ── En-tête ── */}
       <div className="notif-page__header">

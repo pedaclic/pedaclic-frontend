@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import RetourEspace from '../components/shared/RetourEspace'; // Phase 77
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -235,6 +236,7 @@ const CahierTextesPage: React.FC = () => {
   if (!currentUser?.isPremium && currentUser?.role !== 'admin') {
     return (
       <div className="cahier-textes-page">
+        <RetourEspace />
         <div className="premium-gate">
           <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📒</div>
           <h2>Cahier de Textes Numérique</h2>
@@ -603,6 +605,7 @@ const CahierTextesPage: React.FC = () => {
   // ─────────────────────────────────────────────────────────
   return (
     <div className="cahier-textes-page">
+      <RetourEspace />
       {/* ── En-tête ── */}
       <div className="cahier-page-header">
         <div>

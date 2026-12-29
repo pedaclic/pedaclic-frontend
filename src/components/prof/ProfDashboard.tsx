@@ -114,7 +114,9 @@ const ProfDashboard: React.FC = () => {
   const ecrireParams = useEcrireParams();
   const groupeIdUrl = searchParams.get('groupe');
   const [groupeSelectionne, setGroupeSelectionne] = useState<GroupeProf | null>(null);
-  const vueActive: VueDashboard = groupeIdUrl
+  // Classe demandée par une autre page (cahier de textes, feuille de notes…)
+  const ouvertureDemandee = !!(location.state as { openGroupeId?: string } | null)?.openGroupeId;
+  const vueActive: VueDashboard = ouvertureDemandee ? 'ouverture' : groupeIdUrl
     ? (groupeSelectionne?.id === groupeIdUrl ? 'detail' : 'ouverture')
     : searchParams.get('vue') === 'groupes' ? 'groupes' : 'overview';
 
@@ -162,6 +164,9 @@ const ProfDashboard: React.FC = () => {
    *   - `force = true` permet au retour d'un écran de détail de rafraîchir
    *     proprement les données si l'utilisateur a modifié quelque chose.
    */
+  const resumePerimeRef = useRef(false);
+  /** Vrai dès qu'un résumé a été affiché : ensuite, plus d'écran d'attente */
+  const resumeAfficheRef = useRef(false);
   const chargerResume = useCallback(
     async (force = false) => {
       if (!currentUser?.uid) return;
@@ -174,7 +179,7 @@ const ProfDashboard: React.FC = () => {
         //    aller-retour, pendant qu'on remet à jour les chiffres en
         //    arrière-plan.
         const hit = !force && groupesCache.get(currentUser.uid);
-        if (hit && hit.expire > Date.now()) {
+        if (resumeAfficheRef.current || (hit && hit.expire > Date.now())) {
           setLoading(false);
         } else {
           setLoading(true);
@@ -189,7 +194,11 @@ const ProfDashboard: React.FC = () => {
 
         setTotalGroupes(groupesActifs.length);
         // Affichage immédiat (sans stats) : l'UI paraît bien plus rapide.
-        setGroupesRecap(groupesActifs.map((g) => ({ ...g })));
+        // Les statistiques déjà connues restent visibles pendant la mise à jour.
+        setGroupesRecap((avant) =>
+          groupesActifs.map((g) => ({ ...g, stats: avant.find((a) => a.id === g.id)?.stats })),
+        );
+        resumeAfficheRef.current = true;
         // Dès que les groupes sont affichés, on lève le blocage principal
         // et on bascule sur un indicateur secondaire pour les stats.
         setLoading(false);
@@ -252,9 +261,15 @@ const ProfDashboard: React.FC = () => {
   );
 
   useEffect(() => {
-    // Premier chargement : on laisse le cache décider (force = false)
-    chargerResume(false);
-  }, [chargerResume]);
+    // Phase 77 — le résumé n'est chargé que s'il est affiché : ouvrir une
+    // classe n'attend plus (ni ne concurrence) les statistiques des autres.
+    if (vueActive === 'detail') resumePerimeRef.current = true;
+    if (vueActive !== 'overview') return;
+    // Au retour d'une classe, ses données ont pu changer : sans cache.
+    const force = resumePerimeRef.current;
+    resumePerimeRef.current = false;
+    chargerResume(force);
+  }, [chargerResume, vueActive]);
 
   /**
    * ✨ Ouverture programmée d'un groupe sur un onglet précis.
@@ -286,7 +301,12 @@ const ProfDashboard: React.FC = () => {
     (async () => {
       try {
         const g = await getGroupeById(state.openGroupeId!);
-        if (annulee || !g) return;
+        if (annulee) return;
+        if (!g) {
+          toast.info("Cette classe n'a pas pu être ouverte.");
+          navigate(location.pathname, { replace: true });
+          return;
+        }
         setGroupeSelectionne(g);
         // Le state est nettoyé et remplacé par l'adresse complète : une
         // actualisation retrouve la même classe et le même onglet (Phase 74).
@@ -311,22 +331,12 @@ const ProfDashboard: React.FC = () => {
    *   (l'admin est exempté). Sinon, retour à la vue d'ensemble.
    */
   const estAdmin = currentUser?.role === 'admin';
-  const detailOuvertRef = useRef(false);
   useEffect(() => {
     if (!groupeIdUrl) {
-      // On vient de quitter une classe : ses données ont pu changer,
-      // le résumé est recalculé sans passer par le cache.
-      if (detailOuvertRef.current) {
-        detailOuvertRef.current = false;
-        setGroupeSelectionne(null);
-        chargerResume(true);
-      }
+      setGroupeSelectionne(null); // classe quittée
       return;
     }
-    if (groupeSelectionne?.id === groupeIdUrl) {
-      detailOuvertRef.current = true;
-      return;
-    }
+    if (groupeSelectionne?.id === groupeIdUrl) return;
     if (!currentUser?.uid) return;
     let annulee = false;
     getGroupeById(groupeIdUrl).then((g) => {
@@ -433,14 +443,14 @@ const ProfDashboard: React.FC = () => {
 
   /**
    * Retour à la liste des groupes depuis le détail.
-   * Le résumé est recalculé par l'effet « on vient de quitter une classe ».
+   * Le résumé sera recalculé à son prochain affichage.
    */
   const handleRetourDetail = () => setVueActive('groupes');
 
 
   // ==================== RENDU : LOADING ====================
 
-  if (loading || vueActive === 'ouverture') {
+  if (vueActive === 'ouverture' || (loading && vueActive === 'overview')) {
     return (
       <div className="prof-loading">
         <div className="spinner"></div>
