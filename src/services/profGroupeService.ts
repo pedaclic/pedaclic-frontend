@@ -64,6 +64,7 @@ import {
   detecterLacunes
 } from './suiviService';
 import { convertirResultatsAvances, fusionnerHistorique } from './progressionService'; // Phase 77
+import type { QuizPasse } from '../utils/bilanFamille'; // Phase 78
 
 // ===== Imports des types Phase 11 =====
 import type {
@@ -1005,6 +1006,8 @@ const RESULTATS_CLASSE_TTL_MS = 2 * 60 * 1000;
 interface ResultatsClasse {
   classiques: ResultatBrut[];
   avances: ResultatBrut[];
+  /** Phase 78 — faux si les quiz avancés n'ont pas pu être lus */
+  complet?: boolean;
 }
 const resultatsClasseCache = new Map<string, ResultatsClasse & { eleves: string; expire: number }>();
 
@@ -1037,7 +1040,7 @@ async function lireResultatsClasse(groupeId: string, eleveIds: string[]): Promis
       classiques, avances, eleves, expire: Date.now() + RESULTATS_CLASSE_TTL_MS,
     });
   }
-  return { classiques, avances };
+  return { classiques, avances, complet };
 }
 
 /** Range des éléments par élève. */
@@ -1188,6 +1191,38 @@ export async function getDonneesGroupe(groupeId: string): Promise<DonneesGroupe>
     statsGroupe: calculerStatsGroupe(groupeId, eleveIds, resultats.classiques),
     statsEleves: await calculerStatsEleves(inscriptions, resultats),
   };
+}
+
+/**
+ * ★ Phase 78 — Quiz passés par chaque élève d'une classe, notés sur 20
+ * (« Bilan famille »). Réutilise la lecture de getDonneesGroupe tant qu'elle est
+ * en mémoire. Une évaluation surveillée n'y figure qu'une fois sa note validée
+ * (filtre de convertirResultatsAvances).
+ */
+export async function getQuizClasse(
+  groupeId: string,
+  eleveIds: string[],
+): Promise<{ quiz: Record<string, QuizPasse[]>; complet: boolean }> {
+  if (eleveIds.length === 0) return { quiz: {}, complet: true };
+  const { classiques, avances, complet } = await lireResultatsClasse(groupeId, eleveIds);
+  const convertis = await convertirResultatsAvances(avances.map((r) => ({ id: r.id, r })));
+
+  const quiz: Record<string, QuizPasse[]> = {};
+  for (const r of [...classiques, ...convertis] as any[]) {
+    if (!r.userId || !r.datePassage) continue;
+    const date = toDate(r.datePassage);
+    if (Number.isNaN(date.getTime())) continue;
+    (quiz[r.userId] ??= []).push({
+      quizId: r.quizId || '',
+      titre: r.quizTitre || 'Quiz',
+      note: noteSur20(r),
+      date: date.toISOString().slice(0, 10),
+      instant: date.getTime(),
+      disciplineId: r.disciplineId,
+      disciplineNom: r.disciplineNom,
+    });
+  }
+  return { quiz, complet: complet !== false };
 }
 
 

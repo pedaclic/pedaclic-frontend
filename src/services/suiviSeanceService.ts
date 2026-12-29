@@ -115,6 +115,21 @@ export async function getSuivisJour(
 }
 
 /**
+ * ★ Phase 78 — Tous les suivis saisis par le professeur dans une classe.
+ * Deux égalités seulement : aucun index composite n'est nécessaire. Le tri et
+ * le choix de la période se font chez l'appelant (utils/bilanFamille).
+ */
+export async function getSuivisGroupe(groupeId: string, profId: string): Promise<SuiviSeanceEleve[]> {
+  const snap = await getDocs(
+    query(collection(db, COL), where('groupeId', '==', groupeId), where('profId', '==', profId)),
+  );
+  return snap.docs.map((d) => {
+    const data = d.data() as Omit<SuiviSeanceEleve, 'id'>;
+    return { ...data, id: d.id, updatedAt: toDate(data.updatedAt) };
+  });
+}
+
+/**
  * Récupère un suivi précis pour (groupe, date, élève) — ou `null`.
  * Servira aux composants qui doivent afficher l'historique d'un élève.
  */

@@ -15,7 +15,7 @@
  * ============================================================
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 // Navigation vers la page de planification complète (Phase 32 — branchement total)
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useParamUrl, useEcrireParams } from '../../hooks/useParamUrl'; // Phase 74
@@ -77,6 +77,10 @@ import FeuillesNotesManager from './FeuillesNotesManager';
 import CahierGroupeWidget from './CahierGroupeWidget';
 // ★ Phase 73 — séances liées à l'appel, repliées et rangées par mois
 import SelecteurSeancesAppel from './SelecteurSeancesAppel';
+// ★ Phase 78 — période de la feuille de suivi, calée sur la date de l'appel
+import { bornesSuivi, jourEnClair } from '../../utils/periodeSuivi';
+// ★ Phase 78 — bilan d'un élève à présenter à sa famille
+import BilanFamille from './BilanFamille';
 import PlanificationWidget from './PlanificationWidget';
 import InscriptionDirecteModal from './InscriptionDirecteModal';
 // Phase 38 — Modale "Bulletin de suivi des absences/retards" (PDF).
@@ -103,9 +107,9 @@ import '../../styles/CahierEnrichi.css';
 // ==================== TYPES LOCAUX ====================
 
 /** Onglets disponibles dans le détail du groupe */
-type OngletActif = 'apercu' | 'eleves' | 'appel' | 'travaux' | 'notes' | 'quiz' | 'cahier' | 'planification' | 'alertes';
+type OngletActif = 'apercu' | 'eleves' | 'appel' | 'travaux' | 'notes' | 'quiz' | 'cahier' | 'planification' | 'alertes' | 'famille';
 /** Phase 74 — valeurs acceptées dans l'adresse (?onglet= et ?feuille=) */
-const ONGLETS_GROUPE: readonly OngletActif[] = ['apercu', 'eleves', 'appel', 'travaux', 'notes', 'quiz', 'cahier', 'planification', 'alertes'];
+const ONGLETS_GROUPE: readonly OngletActif[] = ['apercu', 'eleves', 'appel', 'travaux', 'notes', 'quiz', 'cahier', 'planification', 'alertes', 'famille'];
 const FEUILLES_APPEL = ['feuille-appel', 'feuille-suivi'] as const;
 /** Date du jour au format AAAA-MM-JJ (même calcul qu'à l'origine) */
 const dateDuJour = () => new Date().toISOString().slice(0, 10);
@@ -126,6 +130,8 @@ interface AppelSuiviTableProps {
   profNom?: string;
   statsEleves: EleveGroupeStats[];
   periode: 'jour' | 'semaine' | 'mois';
+  /** ★ Phase 78 — date de l'appel (AAAA-MM-JJ) : jour des saisies et repère de la période */
+  date: string;
   /**
    * Map eleveId → sexe ('M' | 'F' | 'autre'). Permet d'afficher un petit
    *   pictogramme ♂/♀/✱ devant le nom dans la liste de suivi.
@@ -156,7 +162,7 @@ interface AppelSuiviTableProps {
  *   La rétro-compat est préservée : si aucune donnée de suivi n'est
  *   présente, les cellules affichent leur valeur neutre par défaut.
  */
-function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexeMap }: AppelSuiviTableProps) {
+function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, date: dateJour, sexeMap }: AppelSuiviTableProps) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [retards, setRetards] = useState<Record<string, number>>({});
   // Phase 40 — compteur d'exclusions sur la période sélectionnée
@@ -185,8 +191,12 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
   // ★ Phase 71 — le suivi déjà saisi n'a pas pu être relu
   const [suiviIllisible, setSuiviIllisible] = useState(false);
   const { toast } = useToast();
-  // Date du jour utilisée comme clé pour le suivi (YYYY-MM-DD)
-  const dateJour = new Date().toISOString().slice(0, 10);
+  // ★ Phase 78 — `dateJour` est la date de l'appel choisie par le professeur :
+  //   chaque date a son propre suivi. Avant, c'était toujours aujourd'hui :
+  //   une observation du 21 était rangée au 29 et s'affichait partout.
+  const jourMois = dateJour.split('-').reverse().slice(0, 2).join('/'); // 21/12
+  // Vrai quand le suivi de cette date est lu : pas de saisie avant, elle serait écrasée
+  const [suiviPret, setSuiviPret] = useState(false);
   // Edition en cours d'une observation (eleveId → texte en cours de saisie)
   const [draftObs, setDraftObs] = useState<Record<string, string>>({});
 
@@ -227,21 +237,8 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
 
   useEffect(() => {
     let cancelled = false;
-    const today = new Date();
-    let debut: string, fin: string;
-    if (periode === 'jour') {
-      debut = fin = today.toISOString().slice(0, 10);
-    } else if (periode === 'semaine') {
-      const d = new Date(today);
-      d.setDate(d.getDate() - 7);
-      debut = d.toISOString().slice(0, 10);
-      fin = today.toISOString().slice(0, 10);
-    } else {
-      const d = new Date(today);
-      d.setMonth(d.getMonth() - 1);
-      debut = d.toISOString().slice(0, 10);
-      fin = today.toISOString().slice(0, 10);
-    }
+    // ★ Phase 78 — autour de la date de l'appel, et non d'aujourd'hui
+    const { debut, fin } = bornesSuivi(periode, dateJour);
 
     (async () => {
       try {
@@ -335,7 +332,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
       }
     })();
     return () => { cancelled = true; };
-  }, [groupeId, profId, statsEleves, periode]);
+  }, [groupeId, profId, statsEleves, periode, dateJour]);
 
   /*
     🆕 (mai 2026) — Chargement du SUIVI ÉLÈVE pour la journée courante.
@@ -385,6 +382,8 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
         // feraient croire que rien n'a été saisi aujourd'hui.
         console.error('[AppelSuiviTable] chargement suivi du jour :', err);
         if (!cancelled) setSuiviIllisible(true);
+      } finally {
+        if (!cancelled) setSuiviPret(true);
       }
     })();
     return () => { cancelled = true; };
@@ -452,7 +451,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
     }
   };
 
-  if (loading) return <p className="text-muted">Chargement...</p>;
+  if (loading || !suiviPret) return <p className="text-muted">Chargement...</p>;
 
   // Tri : élèves avec le plus d'absences d'abord, puis retards, puis ordre alphabétique
   const sorted = [...statsEleves].sort((a, b) => {
@@ -468,10 +467,15 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
     {/* ★ Phase 71 — suivi du jour illisible : ne pas laisser croire qu'il est vide */}
     {suiviIllisible && (
       <p className="groupe-suivi-alerte" role="alert">
-        Le suivi déjà saisi aujourd’hui n’a pas pu être chargé. Les colonnes Observation, Matériel et Travail
+        Le suivi déjà saisi à cette date n’a pas pu être chargé. Les colonnes Observation, Matériel et Travail
         peuvent être incomplètes : rechargez la page avant de les modifier.
       </p>
     )}
+    {/* ★ Phase 78 — ce que montre le tableau, en clair */}
+    <p className="groupe-suivi-periode">
+      Absences, retards et exclusions : <strong>{bornesSuivi(periode, dateJour).label}</strong>.{' '}
+      Observations, matériel et travail : <strong>{jourEnClair(dateJour)}</strong>.
+    </p>
     <table className="groupe-eleves-table groupe-appel-suivi-table">
       <thead>
         <tr>
@@ -542,14 +546,15 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
               )}
               {formatEleveNom(e.eleveNom)}
             </td>
-            <td className={counts[e.eleveId] > 0 ? 'prof-note-critique' : ''}>
+            <td data-label={`Absences (${periode})`} className={counts[e.eleveId] > 0 ? 'prof-note-critique' : ''}>
               {counts[e.eleveId] || 0}
             </td>
-            <td className={retards[e.eleveId] > 0 ? 'prof-note-insuffisant' : ''}>
+            <td data-label={`Retards (${periode})`} className={retards[e.eleveId] > 0 ? 'prof-note-insuffisant' : ''}>
               {retards[e.eleveId] || 0}
             </td>
             {/* Phase 40 — Cellule Exclusions : style brique si > 0 */}
             <td
+              data-label={`Exclusions (${periode})`}
               style={exclusions[e.eleveId] > 0
                 ? { color: '#7c2d12', background: '#fed7aa', fontWeight: 700 }
                 : undefined}
@@ -566,7 +571,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
                 en forme : date en gras puis contenu complet.
               • Affichage neutre « — » si zéro absence.
             */}
-            <td className="groupe-histo-abs-cell" style={{ position: 'relative', textAlign: 'center' }}>
+            <td data-label="Historique des absences" className="groupe-histo-abs-cell" style={{ position: 'relative', textAlign: 'center' }}>
               {(() => {
                 // Liste enrichie pour cet élève (date + titre par absence)
                 const histo = seancesManquees[e.eleveId] || [];
@@ -645,7 +650,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
               Sauvegarde + notification parents au blur (perte de focus)
               et lors du changement de tonalité.
             */}
-            <td style={{ minWidth: 200 }}>
+            <td data-label="Observation" className="groupe-suivi-observation">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <select
                   value={tonalite}
@@ -671,7 +676,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
                 </select>
                 <input
                   type="text"
-                  placeholder="Observation du jour…"
+                  placeholder={`Observation du ${jourMois}…`}
                   maxLength={500}
                   value={draftObs[e.eleveId] ?? ''}
                   onChange={(ev) => setDraftObs((d) => ({ ...d, [e.eleveId]: ev.target.value }))}
@@ -688,7 +693,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
                           tonalite === 'positive'
                             ? 'Observation positive du professeur'
                             : 'Observation du professeur',
-                        message: `Observation concernant ${formatEleveNom(e.eleveNom)} : ${texte}`,
+                        message: `Observation du ${jourMois} concernant ${formatEleveNom(e.eleveNom)} : ${texte}`,
                       } : undefined,
                     );
                   }}
@@ -709,7 +714,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
               Toggle + précision facultative. Couleur ambre si vrai.
               Notification parents déclenchée à la coche.
             */}
-            <td style={{ textAlign: 'center' }}>
+            <td data-label="Matériel non amené" style={{ textAlign: 'center' }}>
               <input
                 type="checkbox"
                 checked={!!suivi.materielNonAmene}
@@ -722,7 +727,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
                     checked ? {
                       type: 'materiel_non_amene',
                       sujet: 'Matériel scolaire non amené',
-                      message: `${formatEleveNom(e.eleveNom)} n'a pas amené son matériel à la séance d'aujourd'hui (${dateJour}).`,
+                      message: `${formatEleveNom(e.eleveNom)} n'a pas amené son matériel à la séance du ${jourEnClair(dateJour)}.`,
                     } : undefined,
                   );
                 }}
@@ -737,7 +742,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
               Toggle + précision facultative. Couleur rouge si vrai.
               Notification parents déclenchée à la coche.
             */}
-            <td style={{ textAlign: 'center' }}>
+            <td data-label="Travail non fait" style={{ textAlign: 'center' }}>
               <input
                 type="checkbox"
                 checked={!!suivi.travailNonFait}
@@ -750,7 +755,7 @@ function AppelSuiviTable({ groupeId, profId, profNom, statsEleves, periode, sexe
                     checked ? {
                       type: 'travail_non_fait',
                       sujet: 'Travail non fait',
-                      message: `${formatEleveNom(e.eleveNom)} n'a pas rendu / fait le travail demandé pour aujourd'hui (${dateJour}).`,
+                      message: `${formatEleveNom(e.eleveNom)} n'a pas rendu / fait le travail demandé pour le ${jourEnClair(dateJour)}.`,
                     } : undefined,
                   );
                 }}
@@ -794,6 +799,8 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
   const [inscriptions, setInscriptions] = useState<InscriptionGroupe[]>([]);
   const [alertes, setAlertes] = useState<AlerteProf[]>([]);
   const [quizDisponibles, setQuizDisponibles] = useState<{ id: string; titre: string; source?: string }[]>([]);
+  // Phase 78 — référence stable pour le bilan famille
+  const quizIds = useMemo(() => quizDisponibles.map((q) => q.id), [quizDisponibles]);
   const [statsQuiz, setStatsQuiz] = useState<StatsQuizGroupe | null>(null);
   const [travaux, setTravaux] = useState<TravailAFaire[]>([]);
   const [observations, setObservations] = useState<Record<string, string>>({});
@@ -1940,7 +1947,8 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
           { id: 'quiz' as OngletActif, label: '📝 Quiz', count: quizDisponibles.length },
           { id: 'cahier' as OngletActif, label: '📓 Cahier de textes', count: null },
           { id: 'planification' as OngletActif, label: '📅 Planification', count: null },
-          { id: 'alertes' as OngletActif, label: '🔔 Alertes', count: alertes.length }
+          { id: 'alertes' as OngletActif, label: '🔔 Alertes', count: alertes.length },
+          { id: 'famille' as OngletActif, label: '👪 Bilan famille', count: null }
         ].map(onglet => (
           <button
             key={onglet.id}
@@ -3057,8 +3065,13 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
                     </button>
                   ))}
                 </div>
-                {currentUser?.uid && (
+                {!estDateValide(dateAppel) && <p className="text-muted">Choisissez la date de l’appel pour afficher le suivi.</p>}
+                {currentUser?.uid && estDateValide(dateAppel) && (
                   <AppelSuiviTable
+                    /* ★ Phase 78 — un tableau neuf par date : aucune saisie
+                       d'un jour ne peut déborder sur un autre */
+                    key={dateAppel}
+                    date={dateAppel}
                     groupeId={groupe.id}
                     profId={currentUser.uid}
                     /* 🆕 (mai 2026) — `profNom` est passé pour signer les
@@ -3562,6 +3575,21 @@ const GroupeDetail: React.FC<GroupeDetailProps> = ({ groupe, onRetour }) => {
             </div>
           )}
         </div>
+      )}
+
+
+      {/* ============================================================ */}
+      {/* ONGLET BILAN FAMILLE (Phase 78)                               */}
+      {/* Travail, discipline et recommandations, pour les parents      */}
+      {/* ============================================================ */}
+      {ongletActif === 'famille' && currentUser?.uid && (
+        <BilanFamille
+          groupe={groupe}
+          profId={currentUser.uid}
+          profNom={currentUser.displayName || groupe.profNom}
+          eleves={statsEleves}
+          quizIds={quizIds}
+        />
       )}
 
       {/* Modal inscription directe (élèves membres PedaClic) */}
