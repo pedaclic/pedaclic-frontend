@@ -17,6 +17,8 @@ import {
   NIVEAUX_LABELS,
 } from '../types';
 
+import { useNiveauxContenu } from '../hooks/useNiveauxContenu'; // Phase 79
+
 // --- Configuration des onglets ---
 // Chaque onglet a son icône, label et couleur associée
 const TABS: {
@@ -67,6 +69,9 @@ const TABS: {
 const NIVEAUX_ONGLETS: readonly Niveau[] = TABS.map((t) => t.niveau);
 
 const DisciplinesPage: React.FC = () => {
+  // Phase 79 — un niveau masqué dans /admin/niveaux l'est aussi ici
+  const { contenu } = useNiveauxContenu();
+  const ongletsVisibles = TABS.filter((t) => contenu[t.niveau].actif);
   // --- États ---
   const [activeTab, setActiveTab] = useParamUrl<Niveau>('niveau', 'college', NIVEAUX_ONGLETS);
   const [disciplines, setDisciplines] = useState<Discipline[]>([]);
@@ -122,7 +127,7 @@ const DisciplinesPage: React.FC = () => {
           flexWrap: 'wrap',
         }}
       >
-        {TABS.map((tab) => {
+        {ongletsVisibles.map((tab) => {
           const isActive = activeTab === tab.niveau;
           return (
             <button

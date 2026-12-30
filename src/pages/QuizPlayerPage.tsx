@@ -11,6 +11,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { QuizPlayer } from '../components/quiz/QuizPlayer';
 import { getQuizAvance } from '../services/quizAdvancedService';
+import AccesReserve from '../components/shared/AccesReserve'; // Phase 79
 import type { QuizAvance } from '../types/quiz-advanced';
 
 const QuizPlayerPage: React.FC = () => {
@@ -21,6 +22,8 @@ const QuizPlayerPage: React.FC = () => {
   const [quiz, setQuiz] = useState<QuizAvance | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Phase 79 — visiteur : on ne sait pas encore s'il a droit à ce quiz */
+  const [connexionRequise, setConnexionRequise] = useState(false);
 
   useEffect(() => {
     const loadQuiz = async () => {
@@ -30,6 +33,7 @@ const QuizPlayerPage: React.FC = () => {
         return;
       }
 
+      setConnexionRequise(false);
       try {
         const data = await getQuizAvance(quizId);
         if (!data) {
@@ -39,6 +43,10 @@ const QuizPlayerPage: React.FC = () => {
 
         // Vérifier accès Premium : OK si Premium OU si élève de la classe liée
         // OU (★ 06/12/2026) d'une classe du cahier dont une séance porte le quiz
+        if (data.isPremium && !currentUser) {
+          setConnexionRequise(true);
+          return;
+        }
         if (data.isPremium && !currentUser?.isPremium) {
           const qRattache = data as { groupeId?: string | null; cahierId?: string | null };
           let eleveDansClasse = false;
@@ -55,6 +63,11 @@ const QuizPlayerPage: React.FC = () => {
         setQuiz(data);
       } catch (err: any) {
         console.error('Erreur chargement quiz:', err);
+        // Quiz de classe : illisible sans compte (règles Firestore)
+        if (err?.code === 'permission-denied' && !currentUser) {
+          setConnexionRequise(true);
+          return;
+        }
         setError(err.message || 'Impossible de charger le quiz');
       } finally {
         setLoading(false);
@@ -71,6 +84,17 @@ const QuizPlayerPage: React.FC = () => {
         <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>📝</div>
         <p>Chargement du quiz...</p>
       </div>
+    );
+  }
+
+  // ---- Visiteur non connecté (Phase 79) ----
+  if (connexionRequise) {
+    return (
+      <AccesReserve
+        titre="Connectez-vous pour ouvrir ce quiz"
+        texte="Si ce quiz est destiné à votre classe, un compte élève gratuit, inscrit dans cette classe, suffit. Un quiz Premium demande sinon un abonnement."
+        retour={{ to: '/quiz-gratuits', label: 'Voir les quiz gratuits' }}
+      />
     );
   }
 

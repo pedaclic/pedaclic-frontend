@@ -26,6 +26,8 @@ import { ResourceService } from '../services/ResourceService';
 // [FIX ressources] Résolution des ID de chapitre en libellés lisibles
 import { ChapitreService, type Chapitre } from '../services/chapitreService';
 import type { Discipline, Resource } from '../types';
+import { auth } from '../firebase';
+import AccesReserve from '../components/shared/AccesReserve'; // Phase 79
 
 /* ==================== INTERFACES LOCALES ==================== */
 
@@ -50,6 +52,8 @@ const DisciplineDetail: React.FC = () => {
   const [ressourcesSansChapitre, setRessourcesSansChapitre] = useState<Resource[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  /** Phase 79 — lecture refusée par les règles (visiteur non connecté) */
+  const [accesRefuse, setAccesRefuse] = useState<boolean>(false);
 
   /* ===== [FIX ressources] Libellés des chapitres (id → "N. Titre") =====
      Les ressources stockent l'ID Firestore du chapitre dans `chapitre` :
@@ -80,6 +84,7 @@ const DisciplineDetail: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+      setAccesRefuse(false);
 
       /* --- 1. Charger la discipline --- */
       const disc = await DisciplineService.getById(id);
@@ -91,7 +96,19 @@ const DisciplineDetail: React.FC = () => {
       setDiscipline(disc);
 
       /* --- 2. Charger les ressources de cette discipline --- */
-      const ressources = await ResourceService.getAll({ disciplineId: id });
+      let ressources: Resource[];
+      try {
+        ressources = await ResourceService.getAll({ disciplineId: id });
+      } catch (err) {
+        /* Phase 79 — la discipline est lisible mais ses ressources sont refusées
+           à un visiteur non connecté : carte « Connectez-vous ». Tout autre échec
+           (réseau, vérification Firebase…) garde le message d'erreur. */
+        if ((err as { code?: string })?.code === 'permission-denied' && !auth.currentUser) {
+          setAccesRefuse(true);
+          return;
+        }
+        throw err;
+      }
 
       /* --- 2bis. [FIX ressources] Charger les libellés de chapitres ---
          Non bloquant : en cas d'échec, on garde l'affichage d'origine. */
@@ -284,6 +301,18 @@ const DisciplineDetail: React.FC = () => {
         {/* Animation CSS inline */}
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
+    );
+  }
+
+
+  /* ==================== RENDU : CONNEXION DEMANDÉE (Phase 79) ==================== */
+
+  if (accesRefuse) {
+    return (
+      <AccesReserve
+        nom={discipline?.nom}
+        retour={{ to: '/disciplines', label: 'Retour aux disciplines' }}
+      />
     );
   }
 

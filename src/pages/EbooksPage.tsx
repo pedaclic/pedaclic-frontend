@@ -18,6 +18,7 @@ import { EbookLibrary } from './EbookLibrary';
 import { EbookViewer } from './EbookViewer';
 import { getEbookById } from '../services/ebookService';
 import { useToast } from '../contexts/ToastContext';
+import AccesReserve from '../components/shared/AccesReserve'; // Phase 79
 
 const EbooksPage: React.FC = () => {
   const { currentUser, loading } = useAuth();
@@ -36,7 +37,8 @@ const EbooksPage: React.FC = () => {
     if (!livreId || loading) return; // session en cours de restauration : on attend
     if (selectedEbook?.id === livreId) return; // Phase 74 : ouvert depuis la bibliothèque
     // La lecture des ebooks exige un compte (règles Firestore)
-    if (!uid) { toast.error('Connectez-vous pour ouvrir cet ebook.'); return; }
+    // → visiteur : carte « Connectez-vous » plus bas, qui ramène ici ensuite
+    if (!uid) return;
     let annule = false;
     getEbookById(livreId)
       .then((ebook) => {
@@ -68,6 +70,30 @@ const EbooksPage: React.FC = () => {
   const handleGoPremium = () => {
     navigate('/premium');
   };
+
+  // --- Phase 79 : session en cours de restauration ---
+  // Évite d'afficher la carte de connexion, un instant, à une personne connectée
+  if (loading) {
+    return (
+      <div className="ebook-library">
+        <div className="ebook-loading">
+          <div className="loading-spinner"></div>
+          <p>Chargement de la bibliothèque...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Phase 79 : visiteur non connecté ---
+  // Un compte gratuit suffit pour la liste et les aperçus (règles Firestore)
+  if (!currentUser) {
+    return (
+      <AccesReserve
+        texte="Un compte gratuit suffit pour parcourir la bibliothèque et lire les aperçus disponibles. La lecture complète des ebooks demande un abonnement Premium."
+        retour={{ to: '/', label: "Retour à l'accueil" }}
+      />
+    );
+  }
 
   // --- Mode viewer ---
   if (selectedEbook) {

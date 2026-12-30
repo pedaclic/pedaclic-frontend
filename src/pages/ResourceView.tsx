@@ -36,6 +36,7 @@ import { telechargerFichier as telechargerFichierPartage } from '../utils/fichie
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Resource, Discipline, TypeRessource } from '../types';
 import { ResourceService } from '../services/ResourceService';
+import AccesReserve from '../components/shared/AccesReserve'; // Phase 79
 import { ChapitreService } from '../services/chapitreService';
 import { db } from '../firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -364,6 +365,11 @@ const ResourceView: React.FC = () => {
     );
   }
 
+  // Phase 79 — visiteur : la ressource n'est pas « indisponible », il doit se connecter
+  if (!currentUser) {
+    return <AccesReserve retour={{ to: '/disciplines', label: 'Retour aux disciplines' }} />;
+  }
+
   // État d'erreur
   if (state.error || !state.resource) {
     return (
@@ -372,12 +378,6 @@ const ResourceView: React.FC = () => {
           <span className="error-icon">😕</span>
           <h2>Ressource indisponible</h2>
           <p>{state.error || "Cette ressource n'existe pas ou a été supprimée."}</p>
-          {/* [FIX] lien de connexion pour un visiteur non connecté */}
-          {!currentUser && (
-            <Link to="/connexion" className="btn btn--primary" style={{ marginRight: '0.5rem' }}>
-              Se connecter
-            </Link>
-          )}
           <button
             className="btn btn--primary"
             onClick={() => navigate(-1)}

@@ -20,6 +20,7 @@ import { classeDepuisUrl, filtrerCoursClasse, filtrerDisciplines } from '../serv
 import {
   useDonneesNiveau,
   FilAriane,
+  RetourNiveau,
   ChargementNiveau,
   EtatVideNiveau,
   NiveauIntrouvable,
@@ -80,6 +81,11 @@ const NiveauCoursPage: React.FC = () => {
     { label: serieInfo ? serieInfo.label : (niveau === 'lycee' ? 'Toutes séries' : labelClasse) },
   ];
 
+  // Phase 79 — page parente : le niveau, ou le choix de la série au lycée
+  const parent = niveau === 'lycee'
+    ? { to: `/niveaux/lycee/${classe}`, label: `Retour : ${labelClasse}` }
+    : { to: `/niveaux/${slug}`, label: `Retour : ${info.titre}` };
+
   const titre = serieInfo ? `${labelClasse} — ${serieInfo.label}` : labelClasse;
 
   return (
@@ -87,6 +93,7 @@ const NiveauCoursPage: React.FC = () => {
       {/* ===== EN-TÊTE ===== */}
       <header className={`niveau-hero niveau-hero--${niveau} niveau-hero--compact`}>
         <div className="niveau-conteneur">
+          <RetourNiveau {...parent} />
           <FilAriane etapes={ariane} />
           {!info.actif && estAdmin && <BandeauNiveauMasque />}
           <div className="niveau-hero__contenu">

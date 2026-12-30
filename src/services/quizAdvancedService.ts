@@ -166,7 +166,10 @@ export async function getQuizAvance(quizId: string): Promise<QuizAvance | null> 
     } as QuizAvance;
   } catch (error) {
     console.error('❌ Erreur récupération quiz :', error);
-    throw new Error('Impossible de récupérer le quiz');
+    // Phase 79 — code Firebase conservé : accès refusé ≠ panne réseau
+    throw Object.assign(new Error('Impossible de récupérer le quiz'), {
+      code: (error as { code?: string })?.code,
+    });
   }
 }
 

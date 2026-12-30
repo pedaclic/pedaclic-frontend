@@ -38,8 +38,6 @@ import {
 import { telechargerFichierProtege } from '../utils/fichierProtege';
 import '../styles/EbookLibrary.css';
 
-const MSG_PREMIUM_RESTRICTED = 'Ce contenu est réservé aux utilisateurs Premium.';
-
 // --- Interface des props ---
 interface EbookLibraryProps {
   isPremium: boolean;
@@ -85,7 +83,8 @@ export const EbookLibrary: React.FC<EbookLibraryProps> = ({ isPremium, currentUs
       const data = await getAllEbooks(currentUserId);
       setEbooks(data);
     } catch (err: any) {
-      setError(isPremium ? 'Erreur lors du chargement de la bibliothèque' : MSG_PREMIUM_RESTRICTED);
+      // Phase 79 : une panne reste une panne, avec ou sans abonnement
+      setError('Impossible de charger la bibliothèque. Vérifiez votre connexion.');
       console.error(err);
     } finally {
       setLoading(false);
@@ -175,16 +174,11 @@ export const EbookLibrary: React.FC<EbookLibraryProps> = ({ isPremium, currentUs
   }
 
   if (error) {
-    const isPremiumRestriction = error === MSG_PREMIUM_RESTRICTED;
     return (
       <div className="ebook-library">
         <div className="ebook-error">
           <p>❌ {error}</p>
-          {isPremiumRestriction ? (
-            <a href="/premium" className="btn-retry">Passer à Premium</a>
-          ) : (
-            <button onClick={loadEbooks} className="btn-retry">Réessayer</button>
-          )}
+          <button onClick={loadEbooks} className="btn-retry">Réessayer</button>
         </div>
       </div>
     );

@@ -21,6 +21,7 @@ import { filtrerCoursClasse, filtrerDisciplines } from '../services/niveauxServi
 import {
   useDonneesNiveau,
   FilAriane,
+  RetourNiveau,
   ChargementNiveau,
   EtatVideNiveau,
   NiveauIntrouvable,
@@ -77,6 +78,7 @@ const NiveauPage: React.FC = () => {
       {/* ===== EN-TÊTE ===== */}
       <header className={`niveau-hero niveau-hero--${niveau}`}>
         <div className="niveau-conteneur">
+          <RetourNiveau to="/" label="Retour à l'accueil" />
           <FilAriane etapes={[{ label: 'Accueil', to: '/' }, { label: info.titre }]} />
           {!info.actif && estAdmin && <BandeauNiveauMasque />}
           <div className="niveau-hero__contenu">

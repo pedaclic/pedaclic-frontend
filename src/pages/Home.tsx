@@ -124,7 +124,7 @@ const Home: React.FC = () => {
         <div className="accueil__conteneur">
           <div className="accueil__entete">
             <h2>Tous les niveaux, toutes les matières</h2>
-            <p>De la maternelle au lycée, accompagnons chaque élève vers la réussite</p>
+            <p>De la 6ème à la Terminale, accompagnons chaque élève vers la réussite</p>
           </div>
 
           {/* Phase 44 — Cartes générées depuis settings/niveaux (admin : /admin/niveaux) */}

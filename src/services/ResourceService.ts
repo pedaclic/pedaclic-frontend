@@ -137,7 +137,11 @@ export const ResourceService = {
       return snapshot.docs.map(formatResource);
     } catch (error) {
       console.error('Erreur lors de la récupération des ressources:', error);
-      throw new Error('Impossible de récupérer les ressources');
+      // Phase 79 — code Firebase conservé (ex. « permission-denied ») pour que
+      // la page distingue un accès refusé d'une panne réseau
+      throw Object.assign(new Error('Impossible de récupérer les ressources'), {
+        code: (error as { code?: string })?.code,
+      });
     }
   },
 

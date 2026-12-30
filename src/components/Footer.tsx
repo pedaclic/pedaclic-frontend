@@ -59,7 +59,7 @@ const Footer: React.FC = () => {
               </div>
             </Link>
             <p className="footer__description">
-              PedaClic est une plateforme éducative sénégalaise. Elle accompagne les élèves du collège au lycée avec des cours, des exercices et des quiz.
+              PedaClic est une plateforme éducative sénégalaise. Elle accompagne les élèves de la 6ème à la Terminale avec des cours, des exercices et des quiz.
             </p>
           </div>
 

@@ -1,0 +1,62 @@
+/* ============================================================
+   AccesReserve — carte « Connectez-vous pour voir ces contenus » (Phase 79)
+   Couleurs : variables du thème, le mode sombre suit tout seul.
+   ============================================================ */
+
+/* Carte centrée dans la page */
+.acces-reserve {
+  max-width: 600px;
+  margin: 3rem auto;
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-secondary);
+  text-align: center;
+}
+
+.acces-reserve__icone { color: var(--color-primary); }
+
+.acces-reserve h1 {
+  margin: 0.75rem 0 0.5rem;
+  color: var(--color-text);
+  font-size: 1.625rem;
+  line-height: 1.25;
+}
+
+.acces-reserve p {
+  max-width: 48ch;
+  margin: 0 auto 1rem;
+  color: var(--color-text-light);
+}
+
+/* Boutons côte à côte, l'un sous l'autre si la place manque */
+.acces-reserve__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.acces-reserve__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px; /* zone tactile confortable */
+  padding: 0 1.5rem;
+  border: 2px solid var(--pc-600);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Bouton principal : même fond que les autres boutons du site */
+.acces-reserve__btn--plein { background: var(--pc-600); color: #fff; }
+.acces-reserve__btn--contour { border-color: var(--color-primary); color: var(--color-primary); }
+
+.acces-reserve__btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.acces-reserve__retour { color: var(--color-primary); font-weight: 600; }

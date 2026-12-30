@@ -18,6 +18,7 @@ import { classeDepuisUrl, filtrerCoursClasse, filtrerDisciplines } from '../serv
 import {
   useDonneesNiveau,
   FilAriane,
+  RetourNiveau,
   ChargementNiveau,
   NiveauIntrouvable,
   BandeauNiveauMasque,
@@ -48,6 +49,7 @@ const NiveauSeriesPage: React.FC = () => {
       {/* ===== EN-TÊTE ===== */}
       <header className="niveau-hero niveau-hero--lycee">
         <div className="niveau-conteneur">
+          <RetourNiveau to="/niveaux/lycee" label={`Retour : ${info.titre}`} />
           <FilAriane etapes={[
             { label: 'Accueil', to: '/' },
             { label: info.titre, to: '/niveaux/lycee' },

@@ -14,6 +14,7 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Discipline, Niveau } from '../../types';
 import type { CoursEnLigne } from '../../types/cours_types';
@@ -23,6 +24,7 @@ import {
   filtrerCoursNiveau,
 } from '../../services/niveauxService';
 import '../../styles/Niveaux.css';
+import '../../styles/RetourEspace.css'; // Phase 79 — même bouton que « Retour au tableau de bord »
 
 // ------------------------------------------------------------
 // HOOK : données d'un niveau
@@ -96,6 +98,20 @@ export function FilAriane({ etapes }: { etapes: EtapeAriane[] }) {
         ))}
       </ol>
     </nav>
+  );
+}
+
+// ------------------------------------------------------------
+// BOUTON DE RETOUR (Phase 79) → page parente du parcours
+// ------------------------------------------------------------
+
+export function RetourNiveau({ to, label }: { to: string; label: string }) {
+  return (
+    <div className="retour-espace">
+      <Link to={to} className="retour-espace__lien">
+        <ArrowLeft size={18} aria-hidden="true" /> {label}
+      </Link>
+    </div>
   );
 }
 

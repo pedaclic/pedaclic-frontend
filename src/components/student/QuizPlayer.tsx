@@ -42,6 +42,7 @@ import { saveQuizResult, QuizSubmission, formatTemps, getScoreColor, getScoreLab
 import DisciplineService from '../../services/disciplineService';
 // ★ Phase 61 — accès d'un membre de la classe à un quiz de classe Premium
 import { useAuth } from '../../contexts/AuthContext';
+import AccesReserve from '../shared/AccesReserve'; // Phase 79
 
 /* ══════════════════════════════════════════════
    TYPES LOCAUX
@@ -62,6 +63,8 @@ const QuizPlayer: React.FC = () => {
   const [disciplineNom, setDisciplineNom] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Phase 79 — quiz de classe illisible sans compte (règles Firestore) */
+  const [lectureRefusee, setLectureRefusee] = useState(false);
   /* ★ Phase 61 — élève membre de la classe liée au quiz (accès sans Premium,
      comme pour les quiz avancés) */
   const [membreClasse, setMembreClasse] = useState(false);
@@ -129,6 +132,7 @@ const QuizPlayer: React.FC = () => {
         }
       } catch (err) {
         setError('Erreur lors du chargement du quiz.');
+        setLectureRefusee((err as { code?: string })?.code === 'permission-denied');
         console.error(err);
       } finally {
         setLoading(false);
@@ -277,6 +281,17 @@ const QuizPlayer: React.FC = () => {
         <div className="admin-spinner" />
         <p>Chargement du quiz...</p>
       </div>
+    );
+  }
+
+  /* ── Visiteur : il a peut-être droit à ce quiz par sa classe (Phase 79) ── */
+  if (!currentUser && (lectureRefusee || quiz?.isPremium)) {
+    return (
+      <AccesReserve
+        titre="Connectez-vous pour ouvrir ce quiz"
+        texte="Si ce quiz est destiné à votre classe, un compte élève gratuit, inscrit dans cette classe, suffit. Un quiz Premium demande sinon un abonnement."
+        retour={{ to: '/quiz-gratuits', label: 'Voir les quiz gratuits' }}
+      />
     );
   }
 

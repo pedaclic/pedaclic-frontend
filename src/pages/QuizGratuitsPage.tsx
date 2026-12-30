@@ -324,7 +324,7 @@ const QuizGratuitsPage: React.FC = () => {
           </h1>
           <p className="qg-hero__sous-titre">
             Entraînez-vous gratuitement avec nos quiz de révision
-            pour tous les niveaux du collège au lycée.
+            de la 6ème à la Terminale.
           </p>
           {/* Stats rapides */}
           <div className="qg-hero__stats">

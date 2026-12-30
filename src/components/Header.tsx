@@ -55,6 +55,7 @@ interface NavLink {
   icon: React.ReactNode;
   requireAuth?: boolean;      // Nécessite connexion
   requirePremium?: boolean;   // Visible uniquement aux membres Premium
+  profSeulement?: boolean;    // Phase 79 — visible des seuls professeurs et administrateurs
   hideIfPremium?: boolean;    // Masqué si déjà Premium (CTA d'abonnement)
   requireRole?: ('admin' | 'prof' | 'eleve' | 'parent')[]; // Rôles autorisés
 }
@@ -198,7 +199,8 @@ const Header: React.FC = () => {
           label: 'Générateur IA',
           icon: <Sparkles size={18} />,
           requireAuth: true,
-          requirePremium: true
+          requirePremium: true,
+          profSeulement: true
         },
         // Jeu de plateau pédagogique — outil ludique pour réviser en jouant.
         {
@@ -389,6 +391,7 @@ const Header: React.FC = () => {
   const shouldShowLink = (link: NavLink): boolean => {
     // Si le lien nécessite une connexion et l'utilisateur n'est pas connecté
     if (link.requireAuth && !currentUser) return false;
+    if (link.profSeulement && currentUser?.role !== 'prof' && currentUser?.role !== 'admin') return false;
 
     // Si le lien nécessite Premium et l'utilisateur n'est pas Premium
     if (link.requirePremium && currentUser && !currentUser.isPremium) return false;

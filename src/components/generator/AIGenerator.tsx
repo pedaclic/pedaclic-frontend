@@ -839,9 +839,32 @@ const AIGenerator: React.FC = () => {
         <div className="ai-generator__gate">
           <div className="ai-generator__gate-icon">🔒</div>
           <h2>Connexion requise</h2>
-          <p>Vous devez être connecté pour accéder au générateur de contenu IA.</p>
-          <Link to="/connexion" className="btn btn--primary">
+          <p>Le générateur de contenu IA est réservé aux professeurs. Connectez-vous avec un compte professeur.</p>
+          <Link to="/connexion" state={{ from: '/generateur' }} className="btn btn--primary">
             Se connecter
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Phase 79 — réservé aux professeurs, comme sur le serveur (lib/quotaIa.js).
+  // Aucun bouton d'achat : une formule élève n'ouvre pas le générateur.
+  if (currentUser.role !== 'prof' && currentUser.role !== 'admin') {
+    return (
+      <div className="ai-generator">
+        <div className="ai-generator__gate">
+          <div className="ai-generator__gate-icon">🔒</div>
+          <h2>Cet outil est réservé aux professeurs</h2>
+          <p>
+            Le générateur de contenu IA aide les professeurs à préparer leurs cours,
+            leurs quiz et leurs sujets. Aucune formule élève n'y donne accès.
+          </p>
+          <Link
+            to={currentUser.role === 'parent' ? '/parent/dashboard' : '/eleve/dashboard'}
+            className="btn btn--primary"
+          >
+            Retour au tableau de bord
           </Link>
         </div>
       </div>
