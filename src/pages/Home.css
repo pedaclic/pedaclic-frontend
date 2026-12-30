@@ -90,7 +90,9 @@
   padding: 0 1rem 40px 44px;
 }
 /* Chaque ligne de texte occupe une ligne du cahier (40 px) */
-.accueil__lecon p { line-height: 40px; }
+/* « top » descend le texte pour que le pied des lettres touche la ligne forte :
+   moitié de la hauteur de ligne, moins le décalage propre à la police (en em). */
+.accueil__lecon p { position: relative; top: calc(20px - 0.36em); line-height: 40px; }
 .accueil__lecon .accueil__lecon-entete {
   display: flex;
   justify-content: space-between;
@@ -99,6 +101,7 @@
   font-weight: 600;
 }
 .accueil__lecon .accueil__lecon-titre {
+  top: calc(40px - 0.4715em);           /* police Playwrite, ligne de 80 px */
   line-height: 80px;
   font-size: clamp(1.15rem, 5.4vw, 1.6rem);
   color: #1e2470;
