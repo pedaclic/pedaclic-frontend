@@ -192,6 +192,10 @@
 .premium-page .comparison-row--prices small { font-size: 0.8125rem; font-weight: 400; }
 .premium-page .comparison-row--prices > div,
 .premium-page .comparison-row--prices > .comparison-feature { background: var(--color-bg-secondary); }
+/* Fenêtre étroite : place réservée à la barre de défilement, qui recouvrait la ligne des prix */
+@media (max-width: 760px) {
+  .premium-page .comparison-table { padding-bottom: 16px; }
+}
 .premium-page .check { color: var(--color-secondary); font-size: 1.125rem; font-weight: 700; }
 .premium-page .cross { color: var(--color-text-lighter); font-size: 1.125rem; }
 

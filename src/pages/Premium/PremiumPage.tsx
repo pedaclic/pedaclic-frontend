@@ -549,7 +549,7 @@ const PremiumPage: React.FC = () => {
               </div>
             ))}
             <div className="comparison-row comparison-row--prices">
-              <div className="comparison-feature">Prix</div>
+              <div className="comparison-feature">Prix (FCFA)</div>
               <div className="comparison-free">—</div>
               {/* Prix lus dans types/premiumPlans.ts : jamais recopiés ici */}
               {PLANS_A_LA_CARTE.map((p) => (
