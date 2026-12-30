@@ -2075,6 +2075,26 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.demandeur == request.auth.uid;
     }
 
+    // ══════════════════════════════════════════════════════════
+    // ★ PHASE 80 — ESPACES THÉMATIQUES (espaces/{id}/contenus/{id})
+    //   Lecture sans compte : espaces VISIBLES, contenus PUBLIÉS et LIBRES.
+    //   Un futur contenu payant (acces != 'libre') est donc fermé par défaut.
+    //   Écriture : administrateur seul.
+    // ══════════════════════════════════════════════════════════
+    match /espaces/{espaceId} {
+      allow read: if resource == null || resource.data.etat == 'visible' || isAdmin();
+      allow write: if isAdmin();
+
+      match /contenus/{contenuId} {
+        allow read: if (resource != null &&
+                        resource.data.etat == 'publie' &&
+                        resource.data.acces == 'libre' &&
+                        get(/databases/$(database)/documents/espaces/$(espaceId)).data.etat == 'visible') ||
+                       isAdmin();
+        allow write: if isAdmin();
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -1,8 +1,9 @@
 // ============================================================
 // PedaClic — Phase 44 : NiveauxManager.tsx
-// Route admin : /admin/niveaux   (menu « Principal » → « Niveaux (accueil) »)
+// Route admin : /admin/niveaux/:niveauSlug (Phase 80 : un niveau à la fois,
+// ouvert depuis la liste « Niveaux et espaces », NiveauxEspacesAdmin.tsx)
 // ------------------------------------------------------------
-// Permet à l'administrateur de modifier, pour chacun des 5 niveaux :
+// Permet à l'administrateur de modifier, pour le niveau choisi :
 //   • l'affichage (actif / masqué) et l'ordre sur l'accueil ;
 //   • l'icône, le titre, la ligne des classes, les points forts,
 //     le libellé du lien de la carte ;
@@ -17,7 +18,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import type { Niveau } from '../../types';
@@ -25,6 +26,7 @@ import {
   NIVEAUX_CONTENU_DEFAUT,
   NIVEAUX_ORDONNES,
   niveauVersSlug,
+  slugVersNiveau,
   type NiveauContenu,
   type NiveauxContenuMap,
 } from '../../types/niveauxContenu.types';
@@ -36,6 +38,8 @@ const MAX_POINTS = 4;
 const NiveauxManager: React.FC = () => {
   const { currentUser } = useAuth();
   const confirmDlg = useConfirm();
+  const { niveauSlug } = useParams<{ niveauSlug: string }>();
+  const choisi = slugVersNiveau(niveauSlug);
 
   // ── État ──────────────────────────────────────────────────
   const [contenu, setContenu] = useState<NiveauxContenuMap>(NIVEAUX_CONTENU_DEFAUT);
@@ -106,7 +110,7 @@ const NiveauxManager: React.FC = () => {
       await saveNiveauxContenu(propre, currentUser?.uid);
       setContenu(propre);
       setOriginal(propre);
-      setMessage({ type: 'success', texte: "Niveaux enregistrés. L'accueil est à jour." });
+      setMessage({ type: 'success', texte: "Niveau enregistré. L'accueil est à jour." });
     } catch (err) {
       console.error('[NiveauxManager] Sauvegarde :', err);
       setMessage({ type: 'error', texte: "Erreur lors de l'enregistrement. Vérifiez votre connexion et vos droits admin." });
@@ -115,18 +119,32 @@ const NiveauxManager: React.FC = () => {
     }
   };
 
-  /** Restaure le contenu d'origine (celui codé initialement sur l'accueil) */
+  /**
+   * Restaure les TEXTES d'origine de ce niveau. Phase 80 : ni son affichage
+   * (visible / masqué), ni son ordre, ni les autres niveaux ne changent.
+   */
   const reinitialiser = async () => {
     const ok = await confirmDlg({
-      title: 'Réinitialiser les niveaux ?',
-      message: "Les textes d'origine seront restaurés dans le formulaire. Cliquez ensuite sur « Sauvegarder » pour appliquer.",
-      confirmLabel: 'Réinitialiser',
+      title: "Revenir aux textes d'origine ?",
+      message: "Les textes d'origine de ce niveau seront restaurés dans le formulaire. Sa visibilité et son ordre ne changent pas. Cliquez ensuite sur « Sauvegarder » pour appliquer.",
+      confirmLabel: 'Restaurer les textes',
       variant: 'warning',
     });
-    if (ok) setContenu(NIVEAUX_CONTENU_DEFAUT);
+    if (ok && choisi) {
+      const { actif, ordre } = contenu[choisi];
+      setContenu((p) => ({ ...p, [choisi]: { ...NIVEAUX_CONTENU_DEFAUT[choisi], actif, ordre } }));
+    }
   };
 
   // ── Rendu ─────────────────────────────────────────────────
+  if (!choisi) {
+    return (
+      <div className="admin-alert admin-alert--error" role="alert">
+        Ce niveau n'existe pas. <Link to="/admin/niveaux">Retour aux niveaux et espaces</Link>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="admin-loading">
@@ -139,11 +157,12 @@ const NiveauxManager: React.FC = () => {
   return (
     <div className="settings-admin">
       {/* ===== EN-TÊTE ===== */}
+      <Link to="/admin/niveaux" className="admin-btn admin-btn-ghost admin-btn-sm">← Niveaux et espaces</Link>
       <div className="admin-page-header">
         <div className="admin-page-header__info">
-          <h1 className="admin-page-header__title">Niveaux (page d'accueil)</h1>
+          <h1 className="admin-page-header__title">{original[choisi].titre}</h1>
           <p className="admin-page-header__subtitle">
-            Cartes « Tous les niveaux, toutes les matières » et en-têtes des pages de niveau
+            Carte de l'accueil et en-tête de la page du niveau
           </p>
         </div>
         <div className="admin-page-header__actions">
@@ -168,8 +187,8 @@ const NiveauxManager: React.FC = () => {
         </div>
       )}
 
-      {/* ===== UN BLOC PAR NIVEAU ===== */}
-      {NIVEAUX_ORDONNES.map((niveau) => {
+      {/* ===== BLOC DU NIVEAU ===== */}
+      {[choisi].map((niveau) => {
         const c = contenu[niveau];
         const slug = niveauVersSlug(niveau);
         // Points forts affichés : ceux saisis + une ligne vide pour en ajouter (dans la limite)
@@ -205,20 +224,6 @@ const NiveauxManager: React.FC = () => {
                     {c.actif ? 'Visible sur l’accueil' : 'Masqué (page « bientôt disponible »)'}
                   </span>
                 </div>
-              </div>
-
-              {/* Ordre */}
-              <div className="settings-field">
-                <label className="settings-label" htmlFor={`ordre-${niveau}`}>Ordre sur l'accueil</label>
-                <input
-                  id={`ordre-${niveau}`}
-                  type="number"
-                  min={1}
-                  max={9}
-                  className="admin-input"
-                  value={c.ordre}
-                  onChange={(e) => maj(niveau, 'ordre', Number(e.target.value))}
-                />
               </div>
 
               {/* Icône */}

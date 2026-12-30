@@ -26,6 +26,7 @@ import { ResourceService } from '../services/ResourceService';
 // [FIX ressources] Résolution des ID de chapitre en libellés lisibles
 import { ChapitreService, type Chapitre } from '../services/chapitreService';
 import type { Discipline, Resource } from '../types';
+import { NIVEAUX_LABELS, getClasseLabel } from '../types';
 import { auth } from '../firebase';
 import AccesReserve from '../components/shared/AccesReserve'; // Phase 79
 
@@ -268,10 +269,8 @@ const DisciplineDetail: React.FC = () => {
     }
   };
 
-  /** Niveau formaté pour affichage */
-  const getNiveauLabel = (niveau: string): string => {
-    return niveau === 'college' ? 'Collège' : 'Lycée';
-  };
+  /** Niveau formaté pour affichage (avant : tout ce qui n'était pas « Collège » devenait « Lycée ») */
+  const getNiveauLabel = (niveau: Discipline['niveau']): string => NIVEAUX_LABELS[niveau] ?? '';
 
 
   /* ==================== RENDU : LOADING ==================== */
@@ -413,7 +412,7 @@ const DisciplineDetail: React.FC = () => {
             fontSize: '0.8rem',
             fontWeight: 600
           }}>
-            🎓 {getNiveauLabel(discipline.niveau)} — {discipline.classe}
+            🎓 {getNiveauLabel(discipline.niveau)} — {getClasseLabel(discipline.classe)}
           </span>
           {/* Badge nombre de ressources */}
           <span style={{

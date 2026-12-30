@@ -212,7 +212,8 @@
   }
   .accueil__cahier.couverture { padding-left: 48px; }          /* tranche double */
   .accueil__cahier.couverture::before { width: 48px; }
-  .accueil__niveaux { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.25rem; }
+  /* Phase 80 : autant de colonnes que de niveaux visibles (2 à 4) */
+  .accueil__niveaux { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
   .accueil__niveau { min-height: 330px; }
   .accueil__deux-colonnes { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4.5rem; }
 }

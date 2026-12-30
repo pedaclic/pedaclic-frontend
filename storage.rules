@@ -55,6 +55,19 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
+    /* ==================== ESPACES THÉMATIQUES (Phase 80) ====================
+       Contenus en consultation libre. Écriture : administrateur seul.
+       ⚠️ Ne jamais y ranger un contenu payant : ce dossier est public. */
+    match /espaces/{espaceId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.size <= 100 * 1024 * 1024
+        && (request.resource.contentType == 'application/pdf'
+            || request.resource.contentType.matches('audio/.*')
+            || request.resource.contentType.matches('video/.*'));
+      allow delete: if isAdmin();
+    }
+
     /* ==================== EBOOKS PDF COMPLETS ====================
        SÉCURITÉ (déc. 2026) : lecture réservée aux abonnés Premium actifs,
        profs et admins. Les élèves gratuits lisent uniquement l'aperçu

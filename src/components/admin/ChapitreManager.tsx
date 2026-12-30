@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import DisciplineService from '../../services/disciplineService';
 import { ChapitreService, Chapitre, ChapitreFormData } from '../../services/chapitreService';
 import type { Discipline } from '../../types';
+import { getClasseLabel } from '../../types';
 // [Chapitres] Comptage des ressources rattachées à chaque chapitre
 import { ResourceService } from '../../services/ResourceService';
 
@@ -420,7 +421,7 @@ const ChapitreManager: React.FC = () => {
                   >
                     <span className="discipline-tab__name">{discipline.nom}</span>
                     <span className="discipline-tab__class">
-                      {discipline.classe}
+                      {getClasseLabel(discipline.classe)}
                     </span>
                   </button>
                 ))}
@@ -580,7 +581,7 @@ const ChapitreManager: React.FC = () => {
                       <option value="">Sélectionner une discipline</option>
                       {disciplines.map(d => (
                         <option key={d.id} value={d.id}>
-                          {d.icone} {d.nom} ({d.classe})
+                          {d.icone} {d.nom} ({getClasseLabel(d.classe)})
                         </option>
                       ))}
                     </select>

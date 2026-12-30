@@ -18,6 +18,7 @@ import { ChapitreService, Chapitre } from '../../services/chapitreService';
 import ResourceService from '../../services/ResourceService';
 import type { Resource, ResourceFormData, TypeRessource as ResourceType } from '../../types';
 import type { Discipline } from '../../types';
+import { getClasseLabel } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 // [FIX ressources] détection du type de fichier (URL Firebase avec ?alt=media…),
 // rendu du contenu et téléchargement — partagés avec la page élève
@@ -676,7 +677,7 @@ const ResourceManager: React.FC = () => {
                     } as React.CSSProperties}
                   >
                     <span className="discipline-tab__name">{discipline.nom}</span>
-                    <span className="discipline-tab__class">{discipline.classe}</span>
+                    <span className="discipline-tab__class">{getClasseLabel(discipline.classe)}</span>
                   </button>
                 ))}
               </div>
@@ -892,7 +893,7 @@ const ResourceManager: React.FC = () => {
                       <option value="">Sélectionner une discipline</option>
                       {disciplines.map(d => (
                         <option key={d.id} value={d.id}>
-                          {d.icone} {d.nom} ({d.classe})
+                          {d.icone} {d.nom} ({getClasseLabel(d.classe)})
                         </option>
                       ))}
                     </select>

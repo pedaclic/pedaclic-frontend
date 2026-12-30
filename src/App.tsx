@@ -53,6 +53,8 @@ import UserManager       from './components/admin/UserManager';
 import ResultsAdmin      from './components/admin/ResultsAdmin';
 import SettingsAdmin     from './components/admin/SettingsAdmin';
 import NiveauxManager    from './components/admin/NiveauxManager'; // Phase 44
+import NiveauxEspacesAdmin from './components/admin/NiveauxEspacesAdmin'; // Phase 80
+import EspaceFiche       from './components/admin/EspaceFiche'; // Phase 80
 import AnneesScolairesManager from './components/admin/AnneesScolairesManager'; // Phase 45
 import TypesSeanceAdmin from './components/admin/TypesSeanceAdmin'; // Phase 66
 
@@ -125,6 +127,8 @@ import AdminEbooks from './pages/AdminEbooks';
 
 /* ==================== PAGES NIVEAUX ==================== */
 import NiveauPage       from './pages/NiveauPage';
+import EspacePage       from './pages/EspacePage'; // Phase 80
+import EspaceContenuPage from './pages/EspaceContenuPage'; // Phase 80
 import NiveauSeriesPage from './pages/NiveauSeriesPage';
 import NiveauCoursPage  from './pages/NiveauCoursPage';
 
@@ -207,6 +211,9 @@ const App: React.FC = () => {
         <Route path="/niveaux/lycee/:classeValue" element={<Layout><NiveauSeriesPage /></Layout>} />
         <Route path="/niveaux/:niveauSlug/:classeValue/cours" element={<Layout><NiveauCoursPage /></Layout>} />
         <Route path="/niveaux/:niveauSlug" element={<Layout><NiveauPage /></Layout>} />
+        {/* ========== ESPACES THÉMATIQUES (public, Phase 80) ========== */}
+        <Route path="/espaces/:espaceId" element={<Layout><EspacePage /></Layout>} />
+        <Route path="/espaces/:espaceId/:contenuId" element={<Layout><EspaceContenuPage /></Layout>} />
         <Route path="/mediatheque"   element={<Layout><MediathequePage /></Layout>} />
         <Route path="/live"         element={
           <ProtectedRoute allowedRoles={['eleve', 'prof', 'admin', 'parent']}>
@@ -416,7 +423,17 @@ const App: React.FC = () => {
         } />
         {/* Phase 44 — contenu des cartes « niveaux » de l'accueil */}
         <Route path="/admin/niveaux" element={
+          <AdminRoute><AdminLayout><NiveauxEspacesAdmin /></AdminLayout></AdminRoute>
+        } />
+        <Route path="/admin/niveaux/:niveauSlug" element={
           <AdminRoute><AdminLayout><NiveauxManager /></AdminLayout></AdminRoute>
+        } />
+        {/* Phase 80 — espaces thématiques */}
+        <Route path="/admin/espaces/nouveau" element={
+          <AdminRoute><AdminLayout><EspaceFiche /></AdminLayout></AdminRoute>
+        } />
+        <Route path="/admin/espaces/:espaceId" element={
+          <AdminRoute><AdminLayout><EspaceFiche /></AdminLayout></AdminRoute>
         } />
         <Route path="/admin/disciplines" element={
           <AdminRoute><AdminLayout><DisciplineManager /></AdminLayout></AdminRoute>

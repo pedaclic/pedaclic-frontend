@@ -32,6 +32,7 @@ import {
   CLASSES,
   CLASSES_PAR_NIVEAU,
   NIVEAUX_SCOLAIRES,
+  normaliserClassePourComparaison,
   type NiveauScolaire,
 } from '../types/cahierTextes.types';
 // Téléchargement authentifié (respecte storage.rules)
@@ -448,7 +449,7 @@ const EbookCard: React.FC<EbookCardProps> = ({ ebook, isPremium, onRead, viewMod
         {/* <!-- Métadonnées : "n pages" n'est affiché que pour les PDF. --> */}
         <div className="ebook-meta">
           {ebook.classe !== 'all' && (
-            <span className="meta-tag">{ebook.classe}</span>
+            <span className="meta-tag">{normaliserClassePourComparaison(ebook.classe)}</span>
           )}
           {ebook.matiere && (
             <span className="meta-tag">{ebook.matiere}</span>

@@ -63,7 +63,7 @@ import { publishCompiledEbookToLibrary } from '../../services/ebookService';
 // (contenu tronqué, math sans LaTeX, exercice sans corrigé, etc.) et
 // alerte le prof AVANT qu'il ne sauvegarde un résultat erroné.
 import { auditGeneratedContent, type GenerationQualityIssue } from '../../services/aiPromptEnhancer';
-import { CLASSES } from '../../types/cahierTextes.types';
+import { CLASSES, normaliserClassePourComparaison } from '../../types/cahierTextes.types';
 import { extractTextFromFile } from '../../utils/extractTextFromFile';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -444,8 +444,10 @@ const AIGenerator: React.FC = () => {
       let docId: string;
 
       // Trouver le bon disciplineId pour la classe sélectionnée
+      // (« 6eme » dans les disciplines = « 6ème » dans le choix de la classe)
       const matchingDisc = disciplines.find(
-        (d) => d.nom === selectedDiscipline.nom && d.classe === selectedClasse
+        (d) => d.nom === selectedDiscipline.nom &&
+          normaliserClassePourComparaison(d.classe) === normaliserClassePourComparaison(selectedClasse)
       );
       const disciplineId = matchingDisc?.id || selectedDiscipline.id;
 

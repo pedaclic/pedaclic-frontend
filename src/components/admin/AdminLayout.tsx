@@ -51,7 +51,7 @@ const navigationSections: NavSection[] = [
     title: 'Principal',
     items: [
       { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, href: '/admin', aide: "Chiffres de la plateforme et raccourcis" },
-      { id: 'niveaux', label: 'Niveaux (accueil)', icon: School, href: '/admin/niveaux', aide: "Textes et ordre des cartes de niveaux sur la page d'accueil" }, // Phase 44
+      { id: 'niveaux', label: 'Niveaux et espaces', icon: School, href: '/admin/niveaux', aide: "Niveaux scolaires et espaces thématiques affichés à l'accueil" }, // Phase 44
       { id: 'disciplines', label: 'Disciplines', icon: Library, href: '/admin/disciplines', aide: "Ajouter, modifier ou supprimer des matières" },
       { id: 'chapitres', label: 'Chapitres', icon: BookOpen, href: '/admin/chapitres', aide: "Regrouper les ressources d'une matière par chapitres" },
       { id: 'ressources', label: 'Ressources', icon: FileText, href: '/admin/ressources', aide: "Cours, exercices, vidéos et documents" },

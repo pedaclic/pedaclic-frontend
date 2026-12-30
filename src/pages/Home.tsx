@@ -25,6 +25,8 @@ import { niveauxActifsTries } from '../services/niveauxService';
 import { niveauVersSlug } from '../types/niveauxContenu.types';
 import { PLANS_A_LA_CARTE, PLANS_CLASSIQUES } from '../types/premiumPlans';
 import './Home.css';
+import { useEspacesVisibles } from '../hooks/useEspacesVisibles'; // Phase 80
+import '../styles/Espaces.css';
 
 /* ==================== CONTENUS FIXES ==================== */
 
@@ -56,6 +58,16 @@ const Home: React.FC = () => {
   const { currentUser } = useAuth();
   // Phase 44 — contenu des cartes « niveaux » (administrable)
   const { contenu: niveauxContenu } = useNiveauxContenu();
+
+  // Phase 80 — espaces thématiques + « Formation libre », dans l'ordre choisi par l'admin
+  const espaces = useEspacesVisibles();
+  const formation = niveauxContenu.formation_libre;
+  const cartesEspaces = [
+    ...espaces.map((e) => ({ to: `/espaces/${e.id}`, nom: e.nom, sousTitre: e.sousTitre, lien: e.ctaLabel, ordre: e.ordre })),
+    ...(formation.actif
+      ? [{ to: `/niveaux/${niveauVersSlug('formation_libre')}`, nom: formation.titre, sousTitre: formation.sousTitre, lien: formation.ctaLabel, ordre: formation.ordre }]
+      : []),
+  ].sort((a, b) => a.ordre - b.ordre);
 
   // Tarifs affichés : toujours ceux des formules réelles
   const unCours = PLANS_A_LA_CARTE.find((p) => p.id === 'a_la_carte_1');
@@ -123,13 +135,13 @@ const Home: React.FC = () => {
       <section className="accueil__section accueil__section--teinte">
         <div className="accueil__conteneur">
           <div className="accueil__entete">
-            <h2>Tous les niveaux, toutes les matières</h2>
+            <h2>Votre classe</h2>
             <p>De la 6ème à la Terminale, accompagnons chaque élève vers la réussite</p>
           </div>
 
           {/* Phase 44 — Cartes générées depuis settings/niveaux (admin : /admin/niveaux) */}
           <div className="accueil__niveaux">
-            {niveauxActifsTries(niveauxContenu).map((niveau, rang) => {
+            {niveauxActifsTries(niveauxContenu).filter((n) => n !== 'formation_libre').map((niveau, rang) => {
               const n = niveauxContenu[niveau];
               const couleur = COULEURS_COUVERTURE[rang % COULEURS_COUVERTURE.length];
               return (
@@ -153,6 +165,25 @@ const Home: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Phase 80 — espaces thématiques (admin : /admin/niveaux) */}
+          {cartesEspaces.length > 0 && (
+            <>
+              <div className="accueil__entete accueil__entete--suite">
+                <h2>Pour aller plus loin</h2>
+                <p>Des espaces ouverts, en dehors du programme des classes</p>
+              </div>
+              <div className="accueil__espaces">
+                {cartesEspaces.map((e) => (
+                  <Link key={e.to} to={e.to} className="accueil__espace">
+                    <h3>{e.nom}</h3>
+                    {e.sousTitre && <p>{e.sousTitre}</p>}
+                    <span>{e.lien} <ArrowRight size={16} aria-hidden="true" /></span>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 

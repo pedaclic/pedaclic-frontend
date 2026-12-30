@@ -5,6 +5,7 @@
 // ========================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { normaliserClassePourComparaison } from '../types/cahierTextes.types';
 import { Ebook, CATEGORIE_LABELS, CATEGORIE_ICONS } from '../types/ebook.types';
 import { incrementVues, incrementTelechargements, formatFileSize } from '../services/ebookService';
 // Visualiseur PDF dédié (rendu canvas, défilement horizontal).
@@ -347,7 +348,7 @@ export const EbookViewer: React.FC<EbookViewerProps> = ({
                 {ebook.classe !== 'all' && (
                   <div className="metadata-item">
                     <span className="metadata-label">Classe</span>
-                    <span className="metadata-value">{ebook.classe}</span>
+                    <span className="metadata-value">{normaliserClassePourComparaison(ebook.classe)}</span>
                   </div>
                 )}
                 {ebook.matiere && (
