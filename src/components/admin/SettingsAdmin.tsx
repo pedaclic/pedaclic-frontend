@@ -69,7 +69,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   contactEmail: 'contact@pedaclic.sn',
   contactPhone: '+221 XX XXX XX XX',
   premium3m: 10000,
-  premium6m: 20000,
+  premium6m: 17500,
   premium1an: 30000,
   quizDureeDefaut: 15,
   quizNoteMinimale: 10,

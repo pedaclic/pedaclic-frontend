@@ -488,6 +488,21 @@ export async function enTetesAppelIA(): Promise<Record<string, string>> {
   };
 }
 
+/**
+ * Quota IA du professeur, lu sur le serveur (seul arbitre).
+ * null si illisible (réseau, administrateur) : on laisse alors le serveur décider.
+ */
+async function lireQuotaRestant(): Promise<number | null> {
+  try {
+    const rep = await fetch(`${API_BASE_URL}/api/quota`, { headers: await enTetesAppelIA() });
+    if (!rep.ok) return null;
+    const { restant } = (await rep.json()) as { restant?: number | null };
+    return typeof restant === 'number' ? restant : null;
+  } catch {
+    return null;
+  }
+}
+
 // ==================== FONCTIONS PRINCIPALES ====================
 
 /**
@@ -873,11 +888,26 @@ export async function generateCorrectionParParties(
   requestInitiale: GenerationRequest,
   onProgress?: (partie: number, total: number) => void
 ): Promise<GenerationResponse> {
-  // ★ Phase 68 : toutes les parties (et leurs reprises) = UNE génération pour le quota
+  // ★ 30/12/2026 : UNE génération décomptée PAR PARTIE (reprises comprises),
+  //   car chaque partie est un appel complet à l'IA. Auparavant, tout le
+  //   devoir ne comptait que pour une seule génération.
   const request = avecIdDemande(requestInitiale);
   const source = request.options?.sourceText?.trim() || '';
   const { entete, parties } = decouperSujetEnParties(source);
   const total = parties.length;
+  const idBase = request.options?.idDemande as string;
+
+  // Quota insuffisant pour tout le devoir : on prévient AVANT de commencer,
+  // plutôt que de rendre un corrigé incomplet.
+  if (total > 1) {
+    const restant = await lireQuotaRestant();
+    if (restant !== null && restant < total) {
+      throw new Error(
+        `Cette correction demande ${total} générations (une par partie) et il vous en reste ${restant}. ` +
+          'Collez seulement une partie du sujet, ou attendez le renouvellement de votre quota.'
+      );
+    }
+  }
 
   const morceaux: string[] = [];
   let derniereReponse: GenerationResponse | null = null;
@@ -902,7 +932,11 @@ export async function generateCorrectionParParties(
           "en commençant directement par le titre de l'exercice (## …), puis un titre ### par question.";
 
     try {
-      const r = await corrigerPartieAvecReprise(request, sourcePartie, consigneTete);
+      const requetePartie: GenerationRequest =
+        total === 1
+          ? request
+          : { ...request, options: { ...request.options, idDemande: `${idBase.slice(0, 56)}-p${i + 1}` } };
+      const r = await corrigerPartieAvecReprise(requetePartie, sourcePartie, consigneTete);
       morceaux.push(r.content);
       tokensTotal += r.tokens;
       derniereReponse = r.derniere;

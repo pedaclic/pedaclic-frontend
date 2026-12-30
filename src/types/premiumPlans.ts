@@ -50,7 +50,7 @@ export interface PlanPremium {
 
 /**
  * Plans Premium accès illimité
- * 10 000 FCFA / 3 mois ; 20 000 FCFA / 6 mois ; 30 000 FCFA / an
+ * 10 000 FCFA / 3 mois ; 17 500 FCFA / 6 mois ; 30 000 FCFA / an
  */
 export const PLANS_CLASSIQUES: PlanPremium[] = [
   {
@@ -67,9 +67,10 @@ export const PLANS_CLASSIQUES: PlanPremium[] = [
     id: 'illimite_6m',
     nom: '6 mois',
     description: 'Accès illimité à tous les cours',
-    prix: 20000,
+    prix: 17500, // 20 000 jusqu'au 30/12/2026 : aucun avantage sur 2 × 3 mois
     duree: '6 mois',
     dureeJours: 180,
+    economie: '2 500 FCFA par rapport à 2 × 3 mois',
     nombreCoursMax: null,
     accesIllimite: true,
   },
@@ -115,7 +116,7 @@ export const PLANS_A_LA_CARTE: PlanPremium[] = [
     id: 'a_la_carte_7',
     nom: '7 cours',
     description: 'Choisissez 7 cours par discipline et niveau',
-    prix: 5000,
+    prix: 3000, // 5 000 jusqu'au 30/12/2026 : plus cher par mois que l'accès illimité
     duree: '1 mois',
     dureeJours: 30,
     nombreCoursMax: 7,
@@ -135,7 +136,8 @@ export const PLANS_A_LA_CARTE: PlanPremium[] = [
 
 /* ════════════════════════════════════════════════════════════
    ★ PHASE 68 — FORMULES PROFESSEURS
-   Grille validée le 19/12/2026 (maquettes Phase 68).
+   Grille validée le 19/12/2026 (maquettes Phase 68) ; quotas IA revus
+   le 30/12/2026 : 30 / mois et 300 / an (au lieu de 50 et 150 / mois).
    ════════════════════════════════════════════════════════════ */
 
 /**
@@ -147,7 +149,7 @@ export const PLANS_PROF: PlanPremium[] = [
   {
     id: 'prof_mensuel',
     nom: 'Mensuel',
-    description: '3 matières, 5 cahiers de textes, contenus Premium, 50 générations IA / mois',
+    description: '3 matières, 5 cahiers de textes, contenus Premium, 30 générations IA / mois',
     prix: 3500,
     duree: '1 mois',
     dureeJours: 30,
@@ -157,7 +159,7 @@ export const PLANS_PROF: PlanPremium[] = [
   {
     id: 'prof_annuel',
     nom: 'Annuel',
-    description: 'Toutes les options, 150 générations IA / mois',
+    description: 'Toutes les options, 300 générations IA / an',
     prix: 30000,
     duree: '12 mois',
     dureeJours: 365,
@@ -220,6 +222,8 @@ export function estPremiumPro(formule: FormulePremium | string | undefined): boo
  * - Avant : 30/mois pour toutes les formules non-Pro
  * - Désormais :
  *   • Premium Pro (illimite_1an, a_la_carte_tous) → illimité (null)
+ *   • Formules professeurs (prof_mensuel, prof_annuel) → null : le quota
+ *     est compté par le serveur (quotas_ia), seul arbitre
  *   • Premium annuel legacy ("annuel") → 70/mois
  *   • Toutes les autres formules Premium (mensuel, illimite_3m, illimite_6m,
  *     a_la_carte_1/3/7) → 50/mois
@@ -245,6 +249,10 @@ const FORMULES_ANNUELLES_NON_PRO = ['annuel'];
 export function getLimiteRessources(formule: FormulePremium | string | undefined): number | null {
   // Premium Pro → illimité (comportement inchangé)
   if (estPremiumPro(formule)) return null;
+
+  // Formules professeurs → pas de second compteur côté navigateur : sans
+  // cela, l'enregistrement serait bloqué à 50 / mois malgré les 300 / an.
+  if (formule === 'prof_mensuel' || formule === 'prof_annuel') return null;
 
   // Formule annuelle non-Pro (legacy) → 70/mois
   if (typeof formule === 'string' && FORMULES_ANNUELLES_NON_PRO.includes(formule)) {
@@ -348,8 +356,10 @@ export interface LimitesProf {
   evaluationsSurveillees: boolean; // Phase 67
   contenusPremium: boolean;        // cours, exercices, vidéos Premium
   outilsAnnuel: boolean;           // cellules pédagogiques, cours en ligne, médiathèque
-  /** Générations IA par mois calendaire (séquences et ebooks compris) */
-  generationsParMois: number;
+  /** Générations IA par période (séquences et ebooks compris) */
+  generations: number;
+  /** Période du quota : mois calendaire, ou enveloppe annuelle à répartir librement */
+  periodeGenerations: 'mois' | 'an';
   /** Types de génération autorisés ; null = tous */
   typesGeneration: readonly TypeGenerationIA[] | null;
 }
@@ -368,7 +378,8 @@ export const LIMITES_PROF: Record<NiveauProf, LimitesProf> = {
     evaluationsSurveillees: false,
     contenusPremium: false,
     outilsAnnuel: false,
-    generationsParMois: 5,
+    generations: 5,
+    periodeGenerations: 'mois',
     typesGeneration: ['quiz_auto'],
   },
   mensuel: {
@@ -384,7 +395,8 @@ export const LIMITES_PROF: Record<NiveauProf, LimitesProf> = {
     evaluationsSurveillees: true,
     contenusPremium: true,
     outilsAnnuel: false,
-    generationsParMois: 50,
+    generations: 30,
+    periodeGenerations: 'mois',
     typesGeneration: null,
   },
   annuel: {
@@ -400,7 +412,8 @@ export const LIMITES_PROF: Record<NiveauProf, LimitesProf> = {
     evaluationsSurveillees: true,
     contenusPremium: true,
     outilsAnnuel: true,
-    generationsParMois: 150,
+    generations: 300,
+    periodeGenerations: 'an',
     typesGeneration: null,
   },
 };
@@ -420,7 +433,8 @@ export interface CompteProfPourNiveau {
  *  - prof_annuel                           → 'annuel'
  *  - ANCIENNE formule encore active        → 'annuel' : les droits des
  *    abonnés actuels sont conservés jusqu'à la fin de leur abonnement
- *    (décision du 19/12/2026) ; le quota IA de 150 / mois s'applique.
+ *    (décision du 19/12/2026) ; leur quota IA reste de 150 / mois, compté
+ *    par le serveur (LIMITES_ANCIENNE_FORMULE dans lib/quotaIa.js).
  * L'administrateur est traité comme 'annuel'.
  */
 export function getNiveauProf(compte: CompteProfPourNiveau | null | undefined): NiveauProf {

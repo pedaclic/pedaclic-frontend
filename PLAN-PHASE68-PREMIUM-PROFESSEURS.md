@@ -20,7 +20,7 @@
 | Quiz avancés, import de quiz | — | oui | oui |
 | Évaluations surveillées | — | oui | oui |
 | Contenus Premium élèves | — | oui | oui |
-| Générateur IA (+ séquences, ebooks) | **5 / mois, Quiz auto-généré seul** (10 questions max), autres cartes grisées | 50 / mois | 150 / mois |
+| Générateur IA (+ séquences, ebooks) | **5 / mois, Quiz auto-généré seul** (10 questions max), autres cartes grisées | **30 / mois** | **300 / an** |
 | Cellules, cours en ligne, médiathèque | — | — | oui |
 
 - Les élèves voient **gratuitement** les quiz que leur professeur leur destine (déjà vrai depuis la Phase 61 : à conserver).
@@ -28,6 +28,8 @@
 - Mensuel → Annuel à tout moment ; les jours restants sont reportés.
 - **PayTech seul** agrégateur de paiement (Moneroo retiré).
 - Abonnés actuels : droits conservés jusqu'à la fin de l'abonnement en cours.
+
+**Révision du 30/12/2026** (branche `tarifs-quotas-2027`, site et serveur) : quotas IA 30 / mois et 300 / an au lieu de 50 et 150 / mois ; une correction de sujet compte une génération par partie ; anciennes formules : 150 / mois jusqu'à leur échéance ; élèves : 7 cours à 3 000 FCFA, 6 mois à 17 500 FCFA.
 
 ## 2. Constats du code (19/12/2026)
 

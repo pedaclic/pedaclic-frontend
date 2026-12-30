@@ -42,6 +42,7 @@ import {
   GenerationResponse,
   GeneratedContent,
   QuizQuestion,
+  decouperSujetEnParties, // nombre de générations d'une correction
   nouvelIdDemande, // ★ Phase 68 : identifiant de génération (quota + quiz IA)
 } from '../../services/aiGeneratorService';
 import {
@@ -170,6 +171,12 @@ const AIGenerator: React.FC = () => {
   //   (une génération = un décompte) puis réutilisé à l'enregistrement d'un
   //   quiz IA (identifiant du quiz : ia_{idDemande}).
   const [idDemandeCourant, setIdDemandeCourant] = useState<string | null>(null);
+
+  /** Générations décomptées par la correction du sujet collé (une par partie) */
+  const nbPartiesCorrection =
+    selectedType === 'correction_sujet' && sourceText.trim()
+      ? decouperSujetEnParties(sourceText).parties.length
+      : 1;
 
   // ---- Historique ----
   const [showHistory, setShowHistory] = useState(false);
@@ -1649,6 +1656,14 @@ const AIGenerator: React.FC = () => {
                 )}
               </button>
             </div>
+
+            {/* Coût en générations d'une correction découpée (affiché avant de lancer) */}
+            {nbPartiesCorrection > 1 && !isGenerating && (
+              <p className="ai-generator__quota" style={{ fontSize: '0.875rem', color: '#6b7280', marginTop: '0.5rem' }}>
+                Ce sujet sera corrigé en {nbPartiesCorrection} parties : il comptera pour{' '}
+                <strong>{nbPartiesCorrection} générations</strong>.
+              </p>
+            )}
 
             {/* Message d'attente */}
             {isGenerating && (
