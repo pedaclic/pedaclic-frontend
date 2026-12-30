@@ -650,7 +650,7 @@ const ProfDashboard: React.FC = () => {
               <div className="prof-overview-card-content">
                 <span className="prof-overview-card-value">{totalEleves}</span>
                 <span className="prof-overview-card-label">
-                  Élève{totalEleves !== 1 ? 's' : ''} inscrit{totalEleves !== 1 ? 's' : ''}
+                  Élève{totalEleves !== 1 ? 's' : ''} inscrit{totalEleves !== 1 ? 's' : ''} dans mes classes
                 </span>
               </div>
             </div>

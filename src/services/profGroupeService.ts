@@ -621,13 +621,16 @@ export async function rejoindreGroupe(
  * ignorent les élèves « offline » inscrits par le prof SANS compte PedaClic
  * (eleveId synthétique préfixé « offline: », aucun document `users/{uid}`).
  *
- * Cette fonction lit les inscriptions actives (`inscriptions_groupe`) et
- * restitue l'effectif réellement en classe :
- *   • inscriptionsActives → nb de lignes d'inscription actives (somme des
- *     effectifs de toutes les classes ; un élève dans 2 classes compte 2).
- *   • elevesDistincts     → nb d'élèves DISTINCTS (dédupliqués par eleveId ;
- *     un élève présent dans plusieurs classes n'est compté qu'une fois).
- *   • elevesSansCompte    → parmi les distincts, ceux sans compte (offline).
+ * Seules les classes ACTIVES comptent, comme sur le tableau de bord du
+ * professeur (30/12/2026 : les classes archivées gonflaient les totaux).
+ * Les autres inscriptions sont restituées à part, jamais modifiées.
+ *   • inscriptionsActives      → somme des effectifs des classes actives
+ *     (un élève dans 2 classes compte 2).
+ *   • elevesDistincts          → un compte n'est compté qu'une fois ; un élève
+ *     sans compte compte une fois par classe (rien ne permet de le reconnaître).
+ *   • elevesSansCompte         → parmi les distincts, ceux sans compte.
+ *   • inscriptionsArchivees    → dans une classe archivée ou suspendue.
+ *   • inscriptionsSansClasse   → la classe n'existe plus.
  *
  * Lecture seule, non bloquante : en cas d'erreur on renvoie des zéros pour
  * ne jamais casser l'affichage des tableaux de bord.
@@ -636,37 +639,57 @@ export interface EffectifsClasses {
   inscriptionsActives: number;
   elevesDistincts: number;
   elevesSansCompte: number;
+  inscriptionsArchivees: number;
+  inscriptionsSansClasse: number;
+}
+
+/** Calcul seul, sans lecture en base (testable) */
+export function compterEffectifs(
+  statutParGroupe: Map<string, string | undefined>,
+  inscriptions: { groupeId?: string; eleveId?: string; sourceInscription?: string }[]
+): EffectifsClasses {
+  const distincts = new Set<string>();
+  const sansCompte = new Set<string>();
+  let inscriptionsActives = 0, inscriptionsArchivees = 0, inscriptionsSansClasse = 0;
+
+  inscriptions.forEach(({ groupeId, eleveId, sourceInscription }) => {
+    if (!groupeId || !statutParGroupe.has(groupeId)) { inscriptionsSansClasse++; return; }
+    if (statutParGroupe.get(groupeId) !== 'actif') { inscriptionsArchivees++; return; }
+    inscriptionsActives++;
+    if (!eleveId) return;
+    distincts.add(eleveId);
+    if (sourceInscription === 'offline' || eleveId.startsWith('offline:')) sansCompte.add(eleveId);
+  });
+
+  return {
+    inscriptionsActives, elevesDistincts: distincts.size, elevesSansCompte: sansCompte.size,
+    inscriptionsArchivees, inscriptionsSansClasse,
+  };
+}
+
+/** « + 57 dans des classes archivées » ; vide s'il n'y a rien à signaler */
+export function detailHorsClassesActives(
+  e: Pick<EffectifsClasses, 'inscriptionsArchivees' | 'inscriptionsSansClasse'>
+): string {
+  return [
+    e.inscriptionsArchivees > 0 && `+ ${e.inscriptionsArchivees} dans des classes archivées`,
+    e.inscriptionsSansClasse > 0 && `+ ${e.inscriptionsSansClasse} dans des classes supprimées`,
+  ].filter(Boolean).join(', ');
 }
 
 export async function getEffectifsClasses(): Promise<EffectifsClasses> {
   try {
-    const q = query(
-      collection(db, 'inscriptions_groupe'),
-      where('statut', '==', 'actif')
+    const [inscriptions, groupes] = await Promise.all([
+      getDocs(query(collection(db, 'inscriptions_groupe'), where('statut', '==', 'actif'))),
+      getDocs(collection(db, 'groupes_prof')),
+    ]);
+    return compterEffectifs(
+      new Map(groupes.docs.map((g) => [g.id, g.data().statut as string | undefined])),
+      inscriptions.docs.map((d) => d.data())
     );
-    const snap = await getDocs(q);
-
-    const distincts = new Set<string>();
-    const sansCompte = new Set<string>();
-
-    snap.docs.forEach((d) => {
-      const data = d.data();
-      const eleveId = data.eleveId as string | undefined;
-      if (!eleveId) return;
-      distincts.add(eleveId);
-      const estOffline =
-        data.sourceInscription === 'offline' || eleveId.startsWith('offline:');
-      if (estOffline) sansCompte.add(eleveId);
-    });
-
-    return {
-      inscriptionsActives: snap.size,
-      elevesDistincts: distincts.size,
-      elevesSansCompte: sansCompte.size,
-    };
   } catch (error) {
     console.error('Erreur lors du calcul des effectifs de classe:', error);
-    return { inscriptionsActives: 0, elevesDistincts: 0, elevesSansCompte: 0 };
+    return { inscriptionsActives: 0, elevesDistincts: 0, elevesSansCompte: 0, inscriptionsArchivees: 0, inscriptionsSansClasse: 0 };
   }
 }
 

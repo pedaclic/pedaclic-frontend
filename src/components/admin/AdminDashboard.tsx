@@ -23,7 +23,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import DisciplineService from '../../services/disciplineService';
 import { ChapitreService } from '../../services/chapitreService';
 import ResourceService from '../../services/ResourceService';
-import { getEffectifsClasses } from '../../services/profGroupeService';
+import { detailHorsClassesActives, getEffectifsClasses } from '../../services/profGroupeService';
 // ★ Phase 61 — carte « Maintenance » (migration des appartenances et des quiz)
 import MigrationPhase61Card from './MigrationPhase61Card';
 
@@ -40,7 +40,8 @@ interface DashboardStats {
   totalQuizAvances: number;  // Quiz avancés (collection quizzes_v2)
   totalLiveSessions: number;  // Sessions Live (collection live_sessions)
   elevesEnClasse: number;    // 🆕 Élèves DISTINCTS réellement inscrits en classe (inclut offline)
-  inscriptionsActives: number; // 🆕 Total des lignes d'inscription actives (somme des effectifs)
+  inscriptionsActives: number; // 🆕 Somme des effectifs des classes actives
+  horsClassesActives: string;  // Détail : inscriptions des classes archivées ou supprimées
   ressourcesParType: {
     cours: number;
     exercice: number;
@@ -69,6 +70,7 @@ const AdminDashboard: React.FC = () => {
     totalLiveSessions: 0,
     elevesEnClasse: 0,
     inscriptionsActives: 0,
+    horsClassesActives: '',
     ressourcesParType: {
       cours: 0,
       exercice: 0,
@@ -115,6 +117,7 @@ const AdminDashboard: React.FC = () => {
           totalLiveSessions: liveSnap.size,
           elevesEnClasse: effectifs.elevesDistincts,
           inscriptionsActives: effectifs.inscriptionsActives,
+          horsClassesActives: detailHorsClassesActives(effectifs),
           ressourcesParType: resourceStats.parType
         });
       } catch (err) {
@@ -172,11 +175,11 @@ const AdminDashboard: React.FC = () => {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/utilisateurs')}
-              title="Élèves distincts inscrits en classe (comptes + élèves offline sans compte)"
+              title="Classes actives de tous les professeurs. Un compte n'est compté qu'une fois ; un élève sans compte est compté une fois par classe."
             >
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.elevesEnClasse}</div>
-                <div className="stat-card__label">Élèves en classe</div>
+                <div className="stat-card__label">Élèves, tous professeurs</div>
               </div>
             </div>
 
@@ -187,11 +190,12 @@ const AdminDashboard: React.FC = () => {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/utilisateurs')}
-              title="Somme des effectifs de toutes les classes (un élève dans 2 classes compte 2 fois)"
+              title="Somme des effectifs des classes actives de tous les professeurs (un élève dans 2 classes compte 2 fois)"
             >
               <div className="stat-card__content">
                 <div className="stat-card__value">{stats.inscriptionsActives}</div>
-                <div className="stat-card__label">Inscriptions classe</div>
+                <div className="stat-card__label">Inscriptions, classes actives</div>
+                {stats.horsClassesActives && <div className="stat-card__label">{stats.horsClassesActives}</div>}
               </div>
             </div>
 

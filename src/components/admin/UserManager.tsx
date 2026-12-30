@@ -67,7 +67,7 @@ import {
   getDureeJours,
   type FormulePremium,
 } from '../../types/premiumPlans';
-import { getEffectifsClasses } from '../../services/profGroupeService';
+import { detailHorsClassesActives, getEffectifsClasses } from '../../services/profGroupeService';
 /* ── Phase 57 : inscriptions de classe, création & suppression de comptes ── */
 import {
   getInscriptionsPourAdmin,
@@ -100,8 +100,10 @@ interface GlobalStats {
    * dans le décompte basé sur la collection `users`).
    */
   elevesEnClasse: number;
-  /** 🆕 Total des lignes d'inscription actives (somme des effectifs de classe). */
+  /** 🆕 Somme des effectifs des classes actives. */
   inscriptionsActives: number;
+  /** Détail : inscriptions des classes archivées ou supprimées */
+  horsClassesActives: string;
 }
 
 /** État de la modale d'octroi Premium (formule + durée configurables). */
@@ -249,6 +251,7 @@ const UserManager: React.FC = () => {
         ...stats,
         elevesEnClasse: effectifs.elevesDistincts,
         inscriptionsActives: effectifs.inscriptionsActives,
+        horsClassesActives: detailHorsClassesActives(effectifs),
       });
     } catch (err) {
       setError('Erreur lors du chargement des utilisateurs.');
@@ -552,11 +555,11 @@ const UserManager: React.FC = () => {
       // 🆕 Effectif RÉEL en classe (inscriptions actives, élèves distincts) :
       //    inclut les élèves « offline » inscrits par le prof sans compte.
       {
-        label: 'Élèves en classe',
+        label: 'Élèves, tous professeurs',
         value: globalStats.elevesEnClasse,
         icon: <UserCheck size={20} />,
         color: 'stat-green',
-        hint: `${globalStats.inscriptionsActives} inscription(s) active(s) · ${globalStats.eleves} compte(s) élève`,
+        hint: `${globalStats.inscriptionsActives} inscription(s) en classe active${globalStats.horsClassesActives ? ` (${globalStats.horsClassesActives})` : ''} · ${globalStats.eleves} compte(s) élève`,
       },
       // Comptes élèves (collection users) — distinct de l'effectif en classe.
       { label: 'Comptes élèves', value: globalStats.eleves, icon: <BookOpen size={20} />, color: 'stat-green' },
